@@ -89,6 +89,9 @@ bool bsp_motor_pwm_set_all_us(
 void bsp_status_led_write(bool on) {
     (void)on;
 }
+void bsp_indicator_led_write(bool on) {
+    (void)on;
+}
 
 void bsp_motor_pwm_stop(void) {
     pwm_stops++;

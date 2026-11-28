@@ -26,6 +26,9 @@ static app_receiver_sample_t receiver_sample;
 static uint32_t receiver_sequence;
 static uint32_t last_crsf_status_ms;
 static uint32_t last_crsf_attitude_ms;
+/* Only one maintenance mode can run per reset. */
+static unsigned previous_maintenance_state;
+static unsigned previous_imu_faces;
 #if APP_TELEMETRY_ENABLED
 static uint32_t last_receiver_ms;
 #endif
@@ -38,6 +41,8 @@ void runtime_init(void) {
     command = (app_command_t){0};
     receiver_sample = (app_receiver_sample_t){0};
     receiver_sequence = 0U;
+    previous_maintenance_state = ~0U;
+    previous_imu_faces = 0U;
     /* Establish safe outputs only; the selected mode owns PWM startup. */
     bsp_motor_pwm_stop();
     bsp_rtt_init();
@@ -367,32 +372,129 @@ static void process_mode(void) {
     process_crsf_telemetry(HAL_GetTick());
 }
 
-static status_led_pattern_t select_led_pattern(void) {
-    if (mode == RUNTIME_BOOT_SELECT)
-        return STATUS_LED_WAITING;
-    if (mode != RUNTIME_FLIGHT)
-        return STATUS_LED_MAINTENANCE;
+static bool maintenance_state_changed(unsigned state) {
+    const bool changed = state != previous_maintenance_state;
+    previous_maintenance_state = state;
+    return changed;
+}
 
+static indicator_led_pattern_t imu_calibration_indicator(void) {
+    const imu_calibration_status_t status = imu_calibration_get_status();
+    const bool changed = maintenance_state_changed(status.state);
+    const bool new_face = (status.captured_faces & ~previous_imu_faces) != 0U;
+    previous_imu_faces = status.captured_faces;
+
+    switch (status.state) {
+    case IMU_CALIBRATION_IDLE:
+    case IMU_CALIBRATION_GYRO:
+        return INDICATOR_LED_OFF;
+    case IMU_CALIBRATION_ACCEL:
+        return new_face ? INDICATOR_LED_FACE_CAPTURED : INDICATOR_LED_OFF;
+    case IMU_CALIBRATION_DONE:
+        return changed ? INDICATOR_LED_COMPLETE : INDICATOR_LED_OFF;
+    case IMU_CALIBRATION_CANCELLED:
+        return changed ? INDICATOR_LED_CANCELLED : INDICATOR_LED_OFF;
+    case IMU_CALIBRATION_RC_LOST:
+    case IMU_CALIBRATION_INIT_FAILED:
+    case IMU_CALIBRATION_READ_FAILED:
+    case IMU_CALIBRATION_TIMEOUT:
+    case IMU_CALIBRATION_INVALID_ACCEL:
+    case IMU_CALIBRATION_SAVE_FAILED:
+        return INDICATOR_LED_MAINTENANCE_FAULT;
+    }
+    return INDICATOR_LED_MAINTENANCE_FAULT;
+}
+
+static indicator_led_pattern_t
+maintenance_indicator(status_led_pattern_t *pattern) {
+    *pattern = STATUS_LED_MAINTENANCE;
+    switch (mode) {
+    case RUNTIME_IMU_CALIB:
+        return imu_calibration_indicator();
+    case RUNTIME_ESC_CALIB: {
+        const esc_calibration_state_t state = esc_calibration_get_state();
+        const bool changed = maintenance_state_changed(state);
+        if (state == ESC_CALIBRATION_MAX) {
+            *pattern = STATUS_LED_ESC_MAX;
+        } else if (state == ESC_CALIBRATION_DONE && changed) {
+            return INDICATOR_LED_COMPLETE;
+        } else if (state == ESC_CALIBRATION_PWM_ERROR) {
+            return INDICATOR_LED_MAINTENANCE_FAULT;
+        } else if (state == ESC_CALIBRATION_ABORT_MIN) {
+            if (esc_calibration_get_reason() != ESC_CALIBRATION_CANCELLED) {
+                return INDICATOR_LED_MAINTENANCE_FAULT;
+            }
+            return changed ? INDICATOR_LED_CANCELLED : INDICATOR_LED_OFF;
+        }
+        break;
+    }
+    case RUNTIME_FLASH_ERASE: {
+        const flash_erase_state_t state = flash_erase_get_state();
+        const bool changed = maintenance_state_changed(state);
+        if (state == FLASH_ERASE_ERROR) {
+            return INDICATOR_LED_MAINTENANCE_FAULT;
+        }
+        if (state == FLASH_ERASE_DONE && changed) {
+            return INDICATOR_LED_COMPLETE;
+        }
+        break;
+    }
+#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+    case RUNTIME_FLASH_EXPORT: {
+        const flash_export_state_t state = flash_export_get_state();
+        const bool changed = maintenance_state_changed(state);
+        if (state == FLASH_EXPORT_ERROR || state == FLASH_EXPORT_ERASE_ERROR) {
+            return INDICATOR_LED_MAINTENANCE_FAULT;
+        }
+        if ((state == FLASH_EXPORT_DONE || state == FLASH_EXPORT_ERASE_DONE) &&
+            changed) {
+            return INDICATOR_LED_COMPLETE;
+        }
+        break;
+    }
+#endif
+    default:
+        break;
+    }
+    return INDICATOR_LED_OFF;
+}
+
+static indicator_led_pattern_t
+select_led_patterns(status_led_pattern_t *pattern) {
+    if (mode == RUNTIME_BOOT_SELECT) {
+        *pattern = STATUS_LED_WAITING;
+        return INDICATOR_LED_OFF;
+    }
+    if (mode != RUNTIME_FLIGHT) {
+        return maintenance_indicator(pattern);
+    }
+
+    *pattern = STATUS_LED_DISARMED;
     app_status_t status;
     if (!app_get_status(&status))
-        return STATUS_LED_OTHER_FAULT;
+        return INDICATOR_LED_OTHER_FAULT;
     if (!status.motor_ready || status.safety_reason == APP_SAFETY_PWM)
-        return STATUS_LED_MOTOR_FAULT;
+        return INDICATOR_LED_MOTOR_FAULT;
     if (!status.imu_initialized || status.safety_reason == APP_SAFETY_IMU ||
         (status.arm_state == APP_FAILSAFE && !status.imu_ready))
-        return STATUS_LED_IMU_FAULT;
+        return INDICATOR_LED_IMU_FAULT;
     if (status.arm_state == APP_FAILSAFE) {
-        return status.safety_reason == APP_SAFETY_RC ? STATUS_LED_RC_LOSS
-                                                     : STATUS_LED_OTHER_FAULT;
+        return status.safety_reason == APP_SAFETY_RC
+                   ? INDICATOR_LED_RC_LOSS
+                   : INDICATOR_LED_OTHER_FAULT;
     }
-    return status.arm_state == APP_ARMED ? STATUS_LED_ARMED
-                                         : STATUS_LED_DISARMED;
+    if (status.arm_state == APP_ARMED) {
+        *pattern = STATUS_LED_ARMED;
+    }
+    return INDICATOR_LED_OFF;
 }
 
 void runtime_process(void) {
     process_mode();
-    status_led_update(select_led_pattern(), HAL_GetTick());
+    status_led_pattern_t pattern;
+    const indicator_led_pattern_t indicator = select_led_patterns(&pattern);
     const uint32_t now_ms = HAL_GetTick();
+    status_led_update(pattern, indicator, now_ms);
 #if APP_LOG_ENABLED(APP_LOG_LEVEL_INFO)
     app_battery_sample_t sample;
     if (app_battery_process(now_ms) &&

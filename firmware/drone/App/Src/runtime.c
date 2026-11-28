@@ -1,6 +1,7 @@
 #include "runtime.h"
 #include "accel_calibration.h"
 #include "app.h"
+#include "app_battery.h"
 #include "app_log.h"
 #include "app_receiver.h"
 #include "app_telemetry.h"
@@ -391,4 +392,17 @@ static status_led_pattern_t select_led_pattern(void) {
 void runtime_process(void) {
     process_mode();
     status_led_update(select_led_pattern(), HAL_GetTick());
+    const uint32_t now_ms = HAL_GetTick();
+#if APP_LOG_ENABLED(APP_LOG_LEVEL_INFO)
+    app_battery_sample_t sample;
+    if (app_battery_process(now_ms) &&
+        app_battery_get_sample(now_ms, &sample)) {
+        APP_LOG_INFO("vbat", "sample_ms=%lu raw=%u mv=%u avg_mv=%u n=%u",
+                     (unsigned long)sample.sample_ms, (unsigned)sample.raw,
+                     (unsigned)sample.voltage_mv, (unsigned)sample.average_mv,
+                     (unsigned)sample.sample_count);
+    }
+#else
+    (void)app_battery_process(now_ms);
+#endif
 }

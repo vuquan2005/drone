@@ -22,35 +22,62 @@ mức tín hiệu và wiring trên board thực tế trước khi nạp hoặc c
 | Receiver ELRS     | TX → PA3, RX ← PA2        | USART2, CRSF 420000 baud, 8N1      |
 | ESC               | PB6/PB7/PB8/PB9           | TIM4 PWM 400 Hz, 1000–2000 µs      |
 | LED trạng thái    | PE3 (`STATUS_LED`)        | GPIO output push-pull, bật mức cao |
+| LED chỉ báo       | PE5 (`INDICATOR_LED`)     | GPIO output push-pull, bật mức cao |
+| Đo pin LiPo 3S    | PB0 (`VBAT_SENSE`)        | ADC1_IN8, cầu chia 33 kΩ / 10 kΩ   |
 
 Thứ tự chân không trùng thứ tự motor: xem [PWM ESC](#pwm-esc).
 Nối chung GND và tháo cánh trước khi thử motor.
 
-## LED trạng thái trên PE3
+## LED trạng thái và LED chỉ báo
 
-CubeMX cấu hình `STATUS_LED` trên PE3 với mức ban đầu `LOW`. Nếu dùng LED
-rời, đấu từ PE3 qua điện trở nối tiếp và LED xuống GND. Xem cấu hình chân
-trong [drone.ioc](drone.ioc).
+CubeMX khởi tạo PE3 (`STATUS_LED`) và PE5 (`INDICATOR_LED`) ở mức LOW. Mỗi
+LED rời nối từ GPIO qua điện trở nối tiếp xuống GND, sáng khi GPIO ở mức cao.
+Xem cấu hình chân trong [drone.ioc](drone.ioc).
 
-| Trạng thái                    | Mẫu LED                     |
-| ----------------------------- | --------------------------- |
-| Khởi động                     | Sáng 250 ms, rồi tắt 150 ms |
-| Chờ RC ở `BOOT_SELECT`        | Sáng 100 ms mỗi 2 giây      |
-| `DISARMED`                    | Sáng 500 ms, tắt 500 ms     |
-| `ARMED`                       | Sáng liên tục               |
-| Hiệu chuẩn, xóa hoặc xuất log | Hai nháy dài                |
-| Failsafe do mất RC            | Hai nháy ngắn               |
-| Lỗi IMU                       | Ba nháy ngắn                |
-| Lỗi PWM đầu ra motor          | Bốn nháy ngắn               |
-| Failsafe khác                 | Năm nháy ngắn               |
+| Tình huống                                                  | PE3 — Trạng thái             | PE5 — Lỗi hoặc xác nhận                                                |
+| ----------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------- |
+| Khởi động                                                   | Sáng 250 ms, tắt 150 ms      | Tắt                                                                    |
+| Chờ RC ở `BOOT_SELECT`                                      | Sáng 100 ms mỗi 2 giây       | Tắt                                                                    |
+| `DISARMED`                                                  | Sáng 500 ms, tắt 500 ms, lặp | Tắt nếu không có lỗi                                                   |
+| `ARMED`                                                     | Sáng liên tục                | Tắt nếu không có lỗi                                                   |
+| Lỗi bay hoặc failsafe                                       | Nhịp disarm                  | Mất RC: 2 nháy nhanh. Lỗi IMU: 3. Lỗi PWM/động cơ: 4. Lỗi khác: 5. Lặp |
+| Hiệu chuẩn IMU, ESC, xóa hoặc xuất flash                    | Hai nháy dài, lặp            | Tắt khi chưa có lỗi hoặc sự kiện                                       |
+| Hiệu chuẩn ESC đang ở MAX                                   | Sáng 100 ms, tắt 100 ms, lặp | Tắt                                                                    |
+| Nhận thêm một mặt IMU                                       | Giữ nhịp bảo trì             | Chớp 180 ms một lần                                                    |
+| Lưu hiệu chuẩn IMU, hoàn tất chuỗi ESC, xóa hoặc xuất flash | Giữ nhịp bảo trì             | Sáng 800 ms một lần                                                    |
+| Hủy hiệu chuẩn IMU hoặc ESC theo lệnh người dùng            | Giữ nhịp bảo trì             | Hai nháy nhanh một lần                                                 |
+| Lỗi bảo trì, gồm mất RC hoặc quá hạn trong hiệu chuẩn       | Giữ nhịp bảo trì             | Ba nháy nhanh, lặp                                                     |
 
-Nháy dài sáng 350 ms, cách nhau 200 ms. Nháy ngắn sáng 120 ms, cách nhau
-120 ms. Sau nháy cuối của mỗi cụm, LED tắt 1.200 ms rồi lặp lại. Nếu nhiều
-lỗi xảy ra cùng lúc, thứ tự ưu tiên là PWM, IMU, mất RC rồi đến lỗi khác.
+Nháy dài sáng 350 ms, cách nhau 200 ms. Nháy nhanh sáng 120 ms, cách nhau
+120 ms. Các cụm nháy lặp nghỉ 1.200 ms sau xung cuối. Nếu nhiều lỗi bay cùng xảy ra,
+ưu tiên PWM, IMU, rồi RC hoặc lỗi khác. Lỗi đang hoạt động ngắt xung xác
+nhận và xung khởi động. Firmware hiện chưa có mẫu cảnh báo pin yếu.
+
+Khi thu mặt thứ sáu, PE5 báo kết quả cuối của hiệu chuẩn IMU. Nếu lưu flash
+thành công, PE5 sáng 800 ms. Nếu tính hệ số hoặc lưu thất bại, PE5 hiện mã lỗi
+bảo trì. PE3 tiếp tục báo bảo trì cho tới khi reset. Trong chế độ xuất flash,
+tín hiệu hoàn tất báo khung END đã được xếp vào RTT.
 
 Xung boot bắt đầu sau `MX_GPIO_Init()` và trước `runtime_init()`. Runtime
 cập nhật LED theo tick, nên xung boot có thể kéo dài nếu quá trình khởi tạo
 giữ vòng lặp quá 250 ms. Bản build `DRONE_FLASH_BOARD_SMOKE` bỏ qua xung boot.
+
+## Đo điện áp pin
+
+Mạch chia áp 33 kΩ / 10 kΩ và tụ gốm 100 nF đưa điện áp bus ESC `VBAT_LIPO`
+vào PB0. ADC1 dùng 12 bit, clock 12 MHz và thời gian lấy mẫu 55,5 chu kỳ.
+Mỗi lần chuyển đổi mất khoảng 5,67 µs. Firmware kích một lần mỗi 10 ms theo
+SysTick rồi đọc kết quả ở lượt vòng lặp sau khi ADC xong. Từ mã `raw`,
+điện áp pin xấp xỉ `raw × 14190 / 4095` mV với tham chiếu danh định 3,3 V.
+Firmware tính điện áp đã lọc từ trung bình trượt tối đa 10 mẫu.
+
+Khi bật RTT telemetry, firmware gửi timestamp và điện áp đã lọc qua RTT
+CH1 bằng frame type 13 ở 100 Hz danh định. Khi ghi vào SPI NOR, firmware
+chọn tối đa 10 mẫu/s cho flash. CRSF gửi điện áp trung bình tối đa 2 Hz
+qua ELRS. Trên EdgeTX có thể dùng **Telemetry → Discover New** để tìm trường
+điện áp. Xem [định dạng RTT](../../protocol/telemetry.md#điện-áp-pin-rtt-v1-type-13),
+[đường truyền CRSF](#điện-áp-pin-qua-elrscrsf)
+và [cách ghi CSV](../../tools/rtt/README.md#điện-áp-pin).
 
 ## Chọn chế độ sau reset
 
@@ -260,13 +287,32 @@ và `FLASH N/A` khi chọn xuất flash. `ESC DONE` xác nhận trình tự xung
 `FM` hoạt động độc lập với RTT và công tắc SD. Khi EdgeTX báo mất telemetry,
 giá trị `FM` có thể là nhãn cũ.
 
-Trong FLIGHT, Runtime gửi CRSF Attitude (`0x1E`) tối đa 5 Hz khi ước lượng
+Trong FLIGHT, Runtime gửi CRSF Attitude (`0x1E`) tối đa 2 Hz khi ước lượng
 Mahony còn mới (tuổi mẫu tối đa 20 ms), ưu tiên khung `FM` khi đến lịch.
 Dùng **Telemetry → Discover New** trên T20 rồi chọn `Roll`, `Ptch` và `Yaw`
 trong **Display → Nums**. EdgeTX hiển thị các góc theo radian. Roll dương khi
 bên phải hạ xuống, pitch dương khi mũi ngẩng lên. Yaw là góc tương đối với
 hướng lúc Mahony khởi tạo. Thử nghiêng drone trên bàn khi đã tháo cánh để
 đối chiếu chiều và đơn vị.
+
+### Điện áp pin qua ELRS/CRSF
+
+STM32 gửi CRSF Battery Sensor `0x08` qua USART2 TX (PA2), 420.000 baud, 8N1.
+Khung dài 12 byte, gồm sync `0xC8`, length `0x0A`, type `0x08`, payload
+8 byte và CRC-8/DVB-S2 (`0xD5`, tính trên type và payload). Payload CRSF dùng
+big-endian.
+
+| Offset trong payload | Số byte | Giá trị                            |
+| -------------------- | ------- | ---------------------------------- |
+| 0                    | 2       | `avg_mv` làm tròn theo bước 100 mV |
+| 2                    | 2       | Dòng điện, điền 0                  |
+| 4                    | 3       | Dung lượng đã dùng, điền 0         |
+| 7                    | 1       | Phần trăm pin, điền 0              |
+
+Chỉ trường điện áp có số đo. Firmware thử gửi tối đa 2 Hz, sau Flight Mode
+và Attitude, với mẫu có tuổi dưới 100 ms. Nếu UART bận hoặc thiếu mẫu mới,
+bỏ lượt gửi. Tốc độ nhận ở tay cầm còn phụ thuộc cấu hình và chất lượng
+liên kết ELRS.
 
 ## Điều khiển tư thế
 

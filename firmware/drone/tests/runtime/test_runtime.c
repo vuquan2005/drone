@@ -1,6 +1,7 @@
 #include "accel_calibration.h"
 #include "app.h"
 #include "app_flash_journal.h"
+#include "bsp_battery_adc.h"
 #include "bsp_flash.h"
 #include "bsp_motor_pwm.h"
 #include "bsp_status_led.h"
@@ -19,6 +20,7 @@
 static unsigned export_inits, export_polls;
 static unsigned boot_request_polls;
 static bool boot_request;
+static flash_export_state_t export_state;
 void bsp_rtt_init(void) {}
 void flash_export_init(void) {
     export_inits++;
@@ -31,6 +33,10 @@ void flash_export_process(uint32_t now_ms) {
     (void)now_ms;
     assert(export_inits == 1);
     export_polls++;
+}
+flash_export_state_t flash_export_get_state(void) {
+    assert(export_inits == 1);
+    return export_state;
 }
 #endif
 
@@ -49,10 +55,30 @@ static app_command_t imu_calib_command;
 static imu_calibration_status_t imu_calib_status;
 static app_status_t flight_status;
 static esc_calibration_state_t calib_state;
+static esc_calibration_reason_t calib_reason;
 static unsigned status_attempts;
 static char status_label[CRSF_FLIGHT_MODE_TEXT_MAX + 1U];
 static bool status_tx_ready;
 static bool attitude_fresh;
+static bool battery_adc_available;
+static unsigned battery_transmissions;
+static uint16_t battery_voltage_mv;
+
+bool bsp_battery_adc_start(void) {
+    return battery_adc_available;
+}
+bool bsp_battery_adc_try_read(uint16_t *raw) {
+    if (!battery_adc_available)
+        return false;
+    *raw = 3600U;
+    return true;
+}
+void bsp_battery_adc_cancel(void) {}
+bool app_receiver_send_battery_voltage(uint16_t voltage_mv) {
+    ++battery_transmissions;
+    battery_voltage_mv = voltage_mv;
+    return true;
+}
 static unsigned attitude_reads, attitude_attempts;
 static enum { FLASH_IDLE, FLASH_PROBE, FLASH_CHIP_ERASE, FLASH_READ } flash_op;
 static uint32_t *flash_id_out;
@@ -149,12 +175,15 @@ void imu_calibration_process(const app_command_t *command) {
     imu_calib_command = *command;
 }
 imu_calibration_status_t imu_calibration_get_status(void) {
-    assert(imu_calib_inits == 1 && imu_calib_polls != 0);
+    assert(imu_calib_inits == 1);
     return imu_calib_status;
 }
 esc_calibration_state_t esc_calibration_get_state(void) {
-    assert(calib_inits == 1 && calib_polls != 0);
+    assert(calib_inits == 1);
     return calib_state;
+}
+esc_calibration_reason_t esc_calibration_get_reason(void) {
+    return calib_reason;
 }
 
 void app_receiver_init(void) {
@@ -193,9 +222,13 @@ bool app_receiver_send_attitude(const float body_to_ned[4]) {
     return true;
 }
 static bool status_led_on;
+static bool indicator_led_on;
 
 void bsp_status_led_write(bool on) {
     status_led_on = on;
+}
+void bsp_indicator_led_write(bool on) {
+    indicator_led_on = on;
 }
 
 void bsp_motor_pwm_stop(void) {
@@ -249,6 +282,7 @@ static void reset(void) {
     export_inits = export_polls = 0;
     boot_request_polls = 0;
     boot_request = false;
+    export_state = FLASH_EXPORT_WAIT;
 #endif
     flash_op = FLASH_IDLE;
     erase_calls = flash_reads = marker_reads = marker_writes = 0U;
@@ -260,10 +294,13 @@ static void reset(void) {
                                    .motor_ready = true,
                                    .arm_state = APP_DISARMED};
     calib_state = ESC_CALIBRATION_READY;
+    calib_reason = ESC_CALIBRATION_OK;
     status_attempts = 0;
     status_label[0] = '\0';
     status_tx_ready = true;
     attitude_fresh = false;
+    battery_adc_available = false;
+    battery_transmissions = 0;
     attitude_reads = attitude_attempts = 0;
     runtime_init();
     assert(inits == 1 && stops == 1 && starts == 0);
@@ -314,14 +351,159 @@ static void test_status_led(void) {
     flight_status.imu_ready = false;
     runtime_process();
     for (unsigned pulse = 0; pulse < 4U; ++pulse) {
-        assert(status_led_on);
+        assert(indicator_led_on);
         tick += 120U;
         runtime_process();
-        assert(!status_led_on);
+        assert(!indicator_led_on);
         tick += pulse == 3U ? 1200U : 120U;
         runtime_process();
+        if (pulse == 2U) {
+            assert(!status_led_on);
+        }
     }
+    assert(indicator_led_on);
+}
+
+static void test_imu_calibration_leds(void) {
+    reset();
+    status_led_startup(tick);
+    input.channels[5] = 992;
+    input.channels[6] = 1811;
+    runtime_process();
+    tick += 250U;
+    runtime_process();
+    tick += 150U;
+    runtime_process();
+    assert(status_led_on && !indicator_led_on);
+
+    imu_calib_status.state = IMU_CALIBRATION_ACCEL;
+    imu_calib_status.captured_faces = 1U << ACCEL_CAL_X_POS;
+    runtime_process();
+    assert(status_led_on && indicator_led_on);
+    tick += 179U;
+    runtime_process();
+    assert(indicator_led_on);
+    tick += 1U;
+    runtime_process();
+    assert(!indicator_led_on);
+    tick += 300U;
+    runtime_process();
+    assert(!indicator_led_on);
+
+    imu_calib_status.captured_faces |= 1U << ACCEL_CAL_Y_POS;
+    runtime_process();
+    assert(indicator_led_on);
+    imu_calib_status.captured_faces = ACCEL_CAL_ALL_FACES;
+    imu_calib_status.state = IMU_CALIBRATION_DONE;
+    runtime_process();
+    tick += 799U;
+    runtime_process();
+    assert(indicator_led_on);
+    tick++;
+    runtime_process();
+    assert(!indicator_led_on);
+
+    imu_calib_status.state = IMU_CALIBRATION_SAVE_FAILED;
+    runtime_process();
+    assert(indicator_led_on);
+    tick += 120U;
+    runtime_process();
+    assert(!indicator_led_on);
+    tick += 120U;
+    runtime_process();
+    assert(indicator_led_on);
+}
+
+static void test_esc_calibration_leds(void) {
+    reset();
+    input.channels[6] = 1811;
+    input.channels[5] = 172;
+    runtime_process();
+    calib_state = ESC_CALIBRATION_MAX;
+    runtime_process();
+    assert(status_led_on && !indicator_led_on);
+    tick += 100U;
+    runtime_process();
+    assert(!status_led_on);
+    tick += 100U;
+    runtime_process();
     assert(status_led_on);
+
+    calib_reason = ESC_CALIBRATION_CANCELLED;
+    calib_state = ESC_CALIBRATION_ABORT_MIN;
+    runtime_process();
+    assert(indicator_led_on);
+    tick += 120U;
+    runtime_process();
+    assert(!indicator_led_on);
+    tick += 120U;
+    runtime_process();
+    assert(indicator_led_on);
+    tick += 120U;
+    runtime_process();
+    assert(!indicator_led_on);
+    tick += 1200U;
+    runtime_process();
+    assert(!indicator_led_on);
+}
+
+#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+static void test_flash_export_leds(void) {
+    reset();
+    input.channels[7] = 1811;
+    runtime_process();
+    assert(runtime_get_mode() == RUNTIME_FLASH_EXPORT);
+
+    export_state = FLASH_EXPORT_DONE;
+    runtime_process();
+    assert(indicator_led_on);
+    tick += 800U;
+    runtime_process();
+    assert(!indicator_led_on);
+
+    export_state = FLASH_EXPORT_ERASE_BUSY;
+    runtime_process();
+    assert(!indicator_led_on);
+    export_state = FLASH_EXPORT_ERASE_DONE;
+    runtime_process();
+    assert(indicator_led_on);
+    tick += 800U;
+    runtime_process();
+    assert(!indicator_led_on);
+    export_state = FLASH_EXPORT_ERROR;
+    runtime_process();
+    assert(indicator_led_on);
+    tick += 120U;
+    runtime_process();
+    assert(!indicator_led_on);
+    tick += 120U;
+    runtime_process();
+    assert(indicator_led_on);
+}
+#endif
+
+static void test_crsf_battery(void) {
+    tick = 10000U;
+    reset();
+    battery_adc_available = true;
+    attitude_fresh = true;
+    runtime_process();
+    const uint32_t start_ms = tick;
+    tick = start_ms + 300U;
+    runtime_process();
+    assert(attitude_attempts == 1U);
+    for (tick = start_ms + 490U; tick <= start_ms + 503U; ++tick) {
+        runtime_process();
+        assert(battery_transmissions == 0U);
+    }
+    assert(status_attempts == 1U && attitude_attempts == 2U);
+    runtime_process();
+    assert(battery_transmissions == 1U && battery_voltage_mv == 12475U);
+
+    battery_adc_available = false;
+    for (++tick; tick <= start_ms + 1004U; ++tick)
+        runtime_process();
+    assert(battery_transmissions == 1U);
 }
 
 static void test_crsf_status(void) {
@@ -733,5 +915,11 @@ int main(void) {
     test_crsf_attitude();
     test_manual_erase();
     test_status_led();
+    test_imu_calibration_leds();
+    test_esc_calibration_leds();
+    test_crsf_battery();
+#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+    test_flash_export_leds();
+#endif
     return 0;
 }

@@ -89,6 +89,9 @@ bool bsp_motor_pwm_set_all_us(
 void bsp_status_led_write(bool on) {
     (void)on;
 }
+void bsp_indicator_led_write(bool on) {
+    (void)on;
+}
 
 void bsp_motor_pwm_stop(void) {
     pwm_stops++;
@@ -146,6 +149,10 @@ bool app_receiver_send_flight_mode(const char *label) {
 bool app_receiver_send_attitude(const float body_to_ned[4]) {
     assert(body_to_ned != NULL);
     attitude_transmissions++;
+    return true;
+}
+bool app_receiver_send_battery_voltage(uint16_t voltage_mv) {
+    (void)voltage_mv;
     return true;
 }
 static bool receiver_test_enabled;

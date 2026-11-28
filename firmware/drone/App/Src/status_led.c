@@ -8,75 +8,131 @@ typedef struct {
     uint8_t pulses;
 } blink_pattern_t;
 
-static const blink_pattern_t patterns[] = {
+static const blink_pattern_t status_patterns[] = {
     [STATUS_LED_WAITING] = {100U, 0U, 1900U, 1U},
     [STATUS_LED_DISARMED] = {500U, 0U, 500U, 1U},
     [STATUS_LED_MAINTENANCE] = {350U, 200U, 1200U, 2U},
-    [STATUS_LED_RC_LOSS] = {120U, 120U, 1200U, 2U},
-    [STATUS_LED_IMU_FAULT] = {120U, 120U, 1200U, 3U},
-    [STATUS_LED_MOTOR_FAULT] = {120U, 120U, 1200U, 4U},
-    [STATUS_LED_OTHER_FAULT] = {120U, 120U, 1200U, 5U},
+    [STATUS_LED_ESC_MAX] = {100U, 0U, 100U, 1U},
 };
 
-static enum {
-    STARTUP_IDLE,
-    STARTUP_PULSE,
-    STARTUP_GAP,
-} startup_phase;
-static bool pattern_active;
-static bool led_on;
-static uint32_t startup_ms;
-static uint32_t pattern_ms;
-static status_led_pattern_t active_pattern;
+static const blink_pattern_t indicator_patterns[] = {
+    [INDICATOR_LED_RC_LOSS] = {120U, 120U, 1200U, 2U},
+    [INDICATOR_LED_IMU_FAULT] = {120U, 120U, 1200U, 3U},
+    [INDICATOR_LED_MOTOR_FAULT] = {120U, 120U, 1200U, 4U},
+    [INDICATOR_LED_OTHER_FAULT] = {120U, 120U, 1200U, 5U},
+    [INDICATOR_LED_MAINTENANCE_FAULT] = {120U, 120U, 1200U, 3U},
+    [INDICATOR_LED_CANCELLED] = {120U, 120U, 0U, 2U},
+    [INDICATOR_LED_FACE_CAPTURED] = {180U, 0U, 0U, 1U},
+    [INDICATOR_LED_COMPLETE] = {800U, 0U, 0U, 1U},
+};
 
-static void set_led(bool on) {
-    if (on != led_on) {
+static enum { STARTUP_IDLE, STARTUP_PULSE, STARTUP_GAP } startup_phase;
+static uint32_t startup_ms;
+static bool status_active;
+static bool status_on;
+static uint32_t status_ms;
+static status_led_pattern_t active_status;
+static bool indicator_on;
+static uint32_t indicator_ms;
+static indicator_led_pattern_t active_indicator;
+
+static void set_status(bool on) {
+    if (on != status_on) {
         bsp_status_led_write(on);
-        led_on = on;
+        status_on = on;
+    }
+}
+
+static void set_indicator(bool on) {
+    if (on != indicator_on) {
+        bsp_indicator_led_write(on);
+        indicator_on = on;
+    }
+}
+
+static bool blink_on(const blink_pattern_t *blink, uint32_t *start_ms,
+                     uint32_t now_ms, bool *finished) {
+    const uint32_t pulse_ms = (uint32_t)blink->on_ms + blink->gap_ms;
+    const uint32_t group_ms = pulse_ms * blink->pulses - blink->gap_ms;
+    uint32_t phase_ms = now_ms - *start_ms;
+    *finished = false;
+    if (blink->pause_ms != 0U) {
+        phase_ms %= group_ms + blink->pause_ms;
+        *start_ms = now_ms - phase_ms;
+    } else if (phase_ms >= group_ms) {
+        *finished = true;
+        return false;
+    }
+    return phase_ms < group_ms && phase_ms % pulse_ms < blink->on_ms;
+}
+
+static bool is_fault(indicator_led_pattern_t pattern) {
+    return pattern >= INDICATOR_LED_RC_LOSS &&
+           pattern <= INDICATOR_LED_MAINTENANCE_FAULT;
+}
+
+static void update_indicator(indicator_led_pattern_t indicator,
+                             uint32_t now_ms) {
+    if (indicator >= INDICATOR_LED_CANCELLED ||
+        (indicator != active_indicator &&
+         (is_fault(indicator) || is_fault(active_indicator)))) {
+        active_indicator = indicator;
+        indicator_ms = now_ms;
+    }
+    if (active_indicator == INDICATOR_LED_OFF) {
+        set_indicator(false);
+        return;
+    }
+
+    bool finished;
+    set_indicator(blink_on(&indicator_patterns[active_indicator], &indicator_ms,
+                           now_ms, &finished));
+    if (finished) {
+        active_indicator = INDICATOR_LED_OFF;
     }
 }
 
 void status_led_startup(uint32_t now_ms) {
     startup_ms = now_ms;
     startup_phase = STARTUP_PULSE;
-    pattern_active = false;
-    set_led(true);
+    status_active = false;
+    active_indicator = INDICATOR_LED_OFF;
+    set_status(true);
+    set_indicator(false);
 }
 
-void status_led_update(status_led_pattern_t pattern, uint32_t now_ms) {
-    if (pattern >= STATUS_LED_RC_LOSS) {
+void status_led_update(status_led_pattern_t status,
+                       indicator_led_pattern_t indicator, uint32_t now_ms) {
+    update_indicator(indicator, now_ms);
+    if (is_fault(indicator)) {
         startup_phase = STARTUP_IDLE;
     }
     if (startup_phase == STARTUP_PULSE) {
         if (now_ms - startup_ms >= 250U) {
-            set_led(false);
+            set_status(false);
             startup_phase = STARTUP_GAP;
             startup_ms = now_ms;
         }
         return;
     }
     if (startup_phase == STARTUP_GAP) {
-        if (now_ms - startup_ms < 150U)
+        if (now_ms - startup_ms < 150U) {
             return;
+        }
         startup_phase = STARTUP_IDLE;
     }
 
-    if (!pattern_active || pattern != active_pattern) {
-        pattern_active = true;
-        active_pattern = pattern;
-        pattern_ms = now_ms;
+    if (!status_active || status != active_status) {
+        status_active = true;
+        active_status = status;
+        status_ms = now_ms;
     }
-
-    if (pattern == STATUS_LED_ARMED) {
-        set_led(true);
+    if (status == STATUS_LED_ARMED) {
+        set_status(true);
         return;
     }
 
-    const blink_pattern_t *blink = &patterns[pattern];
-    const uint32_t pulse_ms = (uint32_t)blink->on_ms + blink->gap_ms;
-    const uint32_t group_ms = pulse_ms * blink->pulses - blink->gap_ms;
-    const uint32_t period_ms = group_ms + blink->pause_ms;
-    const uint32_t phase_ms = (now_ms - pattern_ms) % period_ms;
-    pattern_ms = now_ms - phase_ms;
-    set_led(phase_ms < group_ms && phase_ms % pulse_ms < blink->on_ms);
+    bool finished;
+    set_status(
+        blink_on(&status_patterns[status], &status_ms, now_ms, &finished));
 }

@@ -10,6 +10,7 @@
 #define CRSF_FRAME_TIMEOUT_MS 3U
 #define CRSF_FLIGHT_MODE_TEXT_MAX 13U
 #define CRSF_FLIGHT_MODE_FRAME_MAX (CRSF_FLIGHT_MODE_TEXT_MAX + 5U)
+#define CRSF_BATTERY_FRAME_SIZE 12U
 #define CRSF_ATTITUDE_FRAME_SIZE 10U
 
 /** Stream decoder. Own and access from a single execution context. */
@@ -54,5 +55,17 @@ uint8_t crsf_encode_flight_mode(const char *label, uint8_t *frame,
  * failure. No I/O. */
 uint8_t crsf_encode_attitude(const float body_to_ned[4], uint8_t *frame,
                              size_t capacity);
+
+/** Encode a CRSF Battery Sensor (0x08) broadcast frame.
+ * @param voltage_mv Total pack voltage in millivolts, rounded to 100 mV on
+ * wire.
+ * @param frame Destination buffer.
+ * @param capacity Writable bytes in frame.
+ * @return Frame size, or zero for a NULL pointer or insufficient capacity.
+ * Current, consumed capacity and remaining percentage are sent as zero
+ * placeholders. Leaves the destination unchanged on failure. No I/O.
+ */
+uint8_t crsf_encode_battery_voltage(uint16_t voltage_mv, uint8_t *frame,
+                                    size_t capacity);
 
 #endif

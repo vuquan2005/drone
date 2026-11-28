@@ -47,7 +47,10 @@ khi quét và xác minh BEGIN. Rời RECORD thì ngừng nhận frame mới, x�
 RAM rồi ghi END. Khi mất RC, logger giữ yêu cầu ghi hợp lệ gần nhất.
 
 Đầu mỗi phiên, logger lưu frame cấu hình type 10 với ID yêu cầu bằng 0,
-rồi ghi IMU raw gộp, RC gọn, rate, attitude và attitude control. IMU raw
+rồi ghi IMU raw gộp, RC gọn, rate, attitude, attitude control và điện áp pin.
+VBAT dùng [DRT! type 13](telemetry.md#điện-áp-pin-rtt-v1-type-13) với timestamp
+ADC và điện áp đã lọc. Logger chọn tối đa một mẫu mỗi 100 ms (10 Hz),
+tương đương 180 B/s trước overhead trang. IMU raw
 type 9 giữ tất cả mẫu đọc thành công ở ODR 800 Hz, tối đa tám mẫu mỗi
 frame. Nhóm đang dở được tách theo ranh giới phiên để giữ mẫu đầu và cuối
 đúng phiên. RTT live tiếp tục dùng lịch phát hiện có và thống kê RTT vẫn

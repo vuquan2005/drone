@@ -65,6 +65,7 @@ class SessionWriterTests(unittest.TestCase):
                     f"attitude_{stamp}.csv",
                     f"attitude_control_{stamp}.csv",
                     f"events_{stamp}.log",
+                    f"battery_{stamp}.csv",
                     f"data_{stamp}.hex",
                 },
             )
@@ -113,6 +114,31 @@ class SessionWriterTests(unittest.TestCase):
             self.assertEqual(
                 bytes.fromhex((writer.directory / f"data_{stamp}.hex").read_text()), b"\x00\xff\x10"
             )
+
+    def test_battery_csv_round_trip_from_rtt_data(self):
+        fixture = Path(__file__).resolve().parents[2] / "protocol/fixtures/battery_v1.hex"
+        (frame,) = Frames().feed(bytes.fromhex(fixture.read_text()))
+        state = TelemetryState()
+        kind, battery = state.feed(frame, 0)
+        self.assertEqual(kind, "battery")
+        self.assertEqual(tuple(battery), (1020, 12472))
+        self.assertIsNone(state.feed(frame, 1))  # Duplicate timestamp.
+        with tempfile.TemporaryDirectory() as root:
+            writer = SessionWriter(root)
+            self.assertTrue(writer.submit(kind, (1, *battery)))
+            for i in range(1, 1102):
+                self.assertTrue(writer.submit(kind, (1, 1020 + i * 100, 12200)))
+            self.finish(writer)
+            self.assertIsNone(writer.error)
+            with next(writer.directory.glob("battery_*.csv")).open(newline="") as file:
+                rows = list(csv.reader(file))
+            self.assertEqual(rows[:2], [["segment", "sample_ms", "mv"], ["1", "1020", "12472"]])
+            segments, logs = read_session(writer.directory)
+            segment = segments[1]
+            self.assertEqual(len(segment.battery_points), 1102)
+            self.assertEqual(segment.battery_points[0], (0, 12.472))
+            self.assertEqual(segment.battery_points[-1], (110.1, 12.2))
+            self.assertEqual(list(logs), [])
 
     def test_compact_timestamp_uses_local_time(self):
         from datetime import datetime, timedelta, timezone
@@ -168,6 +194,7 @@ class SessionWriterTests(unittest.TestCase):
                 self.assertEqual(
                     writer.dropped,
                     {
+                        "battery": 0,
                         "imu_raw": 1,
                         "stats": 0,
                         "rc": 0,

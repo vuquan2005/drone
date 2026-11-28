@@ -97,6 +97,7 @@ target_sources(
             Control/Src/mahony.c
             Control/Src/gyro_bias.c
             Control/Src/accel_calibration.c
+            BSP/Src/bsp_battery_adc.c
             BSP/Src/bsp_board.c
             BSP/Src/bsp_imu_flash.c
             BSP/Src/bsp_time.c
@@ -105,6 +106,7 @@ target_sources(
             BSP/Src/bsp_status_led.c
             App/Src/status_led.c
             App/Src/runtime.c
+            App/Src/app_battery.c
             App/Src/esc_calibration.c
             App/Src/imu_calibration.c
             App/Src/imu_calibration_store.c

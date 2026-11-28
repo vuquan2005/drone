@@ -19,6 +19,7 @@ from panels import (
     RatePanel,
     AttitudePanel,
     AttitudeControlPanel,
+    BatteryPanel,
 )
 from config_record import CONFIG_REQUEST, CONFIG_TYPE, decode_config_reply
 from stream import Stream
@@ -50,6 +51,8 @@ class Viewer(QtWidgets.QMainWindow):
         self.config_attempts = 0
         self.saved_config_segments = set()
         self.dirty = False
+        self.battery_label = QtWidgets.QLabel("Battery: —")
+        self.statusBar().addPermanentWidget(self.battery_label)
         root = QtWidgets.QWidget()
         self.setCentralWidget(root)
         layout = QtWidgets.QVBoxLayout(root)
@@ -123,11 +126,13 @@ class Viewer(QtWidgets.QMainWindow):
         self.rate_panel = RatePanel()
         self.attitude_panel = AttitudePanel()
         self.attitude_control_panel = AttitudeControlPanel()
+        self.battery_panel = BatteryPanel()
         tabs.addTab(self.imu_panel, "IMU · FRD")
         tabs.addTab(self.attitude_panel, "Attitude")
         tabs.addTab(self.receiver_panel, "Receiver · RC")
         tabs.addTab(self.rate_panel, "Rate · FRD")
         tabs.addTab(self.attitude_control_panel, "Attitude Control")
+        tabs.addTab(self.battery_panel, "Battery")
         self.config_panel = QtWidgets.QPlainTextEdit("Waiting for the board configuration.")
         self.config_panel.setReadOnly(True)
         tabs.addTab(self.config_panel, "Configuration")
@@ -217,6 +222,8 @@ class Viewer(QtWidgets.QMainWindow):
         if self.saved_session is None or self.segment_box.currentData() is None:
             return
         state = self.saved_session[self.segment_box.currentData()]
+        self.update_battery_label(state.latest_battery, " · saved")
+        self.battery_panel.update_points(state.battery_points, follow=False)
         self.imu_panel.update_series(state.series, state.config, follow=False)
         self.rate_panel.update_points(state.rate_points, follow=False)
         self.attitude_panel.update_attitude(state)
@@ -249,6 +256,8 @@ class Viewer(QtWidgets.QMainWindow):
         if self.offline or self.load_future is not None:
             return
         self.saved_session = None
+        self.battery_label.setText("Battery: —")
+        self.battery_panel.update_points(())
         self.receiver_panel.set_saved_snapshots([])
         self.attitude_panel.set_saved_snapshots([])
         self.telemetry = TelemetryState()
@@ -425,7 +434,7 @@ class Viewer(QtWidgets.QMainWindow):
             f"Queue {w.queue.qsize()} · "
             f"writer drops CSV={drops['imu_raw']} rate={drops['rate']} attitude={drops['attitude']} "
             f"attitude control={drops['attitude_control']} stats={drops['stats']} "
-            f"RC={drops['rc'] + drops['rc_compact']} config={drops['config']} "
+            f"RC={drops['rc'] + drops['rc_compact']} battery={drops['battery']} config={drops['config']} "
             f"LOG={drops['log']} raw chunks={drops['raw']}"
         )
         if self.close_when_done and not busy:
@@ -446,6 +455,13 @@ class Viewer(QtWidgets.QMainWindow):
             stream.socket.abort()
         super().closeEvent(event)
 
+    def update_battery_label(self, battery, suffix):
+        label = (
+            "Battery: —" if battery is None else f"Battery: {battery.mv / 1000:.2f} V (avg){suffix}"
+        )
+        if self.battery_label.text() != label:
+            self.battery_label.setText(label)
+
     def refresh(self):
         if self.load_future is not None:
             if self.load_future.done():
@@ -458,9 +474,15 @@ class Viewer(QtWidgets.QMainWindow):
         self.update_record_status()
         state = self.telemetry
         now = time.monotonic()
+        stale = state.latest_battery is not None and (
+            self.states["DATA"] != "connected" or now - state.battery_received_at >= 0.5
+        )
+        self.update_battery_label(state.latest_battery, " · stale" if stale else "")
         self.request_config(now)
         self.save_config()
         active_panel = self.tabs.currentWidget()
+        if active_panel is self.battery_panel:
+            self.battery_panel.update_points(state.battery_points)
         if active_panel is self.receiver_panel:
             self.receiver_panel.update_sample(
                 state.latest_rc,

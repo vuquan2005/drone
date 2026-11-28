@@ -5,6 +5,9 @@
 #include <string.h>
 
 enum {
+    BATTERY_PAYLOAD_BYTES = 6U,
+    BATTERY_FRAME_BYTES = 12U + BATTERY_PAYLOAD_BYTES,
+    BATTERY_FLASH_PERIOD_MS = 100U,
     STATS_FRAME_BYTES = 52U,
     RC_FRAME_BYTES = 33U,
     RATE_FRAME_BYTES = 66U,
@@ -44,6 +47,10 @@ static uint32_t rate_sequence;
 static uint32_t attitude_sequence;
 static uint32_t attitude_control_sequence;
 static uint32_t imu_full, stats_full, imu_rejected, stats_rejected;
+#if DRONE_FLASH_RECORD
+static uint32_t last_battery_flash_ms;
+static bool battery_flash_started;
+#endif
 #if APP_TELEMETRY_RTT_ENABLED
 static uint32_t config_request_id;
 static unsigned config_request_bytes;
@@ -54,6 +61,9 @@ void app_telemetry_init(void) {
     attitude_control_sequence = 0U;
     stats_sequence = imu_full = stats_full = imu_rejected = stats_rejected = 0U;
     imu_batch.count = 0U;
+#if DRONE_FLASH_RECORD
+    battery_flash_started = false;
+#endif
 #if APP_TELEMETRY_RTT_ENABLED
     config_request_bytes = 0U;
 #endif
@@ -113,6 +123,36 @@ static bsp_rtt_result_t publish(frame_destinations_t dest, const uint8_t *frame,
 #endif
     return dest.rtt == BSP_RTT_OK ? bsp_rtt_write(BSP_RTT_DATA, frame, size)
                                   : dest.rtt;
+}
+
+bsp_rtt_result_t
+app_telemetry_write_battery(const app_battery_sample_t *sample) {
+    if (sample == NULL)
+        return BSP_RTT_INVALID_ARGUMENT;
+
+    bool record = false;
+#if DRONE_FLASH_RECORD
+    if (!app_flash_recorder_accepting()) {
+        battery_flash_started = false;
+    } else if (!battery_flash_started ||
+               sample->sample_ms - last_battery_flash_ms >=
+                   BATTERY_FLASH_PERIOD_MS) {
+        record = true;
+        battery_flash_started = true;
+        last_battery_flash_ms = sample->sample_ms;
+    }
+#endif
+    const frame_destinations_t dest =
+        prepare_frame(BATTERY_FRAME_BYTES, record);
+    if (dest.rtt != BSP_RTT_OK && !dest.flash)
+        return dest.rtt;
+
+    uint8_t frame[BATTERY_FRAME_BYTES] = {
+        'D', 'R', 'T', '!', 1U, 13U, BATTERY_PAYLOAD_BYTES, 0U};
+    put_u32(frame + 8U, sample->sample_ms);
+    put_u16(frame + 12U, sample->average_mv);
+    put_u32(frame + 14U, app_crc32(frame, 14U));
+    return publish(dest, frame, sizeof(frame));
 }
 
 #if APP_TELEMETRY_RTT_ENABLED

@@ -3473,7 +3473,7 @@
 		(uuid "719a8b83-93c9-5713-9a2f-96f18382c280")
 	)
 	(no_connect
-		(at 55.88 86.36)
+		(at 55.88 45.72)
 		(uuid "76bfab9f-79be-5137-ba58-c8a1c1644cf9")
 	)
 	(no_connect
@@ -3694,7 +3694,7 @@
 	)
 	(wire
 		(pts
-			(xy 41.91 45.72) (xy 55.88 45.72)
+			(xy 41.91 86.36) (xy 55.88 86.36)
 		)
 		(stroke
 			(width 0)
@@ -4673,7 +4673,7 @@
 		(uuid "9bc18f91-85ec-4e02-a0bb-c168ff8b335b")
 	)
 	(label "VBAT_SENSE"
-		(at 41.91 45.72 0)
+		(at 41.91 86.36 0)
 		(effects
 			(font
 				(size 1 1)

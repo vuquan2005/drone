@@ -23,7 +23,7 @@ mức tín hiệu và wiring trên board thực tế trước khi nạp hoặc c
 | ESC               | PB6/PB7/PB8/PB9           | TIM4 PWM 400 Hz, 1000–2000 µs      |
 | LED trạng thái    | PE3 (`STATUS_LED`)        | GPIO output push-pull, bật mức cao |
 | LED chỉ báo       | PE5 (`INDICATOR_LED`)     | GPIO output push-pull, bật mức cao |
-| Đo pin LiPo 3S    | PA1 (`VBAT_SENSE`)        | ADC1_IN1, cầu chia 33 kΩ / 10 kΩ   |
+| Đo pin LiPo 3S    | PB0 (`VBAT_SENSE`)        | ADC1_IN8, cầu chia 33 kΩ / 10 kΩ   |
 
 Thứ tự chân không trùng thứ tự motor: xem [PWM ESC](#pwm-esc).
 Nối chung GND và tháo cánh trước khi thử motor.
@@ -65,7 +65,7 @@ giữ vòng lặp quá 250 ms. Bản build `DRONE_FLASH_BOARD_SMOKE` bỏ qua xu
 ## Đo điện áp pin
 
 Mạch chia áp 33 kΩ / 10 kΩ và tụ gốm 100 nF đưa điện áp bus ESC `VBAT_LIPO`
-vào PA1. ADC1 dùng 12 bit, clock 12 MHz và thời gian lấy mẫu 55,5 chu kỳ.
+vào PB0. ADC1 dùng 12 bit, clock 12 MHz và thời gian lấy mẫu 55,5 chu kỳ.
 Mỗi lần chuyển đổi mất khoảng 5,67 µs. Firmware kích một lần mỗi 10 ms theo
 SysTick rồi đọc kết quả ở lượt vòng lặp sau khi ADC xong. Từ mã `raw`,
 điện áp pin xấp xỉ `raw × 14190 / 4095` mV với tham chiếu danh định 3,3 V.

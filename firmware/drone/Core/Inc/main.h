@@ -63,14 +63,14 @@ void Error_Handler(void);
 #define STATUS_LED_GPIO_Port GPIOE
 #define INDICATOR_LED_Pin GPIO_PIN_5
 #define INDICATOR_LED_GPIO_Port GPIOE
-#define VBAT_SENSE_Pin GPIO_PIN_1
-#define VBAT_SENSE_GPIO_Port GPIOA
 #define RECEIVER_TX_Pin GPIO_PIN_2
 #define RECEIVER_TX_GPIO_Port GPIOA
 #define RECEIVER_RX_Pin GPIO_PIN_3
 #define RECEIVER_RX_GPIO_Port GPIOA
 #define IMU_CS_Pin GPIO_PIN_4
 #define IMU_CS_GPIO_Port GPIOA
+#define VBAT_SENSE_Pin GPIO_PIN_0
+#define VBAT_SENSE_GPIO_Port GPIOB
 #define FLASH_CS_Pin GPIO_PIN_12
 #define FLASH_CS_GPIO_Port GPIOB
 #define MOTOR_3_Pin GPIO_PIN_6

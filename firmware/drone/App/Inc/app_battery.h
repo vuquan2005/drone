@@ -6,10 +6,7 @@
 
 typedef struct {
     uint32_t sample_ms;
-    uint16_t raw;
-    uint16_t voltage_mv;
     uint16_t average_mv;
-    uint8_t sample_count;
 } app_battery_sample_t;
 
 /** @brief Service battery acquisition after ADC initialization and calibration.

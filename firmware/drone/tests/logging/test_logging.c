@@ -247,6 +247,16 @@ static void enabled_tests(void) {
     assert(get_u32(output + 40U) == 1U); /* Invalid IMU, not a full drop. */
     bsp_rtt_init();
     app_telemetry_init();
+    const app_battery_sample_t battery = {.sample_ms = 1020U,
+                                          .average_mv = 12472U};
+    assert(app_telemetry_write_battery(&battery) == BSP_RTT_OK);
+    assert(drain(BSP_RTT_DATA, output, sizeof(output)) == 18U);
+    check_fixture(output, 18U, BATTERY_FIXTURE_PATH);
+    assert(drain(BSP_RTT_LOG, output, sizeof(output)) == 0U);
+    assert(bsp_rtt_write(BSP_RTT_DATA, fill, sizeof(fill)) == BSP_RTT_OK);
+    assert(app_telemetry_write_battery(&battery) == BSP_RTT_FULL);
+    drain(BSP_RTT_DATA, output, sizeof(output));
+
     app_receiver_sample_t rc = {
         .channels = {172U, 992U, 1811U, 2047U, 1811U, 992U, 1811U, 1811U},
         .last_frame_ms = 1224U,

@@ -531,6 +531,36 @@ static void test_recorder_fifo_and_sinks(void) {
     assert(decode(18, APP_FLASH_JOURNAL_END).written_frames == 2);
 }
 
+static void test_battery_flash_cadence(void) {
+    clean_chip();
+    recorder_start();
+#if DRONE_RTT
+    rtt_full = true;
+#endif
+    const uint32_t start_ms = now_ms;
+    for (unsigned i = 0; i <= 20U; ++i) {
+        const app_battery_sample_t sample = {.sample_ms = start_ms + i * 10U,
+                                             .average_mv = 12472U};
+        (void)app_telemetry_write_battery(&sample);
+    }
+
+    now_ms = start_ms + 210U;
+    app_flash_recorder_update(true, false, now_ms);
+    recorder_until(APP_FLASH_JOURNAL_READY);
+    assert(data_payload(1, 220)[5] == 10U);
+    const uint8_t *frames = data_payload(2, 3U * 18U);
+    for (unsigned i = 0; i < 3U; ++i) {
+        const uint8_t *frame = frames + i * 18U;
+        assert(frame[5] == 13U && frame[6] == 6U);
+        assert(frame[8] == (uint8_t)(start_ms + i * 100U));
+        assert(frame[12] == (uint8_t)12472U && frame[13] == (12472U >> 8U));
+    }
+    assert(decode(3, APP_FLASH_JOURNAL_END).written_frames == 4U);
+#if DRONE_RTT
+    rtt_full = false;
+#endif
+}
+
 static void test_recorder_full(void) {
     clean_chip();
     seed_legacy_tail();
@@ -649,6 +679,7 @@ int main(void) {
     test_fault();
     test_recorder_fifo_and_sinks();
     test_recorder_full();
+    test_battery_flash_cadence();
 #if APP_LOG_ENABLED(APP_LOG_LEVEL_INFO)
     test_flash_logs();
     test_record_request_logs();

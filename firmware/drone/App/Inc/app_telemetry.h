@@ -4,6 +4,7 @@
 #ifndef APP_TELEMETRY_H
 #define APP_TELEMETRY_H
 
+#include "app_battery.h"
 #include "app_config.h"
 #include "app_flash_recorder.h"
 #include "app_imu.h"
@@ -59,6 +60,14 @@ void app_telemetry_encode_config(uint8_t frame[APP_TELEMETRY_CONFIG_BYTES],
 #if APP_TELEMETRY_RTT_ENABLED
 bool app_telemetry_poll_config_request(uint32_t *id);
 #endif
+
+/** Offer one type 13 battery sample to RTT DATA and decimate flash to 10 Hz.
+ * @param sample Non-NULL completed ADC sample.
+ * @return RTT result. Flash is offered frames while recording is active.
+ * Foreground only, nonblocking, without retry.
+ */
+bsp_rtt_result_t
+app_telemetry_write_battery(const app_battery_sample_t *sample);
 
 /** Try one type 10 response. Config and referenced state must be valid during
  * this foreground call. A full RTT buffer discards the response. */

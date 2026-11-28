@@ -507,15 +507,11 @@ void runtime_process(void) {
     const indicator_led_pattern_t indicator = select_led_patterns(&pattern);
     const uint32_t now_ms = HAL_GetTick();
     status_led_update(pattern, indicator, now_ms);
-#if APP_LOG_ENABLED(APP_LOG_LEVEL_INFO)
+#if APP_TELEMETRY_ENABLED
     app_battery_sample_t sample;
-    if (app_battery_process(now_ms) &&
-        app_battery_get_sample(now_ms, &sample)) {
-        APP_LOG_INFO("vbat", "sample_ms=%lu raw=%u mv=%u avg_mv=%u n=%u",
-                     (unsigned long)sample.sample_ms, (unsigned)sample.raw,
-                     (unsigned)sample.voltage_mv, (unsigned)sample.average_mv,
-                     (unsigned)sample.sample_count);
-    }
+    if (app_battery_process(now_ms) && mode != RUNTIME_FLASH_EXPORT &&
+        app_battery_get_sample(now_ms, &sample))
+        (void)app_telemetry_write_battery(&sample);
 #else
     (void)app_battery_process(now_ms);
 #endif

@@ -90,13 +90,14 @@ class TestFlashExport(unittest.TestCase):
     def test_fragmented_export_preserves_legacy_pages_and_extracts_sessions(self):
         imu = bytes.fromhex((FIXTURES / "imu_batch_v1.hex").read_text())
         config = bytes.fromhex((FIXTURES / "config_v1.hex").read_text())
+        battery = bytes.fromhex((FIXTURES / "battery_v1.hex").read_text())
         unknown = b"legacy".ljust(256, b"\xff")
         pages = [
             (3, unknown),
             (5, journal(export.BEGIN, 5, 5, 100)),
             (6, journal(export.PAGE, 6, 5, 110, config)),
-            (7, journal(export.PAGE, 7, 5, 120, imu)),
-            (8, journal(export.END, 8, 5, 130, struct.pack("<III", 2, 2, 0))),
+            (7, journal(export.PAGE, 7, 5, 120, imu + battery)),
+            (8, journal(export.END, 8, 5, 130, struct.pack("<III", 2, 3, 0))),
             (9, journal(export.PAGE, 9, 5, 140, imu)),
             (
                 export.PAGE_COUNT - 1,
@@ -132,12 +133,13 @@ class TestFlashExport(unittest.TestCase):
             self.assertTrue(all(row["gyro_odr_hz"] == "800" for row in rows))
             self.assertIn("config_sha256", json.loads((saved / "config.jsonl").read_text()))
             info = json.loads((saved / "session.json").read_text())
-            self.assertEqual((info["status"], info["written_frames"]), ("closed", 2))
+            self.assertEqual((info["status"], info["written_frames"]), ("closed", 3))
             info = json.loads((root / "session_65535" / "session.json").read_text())
             self.assertEqual(info["status"], "interrupted")
 
             segments, _ = read_session(saved)
             self.assertEqual(segments[1].series.received, imu[19])
+            self.assertEqual(segments[1].latest_battery, (1020, 12472))
 
     def test_live_parser_skips_nested_telemetry_from_a_stale_export(self):
         imu = bytes.fromhex((FIXTURES / "imu_batch_v1.hex").read_text())

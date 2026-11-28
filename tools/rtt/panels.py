@@ -178,6 +178,31 @@ class RatePanel(QtWidgets.QWidget):
             self.plots[0].setXRange(end - 10, end, padding=0)
 
 
+class BatteryPanel(pg.PlotWidget):
+    def __init__(self):
+        super().__init__(background="w")
+        self.setLabel("left", "Filtered battery voltage", units="V")
+        self.getAxis("left").enableAutoSIPrefix(False)
+        self.setLabel("bottom", "MCU time since first battery sample", units="s")
+        self.showGrid(x=True, y=True, alpha=0.2)
+        self.setDownsampling(auto=True, mode="peak")
+        self.setXRange(0, 10, padding=0)
+        self.curve = self.plot(pen=pg.mkPen("#218739", width=1.5), connect="finite")
+
+    def update_points(self, points, follow=True):
+        if points:
+            data = np.asarray(points, dtype=float)
+            self.curve.setData(data[:, 0], data[:, 1], symbol="o" if len(points) == 1 else None)
+        else:
+            self.curve.setData([], [])
+
+        if follow:
+            end = max(10, points[-1][0]) if points else 10
+            self.setXRange(end - 10, end, padding=0)
+        else:
+            self.enableAutoRange()
+
+
 class AttitudeModel(pg.PlotWidget):
     """Orthographic view of body FRD in an NED reference frame."""
 

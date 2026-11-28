@@ -39,8 +39,9 @@ void runtime_init(void);
  * boot selection. CRSF status is
  * offered to UART every 500 ms across runtime modes, including boot selection.
  * In FLIGHT, fresh attitude is offered no more than once per 200 ms, with
- * priority for status. FLIGHT init may block on IMU SPI; processing starts on
- * the next poll with fresh RC.
+ * priority for status. A fresh, averaged pack voltage is offered no more
+ * than once per 500 ms across modes, after status and attitude. FLIGHT init
+ * may block on IMU SPI; processing starts on the next poll with fresh RC.
  */
 void runtime_process(void);
 

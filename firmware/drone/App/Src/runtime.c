@@ -17,7 +17,8 @@
 #include <stddef.h>
 
 #define CRSF_STATUS_PERIOD_MS 500U
-#define CRSF_ATTITUDE_PERIOD_MS 200U
+#define CRSF_ATTITUDE_PERIOD_MS 500U
+#define CRSF_BATTERY_PERIOD_MS 500U
 #define CRSF_TX_GUARD_MS 2U
 
 static runtime_mode_t mode;
@@ -26,6 +27,7 @@ static app_receiver_sample_t receiver_sample;
 static uint32_t receiver_sequence;
 static uint32_t last_crsf_status_ms;
 static uint32_t last_crsf_attitude_ms;
+static uint32_t last_crsf_battery_ms;
 /* Only one maintenance mode can run per reset. */
 static unsigned previous_maintenance_state;
 static unsigned previous_imu_faces;
@@ -54,6 +56,7 @@ void runtime_init(void) {
     app_receiver_init();
     last_crsf_status_ms = HAL_GetTick();
     last_crsf_attitude_ms = last_crsf_status_ms;
+    last_crsf_battery_ms = last_crsf_status_ms;
 #if APP_TELEMETRY_ENABLED
     last_receiver_ms = last_crsf_status_ms;
 #endif
@@ -231,18 +234,27 @@ static void process_crsf_telemetry(uint32_t now_ms) {
         return;
     }
 
-    /* The UART has one TX buffer. Leave room on both sides of FM for an
-     * interrupt-driven frame to complete (<0.5 ms on the wire at 420 kbaud). */
-    if (mode != RUNTIME_FLIGHT ||
-        now_ms - last_crsf_attitude_ms < CRSF_ATTITUDE_PERIOD_MS ||
-        status_age_ms < CRSF_TX_GUARD_MS ||
+    /* Leave the interrupt-driven UART free around Flight Mode frames. */
+    if (status_age_ms < CRSF_TX_GUARD_MS ||
         status_age_ms > CRSF_STATUS_PERIOD_MS - CRSF_TX_GUARD_MS)
         return;
 
-    last_crsf_attitude_ms = now_ms;
-    float body_to_ned[4];
-    if (app_get_attitude(body_to_ned))
-        (void)app_receiver_send_attitude(body_to_ned);
+    if (mode == RUNTIME_FLIGHT &&
+        now_ms - last_crsf_attitude_ms >= CRSF_ATTITUDE_PERIOD_MS) {
+        last_crsf_attitude_ms = now_ms;
+        float body_to_ned[4];
+        if (app_get_attitude(body_to_ned))
+            (void)app_receiver_send_attitude(body_to_ned);
+        return;
+    }
+
+    if (now_ms - last_crsf_battery_ms >= CRSF_BATTERY_PERIOD_MS &&
+        now_ms - last_crsf_attitude_ms >= CRSF_TX_GUARD_MS) {
+        last_crsf_battery_ms = now_ms;
+        app_battery_sample_t battery;
+        if (app_battery_get_sample(now_ms, &battery))
+            (void)app_receiver_send_battery_voltage(battery.average_mv);
+    }
 }
 
 #if APP_TELEMETRY_RTT_ENABLED

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #define CRSF_ADDRESS_FLIGHT_CONTROLLER 0xC8U
+#define CRSF_TYPE_BATTERY_SENSOR 0x08U
 #define CRSF_TYPE_RC_CHANNELS_PACKED 0x16U
 #define CRSF_TYPE_ATTITUDE 0x1EU
 #define CRSF_TYPE_FLIGHT_MODE 0x21U
@@ -49,6 +50,22 @@ uint8_t crsf_encode_flight_mode(const char *label, uint8_t *frame,
     memcpy(&frame[3], label, length + 1U);
     frame[length + 4U] = crc8(&frame[2], (uint8_t)(length + 2U));
     return (uint8_t)(length + 5U);
+}
+
+uint8_t crsf_encode_battery_voltage(uint16_t voltage_mv, uint8_t *frame,
+                                    size_t capacity) {
+    if (frame == NULL || capacity < CRSF_BATTERY_FRAME_SIZE)
+        return 0U;
+
+    const uint16_t voltage = (voltage_mv + 50U) / 100U;
+    frame[0] = CRSF_ADDRESS_FLIGHT_CONTROLLER;
+    frame[1] = CRSF_BATTERY_FRAME_SIZE - 2U;
+    frame[2] = CRSF_TYPE_BATTERY_SENSOR;
+    frame[3] = (uint8_t)(voltage >> 8U);
+    frame[4] = (uint8_t)voltage;
+    memset(&frame[5], 0, 6U);
+    frame[11] = crc8(&frame[2], CRSF_BATTERY_FRAME_SIZE - 3U);
+    return CRSF_BATTERY_FRAME_SIZE;
 }
 
 static void put_angle_rad(uint8_t *out, float angle_rad) {

@@ -13,8 +13,7 @@ foreach(test_target IN ITEMS runtime_tests runtime_export_tests)
         ${FIRMWARE_ROOT}/App/Src/app_command.c
         ${FIRMWARE_ROOT}/App/Src/flash_erase.c
         ${FIRMWARE_ROOT}/App/Src/app_flash_journal.c
-        ${FIRMWARE_ROOT}/App/Src/app_battery.c
-        ../mocks/bsp_battery_adc.c)
+        ${FIRMWARE_ROOT}/App/Src/app_battery.c)
     target_include_directories(
         ${test_target}
         PRIVATE ../logging/mocks ../imu/mocks ${FIRMWARE_ROOT}/Drivers/RTT ${FIRMWARE_ROOT}/App/Inc

@@ -1,6 +1,7 @@
 #include "accel_calibration.h"
 #include "app.h"
 #include "app_flash_journal.h"
+#include "bsp_battery_adc.h"
 #include "bsp_flash.h"
 #include "bsp_motor_pwm.h"
 #include "bsp_status_led.h"
@@ -59,6 +60,25 @@ static unsigned status_attempts;
 static char status_label[CRSF_FLIGHT_MODE_TEXT_MAX + 1U];
 static bool status_tx_ready;
 static bool attitude_fresh;
+static bool battery_adc_available;
+static unsigned battery_transmissions;
+static uint16_t battery_voltage_mv;
+
+bool bsp_battery_adc_start(void) {
+    return battery_adc_available;
+}
+bool bsp_battery_adc_try_read(uint16_t *raw) {
+    if (!battery_adc_available)
+        return false;
+    *raw = 3600U;
+    return true;
+}
+void bsp_battery_adc_cancel(void) {}
+bool app_receiver_send_battery_voltage(uint16_t voltage_mv) {
+    ++battery_transmissions;
+    battery_voltage_mv = voltage_mv;
+    return true;
+}
 static unsigned attitude_reads, attitude_attempts;
 static enum { FLASH_IDLE, FLASH_PROBE, FLASH_CHIP_ERASE, FLASH_READ } flash_op;
 static uint32_t *flash_id_out;
@@ -279,6 +299,8 @@ static void reset(void) {
     status_label[0] = '\0';
     status_tx_ready = true;
     attitude_fresh = false;
+    battery_adc_available = false;
+    battery_transmissions = 0;
     attitude_reads = attitude_attempts = 0;
     runtime_init();
     assert(inits == 1 && stops == 1 && starts == 0);
@@ -459,6 +481,30 @@ static void test_flash_export_leds(void) {
     assert(indicator_led_on);
 }
 #endif
+
+static void test_crsf_battery(void) {
+    tick = 10000U;
+    reset();
+    battery_adc_available = true;
+    attitude_fresh = true;
+    runtime_process();
+    const uint32_t start_ms = tick;
+    tick = start_ms + 300U;
+    runtime_process();
+    assert(attitude_attempts == 1U);
+    for (tick = start_ms + 490U; tick <= start_ms + 503U; ++tick) {
+        runtime_process();
+        assert(battery_transmissions == 0U);
+    }
+    assert(status_attempts == 1U && attitude_attempts == 2U);
+    runtime_process();
+    assert(battery_transmissions == 1U && battery_voltage_mv == 12475U);
+
+    battery_adc_available = false;
+    for (++tick; tick <= start_ms + 1004U; ++tick)
+        runtime_process();
+    assert(battery_transmissions == 1U);
+}
 
 static void test_crsf_status(void) {
     tick = UINT32_MAX - 249U;
@@ -871,6 +917,7 @@ int main(void) {
     test_status_led();
     test_imu_calibration_leds();
     test_esc_calibration_leds();
+    test_crsf_battery();
 #if defined(DRONE_RUNTIME_FLASH_EXPORT)
     test_flash_export_leds();
 #endif

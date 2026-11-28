@@ -151,6 +151,10 @@ bool app_receiver_send_attitude(const float body_to_ned[4]) {
     attitude_transmissions++;
     return true;
 }
+bool app_receiver_send_battery_voltage(uint16_t voltage_mv) {
+    (void)voltage_mv;
+    return true;
+}
 static bool receiver_test_enabled;
 static bool receiver_connected = true;
 static uint16_t receiver_roll = 172U;

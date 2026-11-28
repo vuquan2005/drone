@@ -61,6 +61,8 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define STATUS_LED_Pin GPIO_PIN_3
 #define STATUS_LED_GPIO_Port GPIOE
+#define VBAT_SENSE_Pin GPIO_PIN_1
+#define VBAT_SENSE_GPIO_Port GPIOA
 #define RECEIVER_TX_Pin GPIO_PIN_2
 #define RECEIVER_TX_GPIO_Port GPIOA
 #define RECEIVER_RX_Pin GPIO_PIN_3

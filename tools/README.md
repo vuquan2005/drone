@@ -45,6 +45,28 @@ make telemetry
 Xem [hướng dẫn RTT](rtt/README.md) để cấu hình cổng, ghi CSV/log/raw,
 đọc timing và chạy kiểm thử.
 
+## Đo lực đẩy động cơ
+
+Nạp `firmware/thrust_test/thrust_test.ino` lên Arduino Uno hoặc Nano, đóng
+Serial Monitor rồi chạy từ gốc repo trên Linux. Cổng mặc định là
+`/dev/ttyUSB0`. Nếu Arduino dùng cổng khác, truyền cổng qua `THRUST_TEST_ARGS`.
+
+```sh
+make thrust-test
+make thrust-test THRUST_TEST_ARGS=/dev/ttyACM0
+```
+
+Terminal hiển thị thời gian từ lúc Arduino khởi động, độ rộng xung PWM,
+chênh lệch số đếm HX711 so với tare và lực theo N. Sau khi thấy
+`# Tare complete` và Arduino đã khởi động ít nhất 3 giây, nhập `s` rồi nhấn
+Enter để chạy lượt đo. Nhập `t` để tare lại khi động cơ dừng, `0` hoặc
+`x` để dừng lượt đo và `q` hoặc Ctrl+C để thoát.
+
+Mỗi phiên tạo một thư mục theo thời gian UTC trong `experiments/raw/thrust/`
+với `samples.csv` chứa các mẫu đo và `serial.log` chứa toàn bộ dữ liệu nhận
+từ Arduino. Dùng `--output-dir` để đổi thư mục gốc. Cột `force_N` để trống
+khi chưa tare hoặc khi `kCountsPerNewton` trong sketch vẫn bằng 0.
+
 ## Đồng bộ PDF
 
 ```sh

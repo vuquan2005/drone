@@ -34,24 +34,31 @@ CubeMX khởi tạo PE3 (`STATUS_LED`) và PE5 (`INDICATOR_LED`) ở mức LOW. 
 LED rời nối từ GPIO qua điện trở nối tiếp xuống GND, sáng khi GPIO ở mức cao.
 Xem cấu hình chân trong [drone.ioc](drone.ioc).
 
-| Tình huống                                                  | PE3 — Trạng thái             | PE5 — Lỗi hoặc xác nhận                                                |
-| ----------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------- |
-| Khởi động                                                   | Sáng 250 ms, tắt 150 ms      | Cùng sáng và tắt với PE3                                               |
-| Chờ RC ở `BOOT_SELECT`                                      | Sáng 100 ms mỗi 2 giây       | Tắt                                                                    |
-| `DISARMED`                                                  | Sáng 500 ms, tắt 500 ms, lặp | Tắt nếu không có lỗi                                                   |
-| `ARMED`                                                     | Sáng liên tục                | Tắt nếu không có lỗi                                                   |
-| Lỗi bay hoặc failsafe                                       | Nhịp disarm                  | Mất RC: 2 nháy nhanh. Lỗi IMU: 3. Lỗi PWM/động cơ: 4. Lỗi khác: 5. Lặp |
-| Hiệu chuẩn IMU, ESC, xóa hoặc xuất flash                    | Hai nháy dài, lặp            | Tắt khi chưa có lỗi hoặc sự kiện                                       |
-| Hiệu chuẩn ESC đang ở MAX                                   | Sáng 100 ms, tắt 100 ms, lặp | Tắt                                                                    |
-| Nhận thêm một mặt IMU                                       | Giữ nhịp bảo trì             | Chớp 180 ms một lần                                                    |
-| Lưu hiệu chuẩn IMU, hoàn tất chuỗi ESC, xóa hoặc xuất flash | Giữ nhịp bảo trì             | Sáng 800 ms một lần                                                    |
-| Hủy hiệu chuẩn IMU hoặc ESC theo lệnh người dùng            | Giữ nhịp bảo trì             | Hai nháy nhanh một lần                                                 |
-| Lỗi bảo trì, gồm mất RC hoặc quá hạn trong hiệu chuẩn       | Giữ nhịp bảo trì             | Ba nháy nhanh, lặp                                                     |
+| Tình huống                                                  | PE3 — Trạng thái                 | PE5 — Cảnh báo, lỗi hoặc xác nhận                                      |
+| ----------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------- |
+| Khởi động                                                   | Sáng 250 ms, tắt 150 ms          | Cùng sáng và tắt với PE3                                               |
+| Chờ RC ở `BOOT_SELECT`                                      | Sáng 100 ms mỗi 2 giây           | Tắt khi không có cảnh báo pin yếu                                      |
+| `DISARMED`                                                  | Sáng 500 ms, tắt 500 ms, lặp     | Tắt khi không có cảnh báo hoặc lỗi                                     |
+| `ARMED`                                                     | Sáng liên tục                    | Tắt khi không có cảnh báo hoặc lỗi                                     |
+| Pin 3S yếu khi chờ RC hoặc ở chế độ bay                     | Giữ nhịp của trạng thái hiện tại | Một nháy dài, lặp                                                      |
+| Lỗi bay hoặc failsafe                                       | Nhịp disarm                      | Mất RC: 2 nháy nhanh. Lỗi IMU: 3. Lỗi PWM/động cơ: 4. Lỗi khác: 5. Lặp |
+| Hiệu chuẩn IMU, ESC, xóa hoặc xuất flash                    | Hai nháy dài, lặp                | Tắt khi chưa có lỗi hoặc sự kiện                                       |
+| Hiệu chuẩn ESC đang ở MAX                                   | Sáng 100 ms, tắt 100 ms, lặp     | Tắt                                                                    |
+| Nhận thêm một mặt IMU                                       | Giữ nhịp bảo trì                 | Chớp 180 ms một lần                                                    |
+| Lưu hiệu chuẩn IMU, hoàn tất chuỗi ESC, xóa hoặc xuất flash | Giữ nhịp bảo trì                 | Sáng 800 ms một lần                                                    |
+| Hủy hiệu chuẩn IMU hoặc ESC theo lệnh người dùng            | Giữ nhịp bảo trì                 | Hai nháy nhanh một lần                                                 |
+| Lỗi bảo trì, gồm mất RC hoặc quá hạn trong hiệu chuẩn       | Giữ nhịp bảo trì                 | Ba nháy nhanh, lặp                                                     |
 
 Nháy dài sáng 350 ms, cách nhau 200 ms. Nháy nhanh sáng 120 ms, cách nhau
 120 ms. Các cụm nháy lặp nghỉ 1.200 ms sau xung cuối. Nếu nhiều lỗi bay cùng xảy ra,
 ưu tiên PWM, IMU, rồi RC hoặc lỗi khác. Lỗi đang hoạt động ngắt xung xác
-nhận và xung khởi động. Firmware hiện chưa có mẫu cảnh báo pin yếu.
+nhận và xung khởi động.
+
+Khi chờ RC hoặc ở chế độ bay, PE5 báo pin 3S yếu bằng một nháy dài lặp lại
+khi điện áp đã lọc xuống 10,5 V hoặc thấp hơn. Cảnh báo tắt khi điện áp lên
+10,8 V hoặc khi không còn mẫu hợp lệ. Các mã lỗi bay được ưu tiên trên PE5.
+Cảnh báo chỉ điều khiển PE5. Điều kiện chọn chế độ bay và arm vẫn được áp
+dụng như bình thường, kể cả khi cảnh báo đang hiện.
 
 Khi thu mặt thứ sáu, PE5 báo kết quả cuối của hiệu chuẩn IMU. Nếu lưu flash
 thành công, PE5 sáng 800 ms. Nếu tính hệ số hoặc lưu thất bại, PE5 hiện mã lỗi

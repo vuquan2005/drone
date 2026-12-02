@@ -18,6 +18,7 @@ typedef enum {
     INDICATOR_LED_MOTOR_FAULT,
     INDICATOR_LED_OTHER_FAULT,
     INDICATOR_LED_MAINTENANCE_FAULT,
+    INDICATOR_LED_LOW_BATTERY,
     INDICATOR_LED_CANCELLED,
     INDICATOR_LED_FACE_CAPTURED,
     INDICATOR_LED_COMPLETE,
@@ -31,8 +32,8 @@ void status_led_startup(uint32_t now_ms);
 
 /** Display persistent status on PE3 and a diagnostic or event on PE5.
  * @param status Persistent PE3 pattern.
- * @param indicator Persistent PE5 fault, a one-shot event, or OFF. Pass events
- * once when they occur. OFF lets an active event finish.
+ * @param indicator Persistent PE5 warning or fault, a one-shot event, or OFF.
+ * Pass events once when they occur. OFF lets an active event finish.
  * @param now_ms Monotonic uptime in milliseconds, wrapping modulo 2^32.
  * Faults replace any active event and interrupt the boot pulse. Call regularly
  * from the same foreground context as startup. Nonblocking.

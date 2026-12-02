@@ -61,6 +61,7 @@ static char status_label[CRSF_FLIGHT_MODE_TEXT_MAX + 1U];
 static bool status_tx_ready;
 static bool attitude_fresh;
 static bool battery_adc_available;
+static uint16_t battery_adc_raw;
 static unsigned battery_transmissions;
 static uint16_t battery_voltage_mv;
 
@@ -70,7 +71,7 @@ bool bsp_battery_adc_start(void) {
 bool bsp_battery_adc_try_read(uint16_t *raw) {
     if (!battery_adc_available)
         return false;
-    *raw = 3600U;
+    *raw = battery_adc_raw;
     return true;
 }
 void bsp_battery_adc_cancel(void) {}
@@ -300,6 +301,7 @@ static void reset(void) {
     status_tx_ready = true;
     attitude_fresh = false;
     battery_adc_available = false;
+    battery_adc_raw = 3600U;
     battery_transmissions = 0;
     attitude_reads = attitude_attempts = 0;
     runtime_init();
@@ -485,6 +487,32 @@ static void test_flash_export_leds(void) {
 }
 #endif
 
+static void test_low_battery_led(void) {
+    tick = 20000U;
+    reset();
+    input.connected = false;
+    battery_adc_available = true;
+    battery_adc_raw = 1073U; /* Approximately 5.1 V. */
+    runtime_process();
+    ++tick;
+    runtime_process();
+    assert(indicator_led_on);
+
+    battery_adc_raw = 2242U; /* Approximately 10.65 V. */
+    for (unsigned i = 0; i < 101U; ++i) {
+        ++tick;
+        runtime_process();
+    }
+    assert(indicator_led_on);
+
+    battery_adc_raw = 2300U; /* Above the recovery threshold. */
+    for (unsigned i = 0; i < 101U; ++i) {
+        ++tick;
+        runtime_process();
+    }
+    assert(!indicator_led_on);
+}
+
 static void test_crsf_battery(void) {
     tick = 10000U;
     reset();
@@ -501,7 +529,7 @@ static void test_crsf_battery(void) {
     }
     assert(status_attempts == 1U && attitude_attempts == 2U);
     runtime_process();
-    assert(battery_transmissions == 1U && battery_voltage_mv == 12475U);
+    assert(battery_transmissions == 1U && battery_voltage_mv == 17104U);
 
     battery_adc_available = false;
     for (++tick; tick <= start_ms + 1004U; ++tick)
@@ -915,6 +943,7 @@ int main(void) {
     assert(runtime_get_command(&command) && !command.valid);
     test_crsf_status();
     test_crsf_imu_calibration();
+    test_low_battery_led();
     test_crsf_attitude();
     test_manual_erase();
     test_status_led();

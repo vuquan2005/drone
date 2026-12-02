@@ -20,8 +20,11 @@
 #define CRSF_ATTITUDE_PERIOD_MS 500U
 #define CRSF_BATTERY_PERIOD_MS 500U
 #define CRSF_TX_GUARD_MS 2U
+#define BATTERY_WARNING_MV 10500U
+#define BATTERY_WARNING_CLEAR_MV 10800U
 
 static runtime_mode_t mode;
+static bool battery_low;
 static app_command_t command;
 static app_receiver_sample_t receiver_sample;
 static uint32_t receiver_sequence;
@@ -40,6 +43,7 @@ static uint32_t last_config_poll_ms;
 
 void runtime_init(void) {
     mode = RUNTIME_BOOT_SELECT;
+    battery_low = false;
     command = (app_command_t){0};
     receiver_sample = (app_receiver_sample_t){0};
     receiver_sequence = 0U;
@@ -471,11 +475,23 @@ maintenance_indicator(status_led_pattern_t *pattern) {
     return INDICATOR_LED_OFF;
 }
 
+static indicator_led_pattern_t battery_indicator(uint32_t now_ms) {
+    app_battery_sample_t sample;
+    if (!app_battery_get_sample(now_ms, &sample)) {
+        battery_low = false;
+    } else if (battery_low) {
+        battery_low = sample.average_mv < BATTERY_WARNING_CLEAR_MV;
+    } else {
+        battery_low = sample.average_mv <= BATTERY_WARNING_MV;
+    }
+    return battery_low ? INDICATOR_LED_LOW_BATTERY : INDICATOR_LED_OFF;
+}
+
 static indicator_led_pattern_t
-select_led_patterns(status_led_pattern_t *pattern) {
+select_led_patterns(status_led_pattern_t *pattern, uint32_t now_ms) {
     if (mode == RUNTIME_BOOT_SELECT) {
         *pattern = STATUS_LED_WAITING;
-        return INDICATOR_LED_OFF;
+        return battery_indicator(now_ms);
     }
     if (mode != RUNTIME_FLIGHT) {
         return maintenance_indicator(pattern);
@@ -498,15 +514,12 @@ select_led_patterns(status_led_pattern_t *pattern) {
     if (status.arm_state == APP_ARMED) {
         *pattern = STATUS_LED_ARMED;
     }
-    return INDICATOR_LED_OFF;
+    return battery_indicator(now_ms);
 }
 
 void runtime_process(void) {
     process_mode();
-    status_led_pattern_t pattern;
-    const indicator_led_pattern_t indicator = select_led_patterns(&pattern);
     const uint32_t now_ms = HAL_GetTick();
-    status_led_update(pattern, indicator, now_ms);
 #if APP_TELEMETRY_ENABLED
     app_battery_sample_t sample;
     if (app_battery_process(now_ms) && mode != RUNTIME_FLASH_EXPORT &&
@@ -515,4 +528,8 @@ void runtime_process(void) {
 #else
     (void)app_battery_process(now_ms);
 #endif
+    status_led_pattern_t pattern;
+    const indicator_led_pattern_t indicator =
+        select_led_patterns(&pattern, now_ms);
+    status_led_update(pattern, indicator, now_ms);
 }

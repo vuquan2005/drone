@@ -21,6 +21,7 @@ static const blink_pattern_t indicator_patterns[] = {
     [INDICATOR_LED_MOTOR_FAULT] = {120U, 120U, 1200U, 4U},
     [INDICATOR_LED_OTHER_FAULT] = {120U, 120U, 1200U, 5U},
     [INDICATOR_LED_MAINTENANCE_FAULT] = {120U, 120U, 1200U, 3U},
+    [INDICATOR_LED_LOW_BATTERY] = {350U, 0U, 1200U, 1U},
     [INDICATOR_LED_CANCELLED] = {120U, 120U, 0U, 2U},
     [INDICATOR_LED_FACE_CAPTURED] = {180U, 0U, 0U, 1U},
     [INDICATOR_LED_COMPLETE] = {800U, 0U, 0U, 1U},
@@ -71,11 +72,15 @@ static bool is_fault(indicator_led_pattern_t pattern) {
            pattern <= INDICATOR_LED_MAINTENANCE_FAULT;
 }
 
+static bool is_persistent(indicator_led_pattern_t pattern) {
+    return is_fault(pattern) || pattern == INDICATOR_LED_LOW_BATTERY;
+}
+
 static void update_indicator(indicator_led_pattern_t indicator,
                              uint32_t now_ms) {
     if (indicator >= INDICATOR_LED_CANCELLED ||
         (indicator != active_indicator &&
-         (is_fault(indicator) || is_fault(active_indicator)))) {
+         (is_persistent(indicator) || is_persistent(active_indicator)))) {
         active_indicator = indicator;
         indicator_ms = now_ms;
     }

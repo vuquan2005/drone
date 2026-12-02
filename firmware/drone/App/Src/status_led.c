@@ -80,13 +80,18 @@ static void update_indicator(indicator_led_pattern_t indicator,
         indicator_ms = now_ms;
     }
     if (active_indicator == INDICATOR_LED_OFF) {
-        set_indicator(false);
+        if (startup_phase == STARTUP_IDLE) {
+            set_indicator(false);
+        }
         return;
     }
 
     bool finished;
-    set_indicator(blink_on(&indicator_patterns[active_indicator], &indicator_ms,
-                           now_ms, &finished));
+    const bool on = blink_on(&indicator_patterns[active_indicator],
+                             &indicator_ms, now_ms, &finished);
+    if (startup_phase == STARTUP_IDLE) {
+        set_indicator(on);
+    }
     if (finished) {
         active_indicator = INDICATOR_LED_OFF;
     }
@@ -98,28 +103,26 @@ void status_led_startup(uint32_t now_ms) {
     status_active = false;
     active_indicator = INDICATOR_LED_OFF;
     set_status(true);
-    set_indicator(false);
+    set_indicator(true);
 }
 
 void status_led_update(status_led_pattern_t status,
                        indicator_led_pattern_t indicator, uint32_t now_ms) {
-    update_indicator(indicator, now_ms);
     if (is_fault(indicator)) {
         startup_phase = STARTUP_IDLE;
     }
-    if (startup_phase == STARTUP_PULSE) {
-        if (now_ms - startup_ms >= 250U) {
-            set_status(false);
-            startup_phase = STARTUP_GAP;
-            startup_ms = now_ms;
-        }
-        return;
+    if (startup_phase == STARTUP_PULSE && now_ms - startup_ms >= 250U) {
+        set_status(false);
+        set_indicator(false);
+        startup_phase = STARTUP_GAP;
+        startup_ms = now_ms;
     }
-    if (startup_phase == STARTUP_GAP) {
-        if (now_ms - startup_ms < 150U) {
-            return;
-        }
+    if (startup_phase == STARTUP_GAP && now_ms - startup_ms >= 150U) {
         startup_phase = STARTUP_IDLE;
+    }
+    update_indicator(indicator, now_ms);
+    if (startup_phase != STARTUP_IDLE) {
+        return;
     }
 
     if (!status_active || status != active_status) {

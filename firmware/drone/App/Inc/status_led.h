@@ -23,7 +23,7 @@ typedef enum {
     INDICATOR_LED_COMPLETE,
 } indicator_led_pattern_t;
 
-/** Start a boot pulse after GPIO initialization.
+/** Start a synchronized boot pulse on both LEDs after GPIO initialization.
  * @param now_ms Monotonic uptime in milliseconds, wrapping modulo 2^32.
  * Foreground, nonblocking.
  */

@@ -12,7 +12,7 @@ constexpr int kFirstSweepUs = 1100;
 constexpr int kLastSweepUs = 1900;
 constexpr int kStepUs = 100;
 constexpr unsigned long kArmMs = 3000;
-constexpr unsigned long kMeasureMs = 1000;
+constexpr unsigned long kMeasureMs = 1500;
 constexpr unsigned long kHxTimeoutMs = 1000;
 constexpr uint8_t kTareSamples = 16;
 

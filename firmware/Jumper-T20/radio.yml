@@ -1,4 +1,4 @@
-checksum: 62088
+checksum: 51099
 manuallyEdited: 0
 timezoneMinutes: 0
 ppmunit: 0
@@ -53,7 +53,7 @@ backlightMode: backlight_mode_all
 antennaMode: MODE_PER_MODEL
 disableRtcWarning: 0
 keysBacklight: 0
-dontPlayHello: 0
+dontPlayHello: 1
 internalModule: TYPE_CROSSFIRE
 trainer:
   mix:
@@ -73,7 +73,7 @@ trainer:
       srcChn: 3
       mode: REPL
       studWeight: 100
-view: 4
+view: 2
 fai: 0
 beepMode: mode_nokeys
 alarmsFlash: 0
@@ -90,17 +90,17 @@ switchesDelay: 0
 lightAutoOff: 2
 templateSetup: 0
 PPM_Multiplier: 0
-hapticLength: 2
+hapticLength: 1
 beepLength: 2
-hapticStrength: 2
+hapticStrength: 1
 gpsFormat: 0
 audioMuteEnable: 0
 speakerPitch: 0
-speakerVolume: 12
+speakerVolume: 1
 vBatMin: 67
 vBatMax: 83
 backlightBright: 0
-globalTimer: 3138
+globalTimer: 91682
 bluetoothBaudrate: 0
 bluetoothMode: OFF
 countryCode: 0
@@ -112,9 +112,9 @@ disableRssiPoweroffAlarm: 0
 USBMode: 0
 jackMode: 0
 ttsLanguage: "en"
-beepVolume: 2
+beepVolume: 1
 wavVolume: 4
-varioVolume: 2
+varioVolume: 1
 backgroundVolume: 3
 varioPitch: 0
 varioRange: 0

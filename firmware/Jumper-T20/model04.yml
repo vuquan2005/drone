@@ -148,7 +148,7 @@ mixData:
     speedDown: 0
     name: "Telem"
   - destCh: 8
-    srcRaw: "SLIDER3"
+    srcRaw: "SL3"
     carryTrim: 1
     mixWarn: 0
     mltpx: ADD
@@ -164,7 +164,7 @@ mixData:
     speedDown: 0
     name: "KpRP"
   - destCh: 9
-    srcRaw: "POT1"
+    srcRaw: "P1"
     carryTrim: 1
     mixWarn: 0
     mltpx: ADD
@@ -180,7 +180,7 @@ mixData:
     speedDown: 0
     name: "KpYaw"
   - destCh: 10
-    srcRaw: "POT2"
+    srcRaw: "P2"
     carryTrim: 1
     mixWarn: 0
     mltpx: ADD
@@ -586,12 +586,92 @@ telemetrySensors:
       custom:
         ratio: 0
         offset: 0
+  14:
+    id1:
+      id: 8
+    id2:
+      instance: 0
+    label: "RxBt"
+    subId: 0
+    type: TYPE_CUSTOM
+    unit: 1
+    prec: 1
+    autoOffset: 0
+    filter: 0
+    logs: 1
+    persistent: 0
+    onlyPositive: 0
+    cfg:
+      custom:
+        ratio: 0
+        offset: 0
+  15:
+    id1:
+      id: 8
+    id2:
+      instance: 1
+    label: "Curr"
+    subId: 0
+    type: TYPE_CUSTOM
+    unit: 2
+    prec: 1
+    autoOffset: 0
+    filter: 0
+    logs: 1
+    persistent: 0
+    onlyPositive: 0
+    cfg:
+      custom:
+        ratio: 0
+        offset: 0
+  16:
+    id1:
+      id: 8
+    id2:
+      instance: 2
+    label: "Capa"
+    subId: 0
+    type: TYPE_CUSTOM
+    unit: 14
+    prec: 0
+    autoOffset: 0
+    filter: 0
+    logs: 1
+    persistent: 0
+    onlyPositive: 0
+    cfg:
+      custom:
+        ratio: 0
+        offset: 0
+  17:
+    id1:
+      id: 8
+    id2:
+      instance: 3
+    label: "Bat%"
+    subId: 0
+    type: TYPE_CUSTOM
+    unit: 13
+    prec: 0
+    autoOffset: 0
+    filter: 0
+    logs: 1
+    persistent: 0
+    onlyPositive: 0
+    cfg:
+      custom:
+        ratio: 0
+        offset: 0
 screens:
   0:
     type: VALUES
     u:
       lines:
         0:
+        1:
+          sources:
+            1:
+              val: tele(14)
         2:
           sources:
             0:

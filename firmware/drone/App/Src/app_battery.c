@@ -6,8 +6,9 @@
 #define SAMPLE_MAX_AGE_MS 100U
 #define FILTER_SAMPLES 10U
 #define ADC_FULL_SCALE 4095U
-/* Nominal 3.3 V reference and 33 kΩ / 10 kΩ divider: 3300 mV × 4.3. */
-#define BATTERY_FULL_SCALE_MV 14190U
+/* Nominal 3.3 V reference with measured divider resistances of 24.87 kΩ
+ * on the battery side and 5.08 kΩ on the ground side. */
+#define BATTERY_FULL_SCALE_MV 19456U
 
 static uint32_t started_ms;
 static uint32_t sum_raw;

@@ -36,7 +36,7 @@ Xem cấu hình chân trong [drone.ioc](drone.ioc).
 
 | Tình huống                                                  | PE3 — Trạng thái             | PE5 — Lỗi hoặc xác nhận                                                |
 | ----------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------- |
-| Khởi động                                                   | Sáng 250 ms, tắt 150 ms      | Tắt                                                                    |
+| Khởi động                                                   | Sáng 250 ms, tắt 150 ms      | Cùng sáng và tắt với PE3                                               |
 | Chờ RC ở `BOOT_SELECT`                                      | Sáng 100 ms mỗi 2 giây       | Tắt                                                                    |
 | `DISARMED`                                                  | Sáng 500 ms, tắt 500 ms, lặp | Tắt nếu không có lỗi                                                   |
 | `ARMED`                                                     | Sáng liên tục                | Tắt nếu không có lỗi                                                   |

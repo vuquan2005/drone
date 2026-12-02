@@ -5,6 +5,7 @@ LATEXMK ?= latexmk
 UV ?= uv
 TELEMETRY_ARGS ?=
 FLASH_EXPORT_ARGS ?=
+THRUST_TEST_ARGS ?=
 CUBE ?= cube
 PRESET ?= Debug
 SWD ?= port=SWD freq=1000 reset=SWrst
@@ -14,7 +15,7 @@ ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 FORMAT_HOOKS := prettier black clang-format cmake-format format-latex
 LINT_HOOKS := markdownlint-cli2 cmake-lint lint-latex
 
-.PHONY: telemetry flash-export help fw-build fw-flash fw-erase report cubemx clean format lint sync-papers sync-datasheets
+.PHONY: telemetry flash-export thrust-test help fw-build fw-flash fw-erase report cubemx clean format lint sync-papers sync-datasheets
 
 help:
 	@printf '%s\n' \
@@ -23,6 +24,7 @@ help:
 	  'make fw-erase                 Erase ALL Flash, including stored settings' \
 	  'make telemetry [TELEMETRY_ARGS=...] Open RTT plots, log and recording controls' \
 	  'make flash-export [FLASH_EXPORT_ARGS=...] Open the flash viewer only' \
+	  'make thrust-test [THRUST_TEST_ARGS=...] Display and log thrust measurements' \
 	  'make report                         Build report/build/main.pdf with latexmk' \
 	  'make cubemx                         Regenerate firmware from drone.ioc (CLI)' \
 	  'make clean                          Remove firmware and report build directories' \
@@ -79,3 +81,6 @@ telemetry:
 
 flash-export:
 	cd "$(ROOT_DIR)" && "$(UV)" run --locked --group rtt tools/rtt/flash_view.py $(FLASH_EXPORT_ARGS)
+
+thrust-test:
+	cd "$(ROOT_DIR)" && "$(UV)" run --no-project --with pyserial "$(PYTHON)" tools/thrust_test.py $(THRUST_TEST_ARGS)

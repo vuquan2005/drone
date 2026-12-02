@@ -22,6 +22,7 @@ foreach(level IN ITEMS 0 3 4)
             CONFIG_FIXTURE_PATH="${FIRMWARE_ROOT}/../../protocol/fixtures/config_v1.hex"
             IMU_BATCH_FIXTURE_PATH="${FIRMWARE_ROOT}/../../protocol/fixtures/imu_batch_v1.hex"
             RC_FIXTURE_PATH="${FIRMWARE_ROOT}/../../protocol/fixtures/rc_compact_v1.hex"
+            BATTERY_FIXTURE_PATH="${FIRMWARE_ROOT}/../../protocol/fixtures/battery_v1.hex"
             RTT_STATS_FIXTURE_PATH="${FIRMWARE_ROOT}/../../protocol/fixtures/rtt_stats_v1.hex")
     if(level GREATER 0)
         target_sources(
@@ -38,9 +39,12 @@ set(APP_LOGGING_SOURCES
     test_app.c
     ${FIRMWARE_ROOT}/Control/Src/attitude_controller.c
     ${FIRMWARE_ROOT}/Control/Src/rate_controller.c
+    ${FIRMWARE_ROOT}/Control/Src/imu_lowpass.c
     ${FIRMWARE_ROOT}/Control/Src/mahony.c
     ${FIRMWARE_ROOT}/Control/Src/mixer.c
     ${FIRMWARE_ROOT}/App/Src/runtime.c
+    ${FIRMWARE_ROOT}/App/Src/app_battery.c
+    ../mocks/bsp_battery_adc.c
     ${FIRMWARE_ROOT}/App/Src/status_led.c
     ${FIRMWARE_ROOT}/App/Src/esc_calibration.c
     ${FIRMWARE_ROOT}/App/Src/app.c

@@ -174,6 +174,27 @@ không mở phiên khi đang ghi. Log hiển thị tối đa 2000 dòng cuối v
 bộ theo segment; các đồ thị không có trục thời gian chung. File chỉ có log
 chưa được hỗ trợ.
 
+### Điện áp pin
+
+Nhãn **Battery** ở thanh trạng thái hiển thị điện áp trung bình từ frame
+type 13 trên DATA (RTT CH1, mặc định TCP 9091). Nhãn thêm `stale` nếu DATA
+ngắt hoặc không nhận mẫu mới trong 0,5 giây. Cần bật RTT telemetry trong
+firmware. Mức log text CH0 có thể tắt.
+
+Tab **Battery** vẽ điện áp đã lọc theo thời gian MCU tính từ mẫu pin đầu
+tiên của segment. Khi xem live, đồ thị cuộn theo 10 giây gần nhất. Khi mở
+phiên live đã lưu hoặc phiên xuất từ flash, đồ thị hiển thị toàn bộ segment
+đang chọn và hỗ trợ phóng to. Đồ thị ngắt nét nếu hai mẫu liên tiếp cách
+nhau hơn 250 ms.
+
+Khi ghi phiên live hoặc xuất phiên flash, công cụ lưu `battery_*.csv` với
+các cột `segment,sample_ms,mv`. `mv` là điện áp đã lọc. Dùng `sample_ms` để
+ghép với log lực đẩy cùng mốc. RTT live chạy danh định 100 Hz, còn flash lưu
+tối đa 10 Hz.
+Khi mở phiên đã lưu, nhãn hiển thị giá trị cuối của segment được chọn.
+Phiên cũ dùng CH0 vẫn giữ các dòng `vbat` trong `events_*.log`.
+[Đặc tả frame điện áp pin](../../protocol/telemetry.md#điện-áp-pin-rtt-v1-type-13)
+
 ## Diễn giải dữ liệu
 
 Segment tăng khi DATA nối lại hoặc nghi reset; không so gap qua ranh giới này.

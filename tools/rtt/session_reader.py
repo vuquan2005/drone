@@ -11,6 +11,8 @@ from records import (
     ATTITUDE_COLUMNS,
     ATTITUDE_CONTROL,
     ATTITUDE_CONTROL_COLUMNS,
+    BATTERY,
+    BATTERY_TYPE,
     IMU_RAW,
     RATE,
     RC,
@@ -18,6 +20,7 @@ from records import (
     RTT_STATS,
 )
 from session_writer import (
+    BATTERY_COLUMNS,
     IMU_RAW_COLUMNS,
     RATE_FIELDS,
     RC_COLUMNS,
@@ -34,6 +37,7 @@ SCHEMAS = (
     ("rc", RC_COLUMNS, RC, 3),
     ("receiver_compact", RC_COMPACT_COLUMNS, RC_COMPACT, 8),
     ("rtt_stats", STATS_COLUMNS, RTT_STATS, 2),
+    ("battery", BATTERY_COLUMNS, BATTERY, BATTERY_TYPE),
 )
 FLOAT_START = {5: 4, 6: 2, 7: 4}
 
@@ -72,13 +76,35 @@ def read_session(directory):
             previous = {}
             with path.open(newline="", encoding="utf-8") as source:
                 reader = csv.reader(source)
-                if next(reader, None) != list(columns):
+                header = next(reader, None)
+                legacy_battery = kind == BATTERY_TYPE and header == [
+                    "segment",
+                    "sequence",
+                    "sample_ms",
+                    "raw",
+                    "mv",
+                    "avg_mv",
+                    "n",
+                ]
+                if kind == BATTERY_TYPE and header == [
+                    "log_ms",
+                    "sample_ms",
+                    "raw",
+                    "mv",
+                    "avg_mv",
+                    "n",
+                ]:
+                    # Earlier CH0 captures retain their voltage in events_*.log.
+                    continue
+                if not legacy_battery and header != list(columns):
                     raise ValueError(f"{path.name}: unsupported CSV header")
                 for line_number, row in enumerate(reader, 2):
                     rows_read += 1
                     if rows_read > 1_000_000:
                         raise ValueError("Session exceeds the 1,000,000-row viewing limit")
                     try:
+                        if legacy_battery and len(row) == 7:
+                            row = [row[0], row[2], row[5]]
                         if len(row) != len(columns):
                             raise ValueError("wrong column count")
                         segment = int(row[0])
@@ -96,7 +122,7 @@ def read_session(directory):
                         state.series.seconds = float("inf")
                         if state.series.points.maxlen is not None:
                             state.series.points = deque(state.series.points)
-                        seq, stamp = values[:2]
+                        seq, stamp = (None, values[0]) if kind == BATTERY_TYPE else values[:2]
                         # A reset Rate frame has no sample timestamp. Keep it as a
                         # plot break at the last known time until a timestamp arrives.
                         if kind == 5 and values[1:4] == [0, 0, 1]:
@@ -115,12 +141,15 @@ def read_session(directory):
                                     raise ValueError("nonmonotonic stream within segment")
                                 elapsed += dt
                             last_stamp = stamp
+                        if kind == BATTERY_TYPE and state.battery_points.maxlen is not None:
+                            state.battery_points = deque(state.battery_points)
                         if kind == 6 and state.attitude_points.maxlen is not None:
                             state.attitude_points = deque(state.attitude_points)
                         if kind == 7 and state.attitude_control_points.maxlen is not None:
                             state.attitude_control_points = deque(state.attitude_control_points)
                         # Rate CSV has MCU timestamps, unlike the live host-time plot.
-                        if state.feed((1, kind, payload), elapsed / 1e6) is None:
+                        timestamp_scale = 1000 if kind == BATTERY_TYPE else 1e6
+                        if state.feed((1, kind, payload), elapsed / timestamp_scale) is None:
                             raise ValueError("invalid telemetry payload")
                         if kind == 6:
                             seconds = state.attitude_points[-1][0]

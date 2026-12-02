@@ -54,4 +54,11 @@ bool app_receiver_send_flight_mode(const char *label);
  * only, after app_receiver_init(). */
 bool app_receiver_send_attitude(const float body_to_ned[4]);
 
+/** Offer a pack-voltage frame to the existing CRSF UART TX buffer.
+ * @param voltage_mv Total pack voltage in millivolts.
+ * @return True when TX starts, false when the UART is unavailable or busy.
+ * Foreground only. Does not wait for UART completion.
+ */
+bool app_receiver_send_battery_voltage(uint16_t voltage_mv);
+
 #endif

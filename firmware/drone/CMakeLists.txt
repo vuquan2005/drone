@@ -82,8 +82,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE BSP/Src/bsp_flash.c App/Src/app_fla
                                              App/Src/flash_erase.c)
 
 if(DRONE_ENABLE_RTT)
-    target_sources(${CMAKE_PROJECT_NAME} PRIVATE Maintenance/Src/flash_export.c)
-    target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE Maintenance/Inc)
+    target_sources(${CMAKE_PROJECT_NAME} PRIVATE App/Src/flash_export.c)
     target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE DRONE_RUNTIME_FLASH_EXPORT=1)
 endif()
 
@@ -94,9 +93,11 @@ target_sources(
     PRIVATE Control/Src/attitude_controller.c
             Control/Src/mixer.c
             Control/Src/rate_controller.c
+            Control/Src/imu_lowpass.c
             Control/Src/mahony.c
             Control/Src/gyro_bias.c
             Control/Src/accel_calibration.c
+            BSP/Src/bsp_battery_adc.c
             BSP/Src/bsp_board.c
             BSP/Src/bsp_imu_flash.c
             BSP/Src/bsp_time.c
@@ -105,6 +106,7 @@ target_sources(
             BSP/Src/bsp_status_led.c
             App/Src/status_led.c
             App/Src/runtime.c
+            App/Src/app_battery.c
             App/Src/esc_calibration.c
             App/Src/imu_calibration.c
             App/Src/imu_calibration_store.c

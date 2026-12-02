@@ -7,6 +7,10 @@ from records import (
     ATTITUDE,
     ATTITUDE_CONTROL,
     ATTITUDE_CONTROL_COMPACT_TYPE,
+    BATTERY,
+    BATTERY_LEGACY,
+    BATTERY_TYPE,
+    BatterySample,
     ImuSeries,
     RC,
     RC_COMPACT,
@@ -47,6 +51,8 @@ class TelemetryState:
         self.rate_start = None
         self.reset_attitude()
         self.latest_rc = self.rc_last = self.rc_received_at = None
+        self.battery_points = deque(maxlen=1100)
+        self.reset_battery()
         self.latest_stats = None
         self.stats_last = None
         self.stats_received = 0
@@ -59,10 +65,16 @@ class TelemetryState:
         self.rate_start = None
         self.reset_attitude()
         self.latest_rc = self.rc_last = self.rc_received_at = None
+        self.reset_battery()
         self.latest_stats = self.stats_last = self.stats_received_at = None
         self.segment += 1
         self.series.new_connection()
         self.arrivals.clear()
+
+    def reset_battery(self):
+        self.latest_battery = self.battery_received_at = None
+        self.battery_elapsed_ms = 0
+        self.battery_points.clear()
 
     def reset_attitude(self):
         self.latest_attitude = self.attitude_received_at = None
@@ -153,7 +165,38 @@ class TelemetryState:
         self.rc_received_at = received_at
         return ("rc_compact" if compact else "rc"), values
 
+    def feed_battery(self, payload, received_at):
+        if len(payload) == BATTERY.size:
+            sample = BatterySample(*BATTERY.unpack(payload))
+        elif len(payload) == BATTERY_LEGACY.size:
+            _, stamp, raw, _, average, count = BATTERY_LEGACY.unpack(payload)
+            if raw > 4095 or not 1 <= count <= 10:
+                self.series.invalid += 1
+                return
+            sample = BatterySample(stamp, average)
+        else:
+            self.series.invalid += 1
+            return
+        if self.latest_battery is not None:
+            dt = (sample.sample_ms - self.latest_battery.sample_ms) % 2**32
+            if dt >= 2**31:
+                self.series.resets += 1
+                self.new_connection()
+            elif dt == 0:
+                self.series.invalid += 1
+                return
+            else:
+                self.battery_elapsed_ms += dt
+                if dt > 250:
+                    self.battery_points.append((self.battery_elapsed_ms / 1000, math.nan))
+        self.battery_points.append((self.battery_elapsed_ms / 1000, sample.mv / 1000))
+        self.latest_battery = sample
+        self.battery_received_at = received_at
+        return "battery", sample
+
     def feed(self, line, received_at):
+        if line[:2] == (1, BATTERY_TYPE):
+            return self.feed_battery(line[2], received_at)
         if line[0] == 1 and line[1] in (7, ATTITUDE_CONTROL_COMPACT_TYPE):
             return self.feed_attitude_control(line[1], line[2], received_at)
         if line[:2] == (1, 6):
@@ -255,6 +298,7 @@ class TelemetryState:
                 self.reset_attitude()
                 self.rate_start = None
                 self.latest_rc = self.rc_last = self.rc_received_at = None
+                self.reset_battery()
                 self.segment += 1
                 self.latest_stats = self.stats_last = self.stats_received_at = None
             self.arrivals.extend([received_at] * len(samples))

@@ -119,7 +119,14 @@ static void test_transmit(void) {
     assert(app_receiver_send_attitude(level));
     assert(tx_starts == 3 && tx_length == sizeof(attitude));
     assert(!app_receiver_send_flight_mode("DISARMED"));
+    assert(!app_receiver_send_battery_voltage(12600U));
     assert(memcmp(tx_source, attitude, sizeof(attitude)) == 0);
+    const uint8_t battery[] = {0xc8, 0x0a, 0x08, 0x00, 0x7e, 0x00,
+                               0x00, 0x00, 0x00, 0x00, 0x00, 0x7f};
+    huart2.gState = HAL_UART_STATE_READY;
+    assert(app_receiver_send_battery_voltage(12600U));
+    assert(tx_starts == 4 && tx_length == sizeof(battery));
+    assert(memcmp(tx_source, battery, sizeof(battery)) == 0);
 }
 
 int main(void) {

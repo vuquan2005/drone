@@ -26,6 +26,7 @@ from records import (
 from session_writer import (
     ATTITUDE_COLUMNS,
     ATTITUDE_CONTROL_COLUMNS,
+    BATTERY_COLUMNS,
     IMU_RAW_COLUMNS,
     RC_COLUMNS,
     RC_COMPACT_COLUMNS,
@@ -46,6 +47,7 @@ DEFAULT_EXPORT_ROOT = Path(__file__).resolve().parents[2] / "experiments/raw/exp
 MAX_ATTEMPTS = 5
 BEGIN_TIMEOUT_S = 15.0
 CSV_COLUMNS = {
+    "battery": BATTERY_COLUMNS,
     "imu_raw": IMU_RAW_COLUMNS,
     "stats": STATS_COLUMNS,
     "rc": RC_COLUMNS,

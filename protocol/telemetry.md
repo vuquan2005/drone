@@ -1,21 +1,39 @@
-# Telemetry binary v1
+# Telemetry
 
 CH0 dùng log text `[ms][E/W/I/D][tag] message\n`; CH1 dùng frame binary
 đặc tả dưới đây. Cách chạy viewer và ghi phiên xem [công cụ host](../tools/rtt/README.md).
+
+## Điện áp pin RTT v1, type 13
+
+Firmware thử gửi mỗi mẫu hợp lệ qua **RTT CH1 (DATA)** khi bật telemetry
+RTT, danh định **100 Hz**. Payload có **6 byte**, cả frame **18 byte**,
+tương đương **1.800 B/s** ở 100 Hz. Các trường nhiều byte dùng little-endian.
+
+| Offset trong payload | Kiểu   | Trường      | Ý nghĩa                                                  |
+| -------------------- | ------ | ----------- | -------------------------------------------------------- |
+| 0                    | uint32 | `sample_ms` | Uptime MCU lúc kích ADC, đơn vị ms, quay vòng modulo 2³² |
+| 4                    | uint16 | `mv`        | Điện áp tổng pin đã lọc, đơn vị mV                       |
+
+Dùng `sample_ms` để căn với dữ liệu lực đẩy cùng mốc thời gian. Khi phiên ghi
+flash đang nhận frame, firmware dùng định dạng này và chọn tối đa một mẫu
+mỗi 100 ms. Trong chế độ xuất flash, firmware dành RTT DATA cho luồng xuất.
+Khi bộ đệm RTT hoặc hàng đợi flash đầy, firmware bỏ lượt gửi tương ứng.
+Xem [fixture type 13](fixtures/battery_v1.hex). Viewer vẫn đọc được frame
+type 13 15 byte trước đây và lấy timestamp cùng điện áp đã lọc.
 
 ## Frame
 
 Tất cả số nhiều byte dùng little-endian. Không gửi trực tiếp layout `struct`
 C, không có padding hoặc byte kết thúc newline.
 
-| Offset | Số byte | Trường         | Quy ước                                                                                                                                                                                       |
-| ------ | ------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0      | 4       | magic          | ASCII `DRT!` = `44 52 54 21`                                                                                                                                                                  |
-| 4      | 1       | version        | `1`                                                                                                                                                                                           |
-| 5      | 1       | type           | `1` ngừng dùng, `2` thống kê RTT, `3` RC cũ, `4` IMU raw cũ, `5` rate cũ, `6` tư thế, `7` vòng attitude cũ, `8` RC gọn, `9` IMU raw gộp, `10` cấu hình, `11` rate gọn, `12` vòng attitude gọn |
-| 6      | 2       | payload_length | uint16. Type 2–8 lần lượt có 40, 48, 32, 80, 24, 56, 21 byte. Type 9 có 24–129 byte theo số mẫu. Type 10–12 lần lượt có 208, 54, 50 byte.                                                     |
-| 8      | N       | payload        | Theo version và type                                                                                                                                                                          |
-| 8+N    | 4       | crc32          | CRC của toàn bộ header và payload, gồm magic                                                                                                                                                  |
+| Offset | Số byte | Trường         | Quy ước                                                                                                                                                                                                         |
+| ------ | ------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | 4       | magic          | ASCII `DRT!` = `44 52 54 21`                                                                                                                                                                                    |
+| 4      | 1       | version        | `1`                                                                                                                                                                                                             |
+| 5      | 1       | type           | `1` ngừng dùng, `2` thống kê RTT, `3` RC cũ, `4` IMU raw cũ, `5` rate cũ, `6` tư thế, `7` vòng attitude cũ, `8` RC gọn, `9` IMU raw gộp, `10` cấu hình, `11` rate gọn, `12` vòng attitude gọn, `13` điện áp pin |
+| 6      | 2       | payload_length | uint16. Type 2–8 lần lượt có 40, 48, 32, 80, 24, 56, 21 byte. Type 9 có 24–129 byte theo số mẫu. Type 10–13 lần lượt có 208, 54, 50, 6 byte.                                                                    |
+| 8      | N       | payload        | Theo version và type                                                                                                                                                                                            |
+| 8+N    | 4       | crc32          | CRC của toàn bộ header và payload, gồm magic                                                                                                                                                                    |
 
 CRC-32/ISO-HDLC: reflected polynomial `0xEDB88320`, init `0xFFFFFFFF`,
 xorout `0xFFFFFFFF`, không xor dữ liệu đầu vào ngoài thuật toán chuẩn.
@@ -128,7 +146,7 @@ Payload 40 byte, frame 52 byte. Tất cả trường uint32 little-endian, offse
 | 8      | imu_samples       | Tổng số lần đọc IMU thành công                                             |
 | 12     | imu_read_errors   | Tổng lỗi đọc driver IMU; không đếm NO_DATA hoặc lỗi init                   |
 | 16     | rtt_log_full      | Bản ghi CH0 bị BSP bỏ vì đầy                                               |
-| 20     | rtt_data_full     | Frame CH1 bị BSP bỏ vì đầy, gồm IMU, stats và RC                           |
+| 20     | rtt_data_full     | Frame CH1 bị BSP bỏ vì đầy, gồm IMU, stats, RC và điện áp pin              |
 | 24     | imu_tx_full       | Số frame IMU bị bỏ vì đầy. Type 9 chứa tối đa 8 mẫu mỗi frame              |
 | 28     | stats_tx_full     | Chỉ frame thống kê bị bỏ vì đầy                                            |
 | 32     | imu_tx_rejected   | Số frame IMU bị từ chối vì nguyên nhân khác FULL, cộng số mẫu không hợp lệ |

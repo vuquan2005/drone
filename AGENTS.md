@@ -2,6 +2,8 @@
 
 Đây là đồ án phát triển drone quadrotor dùng STM32. Firmware tích hợp thuật toán điều khiển và giao tiếp với cảm biến, bộ thu và ESC. File này cung cấp hướng dẫn chung cho agent.
 
+Tham khảo [Phiếu giao đề tài](docs/phieu-giao-de-tai.md) để xác định mục tiêu và kết quả dự kiến khi lập kế hoạch, triển khai hoặc đánh giá đồ án.
+
 ## Cách làm việc
 
 - Đọc `AGENTS.md` trong module liên quan trước khi sửa; ưu tiên cấu trúc và công cụ hiện có.

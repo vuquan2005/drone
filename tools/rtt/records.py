@@ -37,6 +37,16 @@ class Lines:
                 self.discarding = False
 
 
+BATTERY_TYPE = 13
+BATTERY = struct.Struct("<IH")
+BATTERY_LEGACY = struct.Struct("<IIHHHB")
+
+
+class BatterySample(NamedTuple):
+    sample_ms: int
+    mv: int
+
+
 MAGIC = b"DRT!"
 HEADER = struct.Struct("<4sBBH")
 FLASH_MAGIC = b"DRE!"
@@ -192,6 +202,7 @@ class Frames:
                 and (
                     (kind in KNOWN_SIZES and length != KNOWN_SIZES[kind])
                     or (kind == 9 and length not in IMU_BATCH_SIZES)
+                    or (kind == BATTERY_TYPE and length not in (BATTERY.size, BATTERY_LEGACY.size))
                 )
             ):
                 self.errors += 1

@@ -89,6 +89,9 @@ bool bsp_motor_pwm_set_all_us(
 void bsp_status_led_write(bool on) {
     (void)on;
 }
+void bsp_indicator_led_write(bool on) {
+    (void)on;
+}
 
 void bsp_motor_pwm_stop(void) {
     pwm_stops++;
@@ -146,6 +149,10 @@ bool app_receiver_send_flight_mode(const char *label) {
 bool app_receiver_send_attitude(const float body_to_ned[4]) {
     assert(body_to_ned != NULL);
     attitude_transmissions++;
+    return true;
+}
+bool app_receiver_send_battery_voltage(uint16_t voltage_mv) {
+    (void)voltage_mv;
     return true;
 }
 static bool receiver_test_enabled;
@@ -530,7 +537,9 @@ int main(void) {
     gyro_roll_radps = 1.0f;
     process_app();
     assert(app_get_rate_result(&preview));
-    assert(preview.achieved.roll > 3200 && preview.achieved.roll < 3350);
+    /* Both gyro samples feed the 80 Hz LPF, including the one skipped by PID.
+     */
+    assert(abs(preview.achieved.roll - 4652) <= 5);
     const norm_q15_t held_roll = preview.achieved.roll;
     advance_time_us(IMU_SAMPLE_PERIOD_US);
     gyro_roll_radps = 0;

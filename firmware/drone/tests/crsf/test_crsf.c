@@ -32,6 +32,21 @@ static void test_flight_mode(void) {
     assert(memcmp(tx, longest, sizeof(longest)) == 0);
 }
 
+static void test_battery_voltage(void) {
+    const uint8_t battery[] = {0xc8, 0x0a, 0x08, 0x00, 0x7e, 0x00,
+                               0x00, 0x00, 0x00, 0x00, 0x00, 0x7f};
+    uint8_t tx[CRSF_BATTERY_FRAME_SIZE];
+    assert(crsf_encode_battery_voltage(12550U, tx, sizeof(tx)) == sizeof(tx));
+    assert(memcmp(tx, battery, sizeof(tx)) == 0);
+    assert(crsf_encode_battery_voltage(12600U, tx, sizeof(tx) - 1U) == 0U);
+    assert(crsf_encode_battery_voltage(12600U, NULL, sizeof(tx)) == 0U);
+    assert(memcmp(tx, battery, sizeof(tx)) == 0);
+    assert(crsf_encode_battery_voltage(12549U, tx, sizeof(tx)) == sizeof(tx));
+    assert(tx[3] == 0U && tx[4] == 125U);
+    assert(crsf_encode_battery_voltage(65535U, tx, sizeof(tx)) == sizeof(tx));
+    assert(tx[3] == 0x02U && tx[4] == 0x8fU);
+}
+
 static void test_attitude(void) {
     /* ZYX angles in radians: roll +0.4, pitch -0.3, yaw +1.1. */
     const float q[4] = {0.8106307378f, 0.2440210441f, -0.0221842719f,
@@ -65,6 +80,7 @@ static void test_attitude(void) {
 int main(void) {
     test_flight_mode();
     test_attitude();
+    test_battery_voltage();
     crsf_t decoder;
     crsf_init(&decoder);
     for (unsigned i = 0; i < sizeof(frame); i++) {

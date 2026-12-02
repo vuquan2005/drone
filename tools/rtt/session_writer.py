@@ -11,6 +11,7 @@ import time
 from records import (
     ATTITUDE_COLUMNS,
     ATTITUDE_CONTROL_COLUMNS,
+    BatterySample,
     RTT_STATS_FIELDS,
     RC_FIELDS,
     RcCompact,
@@ -18,6 +19,7 @@ from records import (
     RATE_FIELDS,
 )
 
+BATTERY_COLUMNS = ("segment", *BatterySample._fields)
 STATS_COLUMNS = ("segment", *RTT_STATS_FIELDS)
 RC_COLUMNS = ("segment", *RC_FIELDS)
 RC_COMPACT_COLUMNS = ("segment", *RcCompact._fields)
@@ -70,11 +72,15 @@ class SessionWriter:
             self.files["attitude_control"] = (
                 self.directory / f"attitude_control_{stamp}.csv"
             ).open("x", newline="", encoding="utf-8")
+            self.files["battery"] = (self.directory / f"battery_{stamp}.csv").open(
+                "x", newline="", encoding="utf-8"
+            )
             self.files["log"] = (self.directory / f"events_{stamp}.log").open("xb")
             if raw:
                 self.files["raw"] = (self.directory / f"data_{stamp}.hex").open("xb")
             self.csv_writers = {}
             for kind, columns in (
+                ("battery", BATTERY_COLUMNS),
                 ("imu_raw", IMU_RAW_COLUMNS),
                 ("stats", STATS_COLUMNS),
                 ("rc", RC_COLUMNS),

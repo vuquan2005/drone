@@ -61,6 +61,16 @@
 % 2. KHỔ GIẤY, LỀ, FONT VÀ ĐOẠN VĂN
 % ==========================================================================
 
+% Tùy chọn 14pt của extbook dùng \@xivpt (= 14,4 pt).
+% Dùng đúng 14 pt cho thân bài và các thành phần theo \normalsize.
+\makeatletter
+\patchcmd{\normalsize}{\@xivpt}{{14}}{}{%
+	\PackageError{styles/thesis}{Could not set the body font size to 14pt}{%
+		Use extbook with the 14pt class option.}%
+}
+\makeatother
+\normalsize
+
 % Khổ A4: lề trái 3.5 cm (chừa khoảng đóng gáy), phải 2 cm,
 % trên/dưới đều 2 cm. Thay các tham số geometry tại đây để đổi lề.
 \RequirePackage[a4paper,left=3.5cm,right=2cm,top=2cm,bottom=2cm]{geometry}
@@ -145,7 +155,7 @@
 	\vspace*{6pt}%
 	{\parindent \z@ \centering \normalfont
 		\ifnum \c@secnumdepth >\m@ne
-			\fontsize{16}{20}\bfseries \@chapapp\space\thechapter.\quad\selectfont
+			\fontsize{16}{20}\selectfont\bfseries \@chapapp\space\thechapter.\quad
 		\fi
 		\interlinepenalty\@M
 		\fontsize{16}{20}\bfseries\selectfont #1\par\nobreak
@@ -168,11 +178,11 @@
 % dòng sau tiêu đề; tuy nhiên gói indentfirst đã nạp sẽ giữ việc thụt dòng.
 % Khoảng sau dương đặt nội dung xuống dòng, không nối vào tiêu đề.
 % ex phụ thuộc font; \@plus và \@minus cho phép khoảng cách co giãn khi dàn trang.
-% section dùng large đậm; hai cấp dưới dùng normalsize đậm.
+% Section dùng 15 pt đậm; hai cấp dưới dùng cỡ thân bài 14 pt đậm.
 \renewcommand\section{\@startsection{section}{1}{\z@}%
   {-3.5ex \@plus -1ex \@minus -.2ex}%
   {2.3ex \@plus.2ex}%
-  {\normalfont\large\bfseries}}
+  {\normalfont\fontsize{15}{18}\selectfont\bfseries}}
 \renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
 	{-3.25ex\@plus -1ex \@minus -.2ex}%
 	{1.5ex \@plus .2ex}%
@@ -225,8 +235,9 @@
 % 4. HÌNH, BẢNG, CHÚ THÍCH VÀ MÃ NGUỒN
 % ==========================================================================
 
-% Chú thích hình và bảng căn giữa, dùng cỡ chữ thân bài và nhãn in đậm.
-\captionsetup{font=normalsize, labelfont=bf, justification=centering}
+% Chú thích hình và bảng căn giữa, dùng cỡ 13 pt và nhãn in đậm.
+\DeclareCaptionFont{thesiscaption}{\fontsize{13.5}{16}\selectfont}
+\captionsetup{font=thesiscaption, labelfont=bf, justification=centering}
 \captionsetup[table]{position=top}
 \renewcommand{\arraystretch}{1.2}
 

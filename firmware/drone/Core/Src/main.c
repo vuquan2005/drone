@@ -495,8 +495,18 @@ static void MX_GPIO_Init(void)
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
-  /* User can add his own implementation to report the HAL error return state */
   __disable_irq();
+
+  /* Clock setup can fail before MX_GPIO_Init(). */
+  __HAL_RCC_GPIOE_CLK_ENABLE();
+  GPIO_InitTypeDef led_gpio = {0};
+  led_gpio.Pin = INDICATOR_LED_Pin;
+  led_gpio.Mode = GPIO_MODE_OUTPUT_PP;
+  led_gpio.Pull = GPIO_NOPULL;
+  led_gpio.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_WritePin(INDICATOR_LED_GPIO_Port, INDICATOR_LED_Pin, GPIO_PIN_SET);
+  HAL_GPIO_Init(INDICATOR_LED_GPIO_Port, &led_gpio);
+
   while (1)
   {
   }

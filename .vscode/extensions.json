@@ -9,7 +9,9 @@
     "ms-python.black-formatter",
     "davidanson.vscode-markdownlint",
     "redhat.vscode-yaml",
-    "eci99.pdf-viewer-diff"
+    "eci99.pdf-viewer-diff",
+    "mechatroner.rainbow-csv",
+    "GitHub.vscode-pull-request-github"
   ],
   "unwantedRecommendations": ["ms-vscode.cpptools-extension-pack"]
 }

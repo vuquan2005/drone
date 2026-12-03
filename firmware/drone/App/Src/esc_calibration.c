@@ -69,7 +69,7 @@ void esc_calibration_process(const app_command_t *command) {
     const uint32_t elapsed_ms = (uint32_t)(HAL_GetTick() - phase_start_ms);
     switch (state) {
     case ESC_CALIBRATION_READY:
-        if (!command->esc_calibration_requested) {
+        if (!command->maintenance_switch_high) {
             minimum(ESC_CALIBRATION_ABORT_MIN, ESC_CALIBRATION_CANCELLED);
         } else if (set_pulse(BSP_MOTOR_PWM_MAX_PULSE_US)) {
             transition(ESC_CALIBRATION_MAX, ESC_CALIBRATION_OK);
@@ -78,7 +78,7 @@ void esc_calibration_process(const app_command_t *command) {
     case ESC_CALIBRATION_MAX:
         if (elapsed_ms >= ESC_CALIBRATION_MAX_HOLD_MS) {
             minimum(ESC_CALIBRATION_ABORT_MIN, ESC_CALIBRATION_TIMEOUT);
-        } else if (!command->esc_calibration_requested) {
+        } else if (!command->maintenance_switch_high) {
             minimum(ESC_CALIBRATION_MIN, ESC_CALIBRATION_OK);
         }
         break;

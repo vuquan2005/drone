@@ -122,6 +122,11 @@ phiên qua RTT chọn chế độ xuất khi board còn ở `BOOT_SELECT`.
 Để quay lại chế độ bay, đặt SB và SD LOW rồi reset. Với build tắt RTT,
 tổ hợp xuất flash giữ board ở `BOOT_SELECT` cho đến khi đổi SD.
 
+Runtime chờ 500 ms qua các frame RC mới trước khi chốt chế độ. Cửa sổ
+bắt đầu lại nếu mất RC, khoảng cách giữa hai mẫu đạt ngưỡng timeout RC,
+đổi yêu cầu chế độ, đổi SD hoặc đổi SC khi SB đang HIGH. PWM tắt trong
+lúc chờ.
+
 ## Xóa telemetry trên flash ngoài
 
 Có thể xóa qua [RTT Viewer](../../tools/rtt/README.md#xuất-telemetry-đã-ghi-trong-flash)
@@ -191,7 +196,6 @@ accel từ quy trình sáu mặt.
 
 | Nhãn FM    | Lý do dừng hiệu chuẩn                                     |
 | ---------- | --------------------------------------------------------- |
-| `IMU RC`   | Mất lệnh RC hợp lệ.                                       |
 | `IMU STOP` | Đổi tổ hợp công tắc, bật arm hoặc ga ngoài miền cho phép. |
 | `IMU INIT` | Khởi tạo IMU thất bại.                                    |
 | `IMU READ` | Đọc IMU thất bại.                                         |
@@ -200,8 +204,9 @@ accel từ quy trình sáu mặt.
 | `SAVE ERR` | Lưu hệ số vào flash thất bại.                             |
 
 Chuyển động hoặc khoảng cách giữa hai mẫu vượt 20 ms làm thu lại cửa sổ
-đang đo. Sau giây chờ đầu tiên, mất RC, đổi tổ hợp công tắc, bật arm hoặc
-ga trên 2% sẽ hủy phiên. Bước gyro có 20 giây tính từ lúc khởi tạo IMU xong.
+đang đo. Hiệu chuẩn tiếp tục khi mất RC. Sau giây chờ đầu tiên, một lệnh RC
+hợp lệ sẽ hủy phiên nếu tổ hợp công tắc thay đổi, arm bật hoặc ga trên 2%.
+Bước gyro có 20 giây tính từ lúc khởi tạo IMU xong.
 Bước accel có 120 giây sau khi đo xong gyro. Firmware ghi một lần sau khi đủ
 sáu mặt và giữ bộ hệ số cũ nếu hủy hoặc hết hạn giữa chừng.
 
@@ -214,7 +219,7 @@ Khi đang thu mẫu trong `IMU_CALIB`, RTT kênh 1 gửi cùng gói IMU raw như
 
 ```sh
 cd firmware/drone
-cube cmake --preset Debug -DDRONE_DEBUG_FORCE_FLIGHT=OFF
+cube cmake --preset Debug
 cube cmake --build --preset Debug
 cube programmer -c port=SWD freq=1000 reset=SWrst -w build/Debug/drone.elf -v -rst
 ```

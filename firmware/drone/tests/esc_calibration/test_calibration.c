@@ -31,7 +31,7 @@ static app_command_t command;
 static void reset(void) {
     init_ok = write_ok = true;
     writes = stops = 0;
-    command = (app_command_t){.valid = true, .esc_calibration_requested = true};
+    command = (app_command_t){.valid = true, .maintenance_switch_high = true};
     esc_calibration_init();
     assert(output == 1000 &&
            esc_calibration_get_state() == ESC_CALIBRATION_READY);
@@ -48,11 +48,11 @@ int main(void) {
     command.throttle = NORM_Q15_ONE;
     maximum();
     tick += 2000;
-    command.esc_calibration_requested = false;
+    command.maintenance_switch_high = false;
     esc_calibration_process(&command);
     assert(output == 1000 &&
            esc_calibration_get_state() == ESC_CALIBRATION_MIN);
-    command.esc_calibration_requested = true;
+    command.maintenance_switch_high = true;
     tick += ESC_CALIBRATION_MIN_HOLD_MS - 1;
     esc_calibration_process(&command);
     assert(esc_calibration_get_state() == ESC_CALIBRATION_MIN);
@@ -84,7 +84,7 @@ int main(void) {
     assert(output == 1000);
 
     reset();
-    command.esc_calibration_requested = false;
+    command.maintenance_switch_high = false;
     esc_calibration_process(&command);
     assert(esc_calibration_get_reason() == ESC_CALIBRATION_CANCELLED &&
            output == 1000);

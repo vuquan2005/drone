@@ -9,6 +9,7 @@
 #include "bsp_rtt.h"
 #include "bsp_status_led.h"
 #include "flash_erase.h"
+#include "flash_export.h"
 #include "imu_calibration.h"
 #include "imu_calibration_store.h"
 #include "runtime.h"
@@ -42,6 +43,22 @@ bool imu_calibration_load(uint8_t chip_id, app_imu_calibration_t *calibration) {
     *calibration = *stored_calibration;
     return true;
 }
+void flash_export_init(void) {}
+
+bool flash_export_poll_boot_request(void) {
+    return false;
+}
+
+void flash_export_process(uint32_t now_ms) {
+    (void)now_ms;
+    assert(false);
+}
+
+flash_export_state_t flash_export_get_state(void) {
+    assert(false);
+    return FLASH_EXPORT_WAIT;
+}
+
 void flash_erase_rc_init(void) {
     assert(false);
 }
@@ -254,7 +271,7 @@ static void test_attitude_control(const app_rate_config_t *rate_config) {
     init_app();
     assert(app_configure_rate(rate_config));
     app_command_t pilot = {.valid = true,
-                           .mode = APP_COMMAND_SWITCH_MIDDLE,
+                           .flight_mode_switch = APP_COMMAND_SWITCH_MIDDLE,
                            .throttle = NORM_Q15_ONE / 2};
     char trace[512];
     app_process(&pilot);
@@ -284,12 +301,12 @@ static void test_attitude_control(const app_rate_config_t *rate_config) {
      * outputs for the combined +25 degree roll and -25 degree pitch target. */
     assert(abs(result.achieved.roll - 5445) <= 5);
     assert(abs(result.achieved.pitch + 6008) <= 5);
-    pilot.mode = APP_COMMAND_SWITCH_LOW;
+    pilot.flight_mode_switch = APP_COMMAND_SWITCH_LOW;
     advance_time_us(IMU_SAMPLE_PERIOD_US);
     app_process(&pilot);
     assert(drain(1U, trace) == 0U);
     assert(app_get_rate_result(&result) && result.achieved.roll > 6500);
-    pilot.mode = APP_COMMAND_SWITCH_HIGH;
+    pilot.flight_mode_switch = APP_COMMAND_SWITCH_HIGH;
     pilot.roll = pilot.pitch = 0;
     advance_time_us(IMU_SAMPLE_PERIOD_US);
     app_process(&pilot);
@@ -338,6 +355,16 @@ static void test_attitude_control(const app_rate_config_t *rate_config) {
     assert(app_get_rate_result(&result));
     assert(abs(result.achieved.roll + 3541) <= 5);
     assert(result.achieved.pitch == 0 && result.achieved.yaw == 0);
+}
+
+static void advance_rc_frames(uint32_t elapsed_ms) {
+    while (elapsed_ms > 50U) {
+        tick += 50U;
+        runtime_process();
+        elapsed_ms -= 50U;
+    }
+    tick += elapsed_ms;
+    runtime_process();
 }
 
 int main(void) {
@@ -743,7 +770,9 @@ int main(void) {
     assert(drain(1U, output) == 33U); /* RC visible before mode selection. */
     receiver_connected = true;
     runtime_process();
+    advance_rc_frames(500U);
     assert(runtime_get_mode() == RUNTIME_FLIGHT && runtime_mode_supported());
+    drain(1U, output); /* RC snapshots published while confirming flight. */
     drain(0U, output);
     assert(strstr(output, "[I][runtime] selected mode=flight\n") != NULL);
     assert(
@@ -801,6 +830,7 @@ int main(void) {
     flight_mode_label = NULL;
     runtime_init();
     runtime_process();
+    advance_rc_frames(500U);
     assert(runtime_get_mode() == RUNTIME_FLIGHT);
     tick += 500U;
     runtime_process();

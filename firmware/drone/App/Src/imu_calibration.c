@@ -157,24 +157,20 @@ void imu_calibration_process(const app_command_t *command) {
         return;
     }
     const uint32_t elapsed_ms = HAL_GetTick() - phase_start_ms;
-    /* Give the receiver time to recover after blocking IMU initialization. */
     if (state == IMU_CALIBRATION_GYRO && elapsed_ms < IMU_CAL_SETTLE_MS) {
         return;
     }
-    const bool rc_valid = command != NULL && command->valid;
-    if (!rc_valid || !command->imu_calibration_requested ||
-        command->arm_requested || command->throttle < 0 ||
-        command->throttle > APP_ARM_THROTTLE_MAX) {
-        if (!rc_valid) {
-            state = IMU_CALIBRATION_RC_LOST;
-            APP_LOG_WARN("imu_calib", "cancelled reason=rc_unavailable");
-        } else {
-            state = IMU_CALIBRATION_CANCELLED;
-            APP_LOG_WARN(
-                "imu_calib", "cancelled requested=%u arm=%u throttle_q15=%ld",
-                (unsigned)command->imu_calibration_requested,
-                (unsigned)command->arm_requested, (long)command->throttle);
-        }
+    const bool calibration_requested =
+        command != NULL && command->maintenance_switch_high &&
+        command->flight_mode_switch == APP_COMMAND_SWITCH_MIDDLE;
+    if (command != NULL && command->valid &&
+        (!calibration_requested || command->arm_requested ||
+         command->throttle < 0 || command->throttle > APP_ARM_THROTTLE_MAX)) {
+        state = IMU_CALIBRATION_CANCELLED;
+        APP_LOG_WARN("imu_calib",
+                     "cancelled requested=%u arm=%u throttle_q15=%ld",
+                     (unsigned)calibration_requested,
+                     (unsigned)command->arm_requested, (long)command->throttle);
         return;
     }
     const uint32_t timeout_ms = state == IMU_CALIBRATION_GYRO

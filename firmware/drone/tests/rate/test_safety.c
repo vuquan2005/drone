@@ -78,12 +78,15 @@ int main(void) {
     step(&s, &c);
     assert(s.state == APP_ARMED);
     c.throttle = APP_ARM_THROTTLE_MAX + 1;
-    c.esc_calibration_requested = true;
-    assert(app_safety_update(&s, &c, true, true, true, 0U) == APP_SAFETY_OK);
-    assert(s.state == APP_ARMED);
-    c.imu_calibration_requested = true;
-    assert(app_safety_update(&s, &c, true, true, true, 0U) == APP_SAFETY_OK);
-    assert(s.state == APP_ARMED);
+    c.maintenance_switch_high = true;
+    for (unsigned sc = APP_COMMAND_SWITCH_LOW; sc <= APP_COMMAND_SWITCH_HIGH;
+         ++sc) {
+        c.flight_mode_switch = (app_command_switch_t)sc;
+        assert(app_safety_update(&s, &c, true, true, true, 0U) ==
+               APP_SAFETY_OK);
+        assert(s.state == APP_ARMED);
+    }
+    c.maintenance_switch_high = false;
     c.throttle = 0;
     for (unsigned fault = 0; fault < 4; ++fault) {
         c.valid = fault != 0;

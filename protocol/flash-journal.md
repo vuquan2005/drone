@@ -41,7 +41,7 @@ khởi động lại. Các trang trước đó vẫn có thể phục hồi bằ
 
 ## Ghi trong chế độ bay
 
-`DRONE_ENABLE_FLASH_RECORD` mặc định bật cho firmware và hoạt động cả khi
+Firmware hỗ trợ ghi SPI flash cả khi
 `DRONE_ENABLE_RTT` tắt. Trong `RUNTIME_FLIGHT`, SD MIDDLE mở phiên sau
 khi quét và xác minh BEGIN. Rời RECORD thì ngừng nhận frame mới, xả FIFO
 RAM rồi ghi END. Khi mất RC, logger giữ yêu cầu ghi hợp lệ gần nhất.

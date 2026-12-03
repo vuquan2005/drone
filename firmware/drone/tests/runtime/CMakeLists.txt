@@ -9,6 +9,8 @@ foreach(test_target IN ITEMS runtime_tests runtime_export_tests)
         ${test_target}
         test_runtime.c
         ${FIRMWARE_ROOT}/App/Src/runtime.c
+        ${FIRMWARE_ROOT}/App/Src/runtime_crsf_status.c
+        ${FIRMWARE_ROOT}/App/Src/runtime_led.c
         ${FIRMWARE_ROOT}/App/Src/status_led.c
         ${FIRMWARE_ROOT}/App/Src/app_command.c
         ${FIRMWARE_ROOT}/App/Src/flash_erase.c
@@ -22,4 +24,4 @@ foreach(test_target IN ITEMS runtime_tests runtime_export_tests)
     drone_imu_headers(${test_target} ${DRONE_IMU})
     add_test(NAME ${test_target} COMMAND ${test_target})
 endforeach()
-target_compile_definitions(runtime_export_tests PRIVATE DRONE_RUNTIME_FLASH_EXPORT=1 DRONE_RTT=1)
+target_compile_definitions(runtime_export_tests PRIVATE DRONE_RTT=1)

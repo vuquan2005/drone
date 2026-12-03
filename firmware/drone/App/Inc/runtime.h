@@ -22,7 +22,11 @@ void runtime_init(void);
 
 /** Poll RC once and dispatch the selected mode from serialized foreground.
  * Requires runtime_init. BOOT_SELECT waits for valid RC or an RTT ELISTS
- * request when runtime export is built in. Valid RC takes priority.
+ * request when runtime export is built in. A selectable RC request takes
+ * priority and must remain stable across fresh frames for 500 ms. Loss of
+ * valid RC or a gap at least as long as the RC timeout restarts confirmation.
+ * SD changes always restart confirmation, as do SC changes with SB HIGH.
+ * PWM stays off while selecting.
  * CH7/SB HIGH with CH8/SD HIGH selects FLASH_ERASE and keeps PWM off.
  * Otherwise, CH7/SB HIGH
  * with CH6/SC MIDDLE selects IMU_CALIB. Other CH7 HIGH requests select
@@ -33,8 +37,8 @@ void runtime_init(void);
  * After boot selection, CH6/SC remains the flight-mode request in FLIGHT.
  * CH8/SD retains its telemetry request meaning after FLIGHT is selected.
  * Selection latches until reset. ESC_CALIB initializes its own PWM session;
- * IMU_CALIB keeps PWM off and waits for a new RC frame after initializing its
- * sensor. FLASH_ERASE requires a separate RC confirmation. Flight App
+ * IMU_CALIB keeps PWM off and continues sampling during RC loss. FLASH_ERASE
+ * requires a separate RC confirmation. Flight App
  * initialization only occurs in FLIGHT. RTT receiver telemetry runs during
  * boot selection. CRSF status is
  * offered to UART every 500 ms across runtime modes, including boot selection.

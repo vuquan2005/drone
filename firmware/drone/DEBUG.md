@@ -38,14 +38,14 @@ liệu IMU, kiểm tra log và bảo đảm CPU đã Continue.
 
 ## Cấu hình build
 
-| Tùy chọn                   | Debug mặc định | Release mặc định |
-| -------------------------- | -------------- | ---------------- |
-| `DRONE_ENABLE_RTT`         | ON             | ON               |
-| `DRONE_ENABLE_TELEMETRY`   | ON             | OFF              |
-| `DRONE_LOG_LEVEL`          | INFO           | OFF              |
-| `DRONE_DEBUG_FORCE_FLIGHT` | ON             | OFF              |
+| Tùy chọn           | Debug mặc định | Release mặc định |
+| ------------------ | -------------- | ---------------- |
+| `DRONE_ENABLE_RTT` | ON             | OFF              |
+| `DRONE_LOG_LEVEL`  | INFO           | OFF              |
 
-Telemetry qua RTT cần bật `DRONE_ENABLE_RTT`. Cả Debug và Release hiện dùng
+Telemetry trực tiếp qua RTT có trong Debug khi bật `DRONE_ENABLE_RTT`.
+Ghi SPI flash hoạt động trong cả hai preset. Để xuất dữ liệu đã ghi từ bản
+Release, cấu hình lại với `-DDRONE_ENABLE_RTT=ON`. Cả Debug và Release dùng
 RC để chọn mode sau reset. Chi tiết chọn mode nằm trong
 [README](README.md#chọn-chế-độ-sau-reset).
 

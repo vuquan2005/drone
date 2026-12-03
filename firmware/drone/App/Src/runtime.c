@@ -16,7 +16,7 @@
 #endif
 #include <stddef.h>
 
-#define FLIGHT_CONFIRM_MS 500U
+#define BOOT_MODE_CONFIRM_MS 500U
 #define CRSF_STATUS_PERIOD_MS 500U
 #define CRSF_ATTITUDE_PERIOD_MS 500U
 #define CRSF_BATTERY_PERIOD_MS 500U
@@ -24,12 +24,13 @@
 
 static runtime_mode_t mode;
 typedef struct {
-    bool pending;
+    runtime_mode_t candidate;
+    app_command_switch_t maintenance_sc;
     uint32_t first_frame_ms;
     app_command_telemetry_mode_t telemetry_mode;
-} flight_confirmation_t;
+} boot_confirmation_t;
 
-static flight_confirmation_t flight_confirmation;
+static boot_confirmation_t boot_confirmation;
 static app_command_t command;
 static app_receiver_sample_t receiver_sample;
 static uint32_t receiver_sequence;
@@ -45,7 +46,7 @@ static uint32_t last_config_poll_ms;
 
 void runtime_init(void) {
     mode = RUNTIME_BOOT_SELECT;
-    flight_confirmation = (flight_confirmation_t){0};
+    boot_confirmation = (boot_confirmation_t){0};
     command = (app_command_t){0};
     receiver_sample = (app_receiver_sample_t){0};
     receiver_sequence = 0U;
@@ -118,7 +119,8 @@ static void process_crsf_telemetry(uint32_t now_ms) {
         last_crsf_status_ms = now_ms;
         char imu_progress[RUNTIME_CRSF_PROGRESS_SIZE];
         (void)app_receiver_send_flight_mode(runtime_crsf_status_label(
-            mode, flight_confirmation.pending, command.valid, imu_progress));
+            mode, boot_confirmation.candidate != RUNTIME_BOOT_SELECT,
+            command.valid, imu_progress));
         return;
     }
 
@@ -184,11 +186,10 @@ static bool update_receiver(void) {
 static runtime_mode_t select_boot_mode(bool receiver_updated,
                                        uint32_t previous_frame_ms) {
     const runtime_mode_t requested = select_mode();
-    if (requested != RUNTIME_FLIGHT) {
-        flight_confirmation.pending = false;
+    if (requested == RUNTIME_BOOT_SELECT) {
+        boot_confirmation.candidate = RUNTIME_BOOT_SELECT;
 #if DRONE_RTT
-        if (requested == RUNTIME_BOOT_SELECT &&
-            flash_export_poll_boot_request())
+        if (flash_export_poll_boot_request())
             return RUNTIME_FLASH_EXPORT;
 #endif
         return requested;
@@ -198,17 +199,22 @@ static runtime_mode_t select_boot_mode(bool receiver_updated,
 
     /* Use RX timestamps so queued frames cannot age into confirmation. */
     const uint32_t frame_ms = command.last_frame_ms;
-    if (!flight_confirmation.pending ||
+    const app_command_switch_t maintenance_sc = command.maintenance_switch_high
+                                                    ? command.flight_mode_switch
+                                                    : APP_COMMAND_SWITCH_LOW;
+    if (requested != boot_confirmation.candidate ||
+        maintenance_sc != boot_confirmation.maintenance_sc ||
         frame_ms - previous_frame_ms >= APP_RECEIVER_TIMEOUT_MS ||
-        command.telemetry_mode != flight_confirmation.telemetry_mode) {
-        flight_confirmation = (flight_confirmation_t){
-            .pending = true,
+        command.telemetry_mode != boot_confirmation.telemetry_mode) {
+        boot_confirmation = (boot_confirmation_t){
+            .candidate = requested,
+            .maintenance_sc = maintenance_sc,
             .first_frame_ms = frame_ms,
             .telemetry_mode = command.telemetry_mode,
         };
     }
-    return frame_ms - flight_confirmation.first_frame_ms >= FLIGHT_CONFIRM_MS
-               ? RUNTIME_FLIGHT
+    return frame_ms - boot_confirmation.first_frame_ms >= BOOT_MODE_CONFIRM_MS
+               ? requested
                : RUNTIME_BOOT_SELECT;
 }
 

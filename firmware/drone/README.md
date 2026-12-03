@@ -122,6 +122,11 @@ phiên qua RTT chọn chế độ xuất khi board còn ở `BOOT_SELECT`.
 Để quay lại chế độ bay, đặt SB và SD LOW rồi reset. Với build tắt RTT,
 tổ hợp xuất flash giữ board ở `BOOT_SELECT` cho đến khi đổi SD.
 
+Runtime chờ 500 ms qua các frame RC mới trước khi chốt chế độ. Cửa sổ
+bắt đầu lại nếu mất RC, khoảng cách giữa hai mẫu đạt ngưỡng timeout RC,
+đổi yêu cầu chế độ, đổi SD hoặc đổi SC khi SB đang HIGH. PWM tắt trong
+lúc chờ.
+
 ## Xóa telemetry trên flash ngoài
 
 Có thể xóa qua [RTT Viewer](../../tools/rtt/README.md#xuất-telemetry-đã-ghi-trong-flash)

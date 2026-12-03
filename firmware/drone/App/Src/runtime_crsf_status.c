@@ -77,12 +77,12 @@ static const char *crsf_imu_calibration_label(char *progress) {
 }
 
 const char *runtime_crsf_status_label(
-    runtime_mode_t mode, bool flight_pending, bool command_valid,
+    runtime_mode_t mode, bool mode_pending, bool command_valid,
     char imu_progress[static RUNTIME_CRSF_PROGRESS_SIZE]) {
     switch (mode) {
     case RUNTIME_BOOT_SELECT:
-        if (flight_pending)
-            return "WAIT FLIGHT";
+        if (mode_pending)
+            return "WAIT MODE";
         return command_valid ? "WAIT SD" : "WAIT RC";
     case RUNTIME_FLASH_EXPORT:
         return "EXPORT";

@@ -387,13 +387,10 @@ static void test_status_led(void) {
 
 static void test_imu_calibration_leds(void) {
     reset();
-    status_led_startup(tick);
     input.channels[5] = 992;
     input.channels[6] = 1811;
     runtime_process();
-    tick += 250U;
-    runtime_process();
-    tick += 150U;
+    advance_rc_frames(500U);
     runtime_process();
     assert(status_led_on && !indicator_led_on);
 
@@ -440,6 +437,7 @@ static void test_esc_calibration_leds(void) {
     input.channels[6] = 1811;
     input.channels[5] = 172;
     runtime_process();
+    advance_rc_frames(500U);
     calib_state = ESC_CALIBRATION_MAX;
     runtime_process();
     assert(status_led_on && !indicator_led_on);
@@ -473,6 +471,7 @@ static void test_flash_export_leds(void) {
     reset();
     input.channels[7] = 1811;
     runtime_process();
+    advance_rc_frames(500U);
     assert(runtime_get_mode() == RUNTIME_FLASH_EXPORT);
 
     export_state = FLASH_EXPORT_DONE;
@@ -599,6 +598,7 @@ static void test_crsf_status(void) {
     reset();
     input.channels[6] = 1811;
     runtime_process();
+    advance_rc_frames(500U);
     expect_next_status("ESC READY");
     calib_state = ESC_CALIBRATION_MAX;
     expect_next_status("ESC MAX");
@@ -614,6 +614,7 @@ static void test_crsf_status(void) {
     reset();
     input.channels[7] = 1811;
     runtime_process();
+    advance_rc_frames(500U);
 #if DRONE_RTT
     expect_next_status("EXPORT");
 #else
@@ -627,6 +628,7 @@ static void test_crsf_imu_calibration(void) {
     input.channels[6] = 1811;
     attitude_fresh = true;
     runtime_process();
+    advance_rc_frames(500U);
     assert(runtime_get_mode() == RUNTIME_IMU_CALIB);
     expect_next_status("IMU GYRO");
 
@@ -700,6 +702,7 @@ static void test_crsf_attitude(void) {
     runtime_process();
     tick += 250U;
     runtime_process();
+    advance_rc_frames(500U);
     assert(runtime_get_mode() == RUNTIME_ESC_CALIB && attitude_reads == 0U);
 }
 
@@ -708,6 +711,7 @@ static void select_manual_erase(void) {
     input.channels[4] = input.channels[6] = input.channels[7] = 1811;
     input.channels[5] = 992; /* Erase takes priority over IMU calibration. */
     runtime_process();
+    advance_rc_frames(500U);
     assert(runtime_get_mode() == RUNTIME_FLASH_ERASE &&
            runtime_mode_supported());
     assert(starts == 0 && calib_inits == 0 && imu_calib_inits == 0 &&
@@ -794,12 +798,13 @@ static void test_flight_confirmation(void) {
     runtime_process();
     assert(runtime_get_mode() == RUNTIME_BOOT_SELECT && starts == 0);
     publish_update = false;
-    expect_next_status("WAIT FLIGHT");
+    expect_next_status("WAIT MODE");
     assert(runtime_get_mode() == RUNTIME_BOOT_SELECT && starts == 0);
     publish_update = true;
     input.channels[6] = 1811;
     input.channels[5] = 992;
     runtime_process();
+    advance_rc_frames(500U);
     assert(runtime_get_mode() == RUNTIME_IMU_CALIB && starts == 0);
 
     tick = UINT32_MAX - 40U;
@@ -826,8 +831,32 @@ static void test_flight_confirmation(void) {
     assert(runtime_get_mode() == RUNTIME_FLIGHT && starts == 1);
 }
 
+static void test_maintenance_confirmation(void) {
+    reset();
+    input.channels[6] = 1811;
+    runtime_process();
+    advance_rc_frames(499U);
+    assert(runtime_get_mode() == RUNTIME_BOOT_SELECT && calib_inits == 0);
+
+    input.channels[5] = 992;
+    advance_rc_frames(1U);
+    advance_rc_frames(499U);
+    assert(runtime_get_mode() == RUNTIME_BOOT_SELECT && imu_calib_inits == 0);
+
+    input.connected = false;
+    advance_rc_frames(1U);
+    input.connected = true;
+    advance_rc_frames(1U);
+    advance_rc_frames(499U);
+    assert(runtime_get_mode() == RUNTIME_BOOT_SELECT && imu_calib_inits == 0);
+    advance_rc_frames(1U);
+    assert(runtime_get_mode() == RUNTIME_IMU_CALIB && imu_calib_inits == 1);
+    assert(calib_inits == 0 && starts == 0);
+}
+
 int main(void) {
     test_flight_confirmation();
+    test_maintenance_confirmation();
 #if DRONE_RTT
     reset();
     input.connected = false;
@@ -898,6 +927,7 @@ int main(void) {
         input.channels[5] = positions[i];
         input.channels[6] = 1811;
         runtime_process();
+        advance_rc_frames(500U);
         assert(runtime_get_mode() == RUNTIME_ESC_CALIB &&
                runtime_mode_supported());
         assert(calib_inits == 1 && calib_polls == 0);
@@ -910,6 +940,7 @@ int main(void) {
     reset();
     input.channels[2] = input.channels[4] = input.channels[7] = 1811;
     runtime_process();
+    advance_rc_frames(500U);
 #if DRONE_RTT
     assert(runtime_get_mode() == RUNTIME_FLASH_EXPORT &&
            runtime_mode_supported());
@@ -941,6 +972,7 @@ int main(void) {
     assert(runtime_get_mode() == RUNTIME_BOOT_SELECT && calib_inits == 0);
     input.connected = true;
     runtime_process();
+    advance_rc_frames(500U);
     assert(runtime_get_mode() == RUNTIME_FLASH_ERASE && calib_inits == 0 &&
            starts == 0);
     reset();
@@ -955,6 +987,7 @@ int main(void) {
         input.channels[6] = 1811;
         input.channels[7] = positions[i];
         runtime_process();
+        advance_rc_frames(500U);
         assert(runtime_get_mode() == RUNTIME_IMU_CALIB &&
                runtime_mode_supported());
         assert(imu_calib_inits == 1 && imu_calib_polls == 0 &&

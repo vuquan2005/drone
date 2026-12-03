@@ -290,5 +290,15 @@ int main(void) {
     control = "ERASE!00000088";
     flash_export_process(0U);
     assert(flash_export_get_state() == FLASH_EXPORT_DONE && erases == 1U);
+    flash_export_init();
+    sent = erases = marker_erases = marker_writes = 0U;
+    session_fixture = false;
+    list_fixture = false;
+    control = "EWIPE!00000099";
+    until(FLASH_EXPORT_ERASE_DONE);
+    flash_export_process(0U);
+    assert(erases == 1U && marker_writes == 1U && sent == 2U);
+    assert(get_u32(check_frame(0, 0x99U, 5, PAGE_COUNT, 4)) == 0U);
+    assert(get_u32(check_frame(1, 0x99U, 5, PAGE_COUNT, 4)) == 1U);
     return 0;
 }

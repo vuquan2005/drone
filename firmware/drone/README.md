@@ -115,7 +115,7 @@ cầu [ghi telemetry vào SPI NOR](../../protocol/flash-journal.md).
 
 Với Debug và Release, đặt SD HIGH, SB LOW hoặc MIDDLE rồi reset board
 với RC hợp lệ. Tay điều khiển báo `EXPORT`. Mở công cụ bằng
-[`make flash-export`](../../tools/rtt/README.md#xuất-telemetry-đã-ghi-trong-flash).
+[`make telemetry-export`](../../tools/rtt/README.md#xuất-telemetry-đã-ghi-trong-flash).
 Để xuất khi không có tay điều khiển, reset board khi receiver không gửi
 RC hợp lệ rồi bấm **Start OpenOCD** trong Viewer. Yêu cầu lấy danh sách
 phiên qua RTT chọn chế độ xuất khi board còn ở `BOOT_SELECT`.

@@ -158,7 +158,7 @@ class FlashViewer(QtWidgets.QMainWindow):
         self.server_button.setEnabled(idle and not self.server_stopping)
         self.export_button.setText("Cancel export" if exporting else "Export flash")
         self.export_button.setEnabled((idle and ready) or (exporting and not self.cancel.is_set()))
-        self.erase_button.setEnabled(idle and ready and self.export_receipt is not None)
+        self.erase_button.setEnabled(idle and ready)
         self.scan_button.setText("Cancel scan" if scanning else "Scan sessions")
         self.scan_button.setEnabled((idle and ready) or (scanning and not self.cancel.is_set()))
         self.selected_button.setEnabled(idle and ready and isinstance(selected, tuple))
@@ -349,19 +349,31 @@ class FlashViewer(QtWidgets.QMainWindow):
     def confirm_erase(self):
         if not self.erase_button.isEnabled():
             return
+        receipt = self.export_receipt
+        backup = (
+            f"Saved image: {self.export_directory / 'flash.bin'}"
+            if receipt is not None
+            else "This erase will proceed without verifying a backup."
+        )
         answer = QtWidgets.QMessageBox.question(
             self,
             "Erase all telemetry flash?",
-            f"Saved image:\n{self.export_directory / 'flash.bin'}\n\n"
+            f"All telemetry on the external flash will be permanently deleted.\n\n{backup}\n\n"
             "Keep the board in export mode until it verifies the erase.",
             QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.Cancel,
             QtWidgets.QMessageBox.StandardButton.Cancel,
         )
         if answer != QtWidgets.QMessageBox.StandardButton.Yes or not self.erase_button.isEnabled():
             return
-        receipt, self.export_receipt = self.export_receipt, None
+        self.export_receipt = None
+        if self.export_directory is None:
+            self.export_directory = new_export_directory(self.args.export_dir)
         self.logs.setCurrentWidget(self.export_log)
-        self.status.setText("Checking the saved image and waiting for the board to erase…")
+        self.status.setText(
+            "Checking the saved image and waiting for the board to erase…"
+            if receipt is not None
+            else "Waiting for the board to erase and verify the flash…"
+        )
         self.cancel = Event()
         self.job_kind = "erase"
         self.job = self.worker.submit(
@@ -416,6 +428,7 @@ class FlashViewer(QtWidgets.QMainWindow):
                         self.sessions.item(row).data(QtCore.Qt.ItemDataRole.UserRole), tuple
                     ):
                         self.sessions.takeItem(row)
+                self.session_count.setText("0 sessions on board")
         self.update_controls()
         if self.closing:
             QtCore.QTimer.singleShot(0, self.close)

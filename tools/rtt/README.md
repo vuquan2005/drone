@@ -32,7 +32,7 @@ Bấm **Flash Export…** trong cửa sổ `make telemetry` để mở GUI xuấ
 Cũng có thể mở trực tiếp từ gốc repo:
 
 ```sh
-make flash-export
+make telemetry-export
 ```
 
 Sau khi xuất xong, đóng OpenOCD, gạt SB và SD xuống LOW rồi reset để trở
@@ -58,7 +58,7 @@ Có thể chọn executable và cổng bằng
 tắt GDB. Dùng `--log-port` và `--data-port` để đổi cổng RTT của công cụ.
 
 Mỗi lượt xuất được lưu vào `experiments/raw/export/flash_export_<thời điểm>`.
-Đổi thư mục xuất bằng `make flash-export FLASH_EXPORT_ARGS="--export-dir /đường/dẫn"`.
+Đổi thư mục xuất bằng `make telemetry-export FLASH_EXPORT_ARGS="--export-dir /đường/dẫn"`.
 
 Trong lúc xuất, cửa sổ hiển thị lượt thử, lúc nhận `BEGIN` và số trang
 khác `0xFF` đã nhận. **STM32 log (RTT 0)** hiển thị mode, số trang chip đã
@@ -80,13 +80,14 @@ số session, số session gián đoạn và trạng thái từng session. Chọ
 bấm **Open session** để mở dữ liệu đã lưu trong Viewer offline. Lượt xuất
 chưa xác minh giữ `flash.bin.part` và ghi nguyên nhân vào `export.log`.
 
-Sau khi xuất thành công, có thể bấm **Erase flash** và xác nhận
-để giải phóng toàn bộ W25Q128FV. Giữ board ở chế độ export và chờ Viewer
-báo đã xóa và xác minh. Viewer kiểm tra
-lại kích thước và CRC của `flash.bin` trước khi gửi lệnh. Board chỉ nhận lệnh
-cho yêu cầu export vừa hoàn tất trong lần khởi động hiện tại. `export.log` ghi
-thời điểm gửi lệnh, thời điểm board xác nhận và kết quả xóa theo ID yêu cầu.
-Nếu kết quả chưa được xác nhận, kiểm tra tab **STM32 log (RTT 0)**.
+Khi Viewer đã kết nối với board ở chế độ export, bấm **Erase flash** và
+xác nhận để xóa toàn bộ telemetry trên W25Q128FV. Có thể xóa ngay mà không
+cần xuất dữ liệu trước. Nếu vừa **Export flash** thành công, Viewer kiểm tra
+lại kích thước và CRC của `flash.bin` rồi gửi lệnh theo ID của lượt xuất.
+Để xóa trực tiếp, board cần firmware có hỗ trợ lệnh này.
+Giữ board ở chế độ export cho đến khi Viewer báo đã xóa và xác minh.
+`export.log` ghi thời điểm gửi lệnh, xác nhận của board và kết quả theo ID
+yêu cầu. Nếu kết quả chưa được xác nhận, kiểm tra tab **STM32 log (RTT 0)**.
 Sau khi xóa và xác minh toàn chip, firmware ghi mốc `EMPTY` trong sector cuối
 để Flight có thể bỏ lượt quét toàn chip ngay sau erase. Vì vậy, một bản export
 ngay sau erase có thể chứa trang mốc và vẫn có 0 phiên.

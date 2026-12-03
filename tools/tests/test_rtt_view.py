@@ -243,6 +243,46 @@ class ViewerTests(unittest.TestCase):
                 list_data.flush()
                 wait_for(lambda: viewer.job is None)
                 self.assertEqual(viewer.session_count.text(), "2 on board · 1 interrupted")
+                self.assertTrue(viewer.erase_button.isEnabled())
+                with patch.object(
+                    QtWidgets.QMessageBox,
+                    "question",
+                    return_value=QtWidgets.QMessageBox.StandardButton.Yes,
+                ):
+                    viewer.erase_button.click()
+                wait_for(lambda: all(server.hasPendingConnections() for server in servers))
+                wipe_control, wipe_data = [server.nextPendingConnection() for server in servers]
+                wait_for(lambda: wipe_control.bytesAvailable() >= 14)
+                command = bytes(wipe_control.read(14))
+                self.assertEqual(command[:6], b"EWIPE!")
+                wipe_request = int(command[6:], 16)
+                wipe_data.write(
+                    b"".join(
+                        message(
+                            export.ERASE_STATUS,
+                            wipe_request,
+                            export.PAGE_COUNT,
+                            export.U32.pack(status),
+                        )
+                        for status in (export.ERASE_STARTED, export.ERASE_VERIFIED)
+                    )
+                )
+                wipe_data.flush()
+                wait_for(lambda: viewer.job is None)
+                self.assertIn("Flash erased and verified", viewer.status.text())
+                self.assertFalse((viewer.export_directory / "flash.bin").exists())
+                self.assertEqual(viewer.sessions.count(), 0)
+                wipe_control.abort()
+                wipe_data.abort()
+
+                viewer.scan_button.click()
+                wait_for(lambda: all(server.hasPendingConnections() for server in servers))
+                list_control, list_data = [server.nextPendingConnection() for server in servers]
+                wait_for(lambda: list_control.bytesAvailable() >= 14)
+                command = bytes(list_control.read(14))
+                list_data.write(b"".join(session_listing(int(command[6:], 16), rows)))
+                list_data.flush()
+                wait_for(lambda: viewer.job is None)
                 self.assertTrue(viewer.selected_button.isEnabled())
                 viewer.selected_button.click()
                 wait_for(lambda: all(server.hasPendingConnections() for server in servers))
@@ -261,7 +301,7 @@ class ViewerTests(unittest.TestCase):
                 selected_data.flush()
                 wait_for(lambda: viewer.job is None)
                 self.assertTrue((viewer.export_directory / "session.bin").is_file())
-                self.assertFalse(viewer.erase_button.isEnabled())
+                self.assertTrue(viewer.erase_button.isEnabled())
                 viewer.export_button.click()
                 self.assertFalse(viewer.server_button.isEnabled())
                 self.assertFalse(viewer.erase_button.isEnabled())
@@ -338,7 +378,7 @@ class ViewerTests(unittest.TestCase):
                 erase_data.flush()
                 wait_for(lambda: viewer.job is None)
                 self.assertIn("Flash erased and verified", viewer.status.text())
-                self.assertFalse(viewer.erase_button.isEnabled())
+                self.assertTrue(viewer.erase_button.isEnabled())
                 self.assertTrue((viewer.export_directory / "flash.bin").is_file())
                 log = (viewer.export_directory / "export.log").read_text().splitlines()
                 self.assertIn("complete pages=3", log[-4])

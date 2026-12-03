@@ -406,14 +406,16 @@ def verify_saved_image(path, stats):
 
 
 def erase(host, control_port, data_port, directory, stats, cancel):
-    """Erase the chip only for the request that produced the saved image."""
-    request = stats["request_id"]
+    """Erase the chip, verifying the saved image when export stats are provided."""
+    request = secrets.randbits(32) if stats is None else stats["request_id"]
+    prefix = "EWIPE!" if stats is None else "ERASE!"
     log_error = None
 
     def report(event, detail=""):
         nonlocal log_error
         message = f"{event} request={request:08x} {detail}".rstrip()
         try:
+            directory.mkdir(parents=True, exist_ok=True)
             with (directory / "export.log").open("a", encoding="utf-8") as log:
                 write_log_line(log, message)
         except OSError as error:
@@ -422,7 +424,8 @@ def erase(host, control_port, data_port, directory, stats, cancel):
 
     with ExitStack() as connections:
         try:
-            verify_saved_image(directory / "flash.bin", stats)
+            if stats is not None:
+                verify_saved_image(directory / "flash.bin", stats)
             if cancel.is_set():
                 report("erase_not_sent", "reason=cancelled")
                 return log_error
@@ -436,11 +439,11 @@ def erase(host, control_port, data_port, directory, stats, cancel):
         except (OSError, ValueError) as error:
             report("erase_not_sent", f"error={error}")
             raise
-        request_erase(data, control, request, cancel, report)
+        request_erase(data, control, request, cancel, report, prefix)
     return log_error
 
 
-def request_erase(data, control, request, cancel, report):
+def request_erase(data, control, request, cancel, report, prefix):
     deadline = time.monotonic() + ERASE_ACK_TIMEOUT_S
 
     def chunks():
@@ -458,7 +461,7 @@ def request_erase(data, control, request, cancel, report):
         return
     started = False
     try:
-        control.sendall(f"ERASE!{request:08x}".encode("ascii"))
+        control.sendall(f"{prefix}{request:08x}".encode("ascii"))
         report("erase_sent")
         for kind, message_id, index, payload in messages(chunks()):
             if kind != ERASE_STATUS or message_id != request or index != PAGE_COUNT:

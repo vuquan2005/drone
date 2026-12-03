@@ -22,7 +22,7 @@ Sau khi nạp, có thể đọc RTT bằng OpenOCD độc lập và mở viewer 
 openocd -f firmware/drone/debug/rtt.cfg
 ```
 
-Dùng `make flash-export` sau khi khởi động board với SD HIGH và SB LOW
+Dùng `make telemetry-export` sau khi khởi động board với SD HIGH và SB LOW
 hoặc MIDDLE để xuất flash từ firmware bay.
 Công cụ mở thêm GDB ở `127.0.0.1:3333`.
 Muốn bật GDB với cấu hình RTT độc lập, chạy:

@@ -27,6 +27,7 @@ typedef enum {
     NO_COMMAND,
     EXPORT_COMMAND,
     ERASE_COMMAND,
+    WIPE_COMMAND,
     SESSION_COMMAND,
     PREVIOUS_COMMAND,
     LIST_COMMAND,
@@ -39,8 +40,10 @@ static const char session_prefix[] = "EXSESS";
 static const char list_prefix[] = "ELISTS";
 static const char range_prefix[] = "EXRANG";
 static const char erase_prefix[] = "ERASE!";
+static const char wipe_prefix[] = "EWIPE!";
 enum { PREFIX_BYTES = sizeof(export_prefix) - 1U };
 _Static_assert(sizeof(export_prefix) == sizeof(erase_prefix) &&
+                   sizeof(export_prefix) == sizeof(wipe_prefix) &&
                    sizeof(export_prefix) == sizeof(session_prefix) &&
                    sizeof(export_prefix) == sizeof(previous_prefix) &&
                    sizeof(export_prefix) == sizeof(list_prefix) &&
@@ -106,11 +109,13 @@ static void poll_command(void) {
             }
             if (exporter.command_bytes == 1U) {
                 exporter.command_kind = value == 'R'   ? ERASE_COMMAND
+                                        : value == 'W' ? WIPE_COMMAND
                                         : value == 'L' ? LIST_COMMAND
                                                        : EXPORT_COMMAND;
             }
             const char *prefix =
                 exporter.command_kind == ERASE_COMMAND      ? erase_prefix
+                : exporter.command_kind == WIPE_COMMAND     ? wipe_prefix
                 : exporter.command_kind == SESSION_COMMAND  ? session_prefix
                 : exporter.command_kind == PREVIOUS_COMMAND ? previous_prefix
                 : exporter.command_kind == LIST_COMMAND     ? list_prefix
@@ -436,17 +441,14 @@ void flash_export_process(uint32_t now_ms) {
         send_pending();
         return;
     }
-    if (exporter.request == ERASE_COMMAND) {
+    if (exporter.request == ERASE_COMMAND &&
+        (exporter.state != FLASH_EXPORT_DONE || !exporter.can_erase ||
+         exporter.next_id != exporter.active_id)) {
         exporter.request = NO_COMMAND;
-        if (exporter.state == FLASH_EXPORT_DONE && exporter.can_erase &&
-            exporter.next_id == exporter.active_id) {
-            flash_erase_start(now_ms);
-            exporter.state = FLASH_EXPORT_ERASE_BUSY;
-            erase_status(ERASE_STARTED);
-            return;
-        }
     }
-    if (exporter.request == EXPORT_COMMAND ||
+    const bool erase =
+        exporter.request == ERASE_COMMAND || exporter.request == WIPE_COMMAND;
+    if (erase || exporter.request == EXPORT_COMMAND ||
         exporter.request == SESSION_COMMAND ||
         exporter.request == PREVIOUS_COMMAND ||
         exporter.request == LIST_COMMAND || exporter.request == RANGE_COMMAND) {
@@ -459,6 +461,15 @@ void flash_export_process(uint32_t now_ms) {
         if (exporter.pending && bsp_flash_poll() == BSP_FLASH_PENDING)
             return;
         exporter.pending = false;
+        if (erase) {
+            exporter.request = NO_COMMAND;
+            exporter.active_id = exporter.next_id;
+            exporter.page = PAGE_COUNT;
+            flash_erase_start(now_ms);
+            exporter.state = FLASH_EXPORT_ERASE_BUSY;
+            erase_status(ERASE_STARTED);
+            return;
+        }
         start_export(now_ms);
     }
     if (exporter.tx_size != 0U) {

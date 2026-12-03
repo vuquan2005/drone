@@ -9,8 +9,7 @@
     "ms-python.black-formatter",
     "davidanson.vscode-markdownlint",
     "redhat.vscode-yaml",
-    "cheshirekow.cmake-format",
-    "marus25.cortex-debug"
+    "eci99.pdf-viewer-diff"
   ],
   "unwantedRecommendations": ["ms-vscode.cpptools-extension-pack"]
 }

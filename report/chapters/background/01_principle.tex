@@ -13,10 +13,10 @@ Nhìn từ trên xuống, các rôto được đánh số theo chiều kim đồ
 % Cần bổ sung: đối chiếu cấu hình khung, số thứ tự và chiều quay động cơ với mô hình lắp ráp thực tế.
 
 \begin{figure}[H]
-    \centering
-    \resizebox{\linewidth}{!}{\input{figures/ch02/quadrotor_layout.tex}}
-    \caption{Quy ước cấu hình quadrotor chữ X, chiều quay rôto và hệ trục tọa độ thân khi nhìn từ trên xuống.}
-    \label{fig:background-layout}
+	\centering
+	\input{figures/ch02/quadrotor_layout.tex}
+	\caption{Quy ước cấu hình quadrotor chữ X, chiều quay rôto và hệ trục tọa độ thân khi nhìn từ trên xuống.}
+	\label{fig:background-layout}
 \end{figure}
 
 \subsection{Nguyên lý tạo lực đẩy và mômen cân bằng}
@@ -33,16 +33,16 @@ Cân bằng tư thế là bài toán duy trì hoặc đưa các góc quay về g
 
 Trong mô hình khí động học tĩnh giản lược, lực đẩy và độ lớn mômen cản khí động của mỗi rôto tỉ lệ với bình phương tốc độ quay~\cite{chovancova2014mathematical}:
 \begin{equation}
-    f_i=c_T\Omega_i^2,\qquad Q_i=c_Q\Omega_i^2,
-    \qquad i=1,2,3,4.
-    \label{eq:background-rotor-force}
+	f_i=c_T\Omega_i^2,\qquad Q_i=c_Q\Omega_i^2,
+	\qquad i=1,2,3,4.
+	\label{eq:background-rotor-force}
 \end{equation}
 Ở đây, $\Omega_i$ là tốc độ góc rôto, tính bằng rad/s; $f_i$ là độ lớn lực đẩy, tính bằng N; $Q_i$ là độ lớn mômen cản, tính bằng N$\cdot$m. Các hệ số $c_T>0$ và $c_Q>0$ phụ thuộc vào cụm động cơ--cánh quạt và điều kiện làm việc. Mô hình sử dụng chung hai hệ số cho bốn rôto khi xem các cụm động lực có đặc tính tương đương. Trong miền vận hành đang xét, các hệ số được coi là không đổi.
 % Cần bổ sung: thông số hoặc dữ liệu đo để xác định c_T, c_Q cho cụm động cơ--cánh quạt sử dụng.
 
 Tổng lực đẩy có độ lớn:
 \begin{equation}
-    T=\sum_{i=1}^{4}f_i=c_T\sum_{i=1}^{4}\Omega_i^2.
-    \label{eq:background-total-thrust}
+	T=\sum_{i=1}^{4}f_i=c_T\sum_{i=1}^{4}\Omega_i^2.
+	\label{eq:background-total-thrust}
 \end{equation}
 Biểu thức này cho biết ảnh hưởng của tốc độ rôto đến lực đẩy. Đối với chuyển động quay, mômen còn phụ thuộc vào vị trí đặt lực và chiều quay từng rôto. Do đó, để xác định tư thế biến đổi như thế nào khi các lực đẩy thay đổi, cần mô tả chuyển động của thân bằng các quan hệ động học và động lực học vật rắn.

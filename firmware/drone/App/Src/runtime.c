@@ -26,9 +26,13 @@
 
 static runtime_mode_t mode;
 static bool battery_low;
-static bool flight_pending;
-static uint32_t flight_first_frame_ms;
-static app_command_telemetry_mode_t flight_telemetry_mode;
+typedef struct {
+    bool pending;
+    uint32_t first_frame_ms;
+    app_command_telemetry_mode_t telemetry_mode;
+} flight_confirmation_t;
+
+static flight_confirmation_t flight_confirmation;
 static app_command_t command;
 static app_receiver_sample_t receiver_sample;
 static uint32_t receiver_sequence;
@@ -48,7 +52,7 @@ static uint32_t last_config_poll_ms;
 void runtime_init(void) {
     mode = RUNTIME_BOOT_SELECT;
     battery_low = false;
-    flight_pending = false;
+    flight_confirmation = (flight_confirmation_t){0};
     command = (app_command_t){0};
     receiver_sample = (app_receiver_sample_t){0};
     receiver_sequence = 0U;
@@ -188,7 +192,7 @@ static const char *crsf_imu_calibration_label(char *progress) {
 static const char *crsf_status_label(char *imu_progress) {
     switch (mode) {
     case RUNTIME_BOOT_SELECT:
-        if (flight_pending)
+        if (flight_confirmation.pending)
             return "WAIT FLIGHT";
         return command.valid ? "WAIT SD" : "WAIT RC";
     case RUNTIME_FLASH_EXPORT:
@@ -290,82 +294,90 @@ static void process_config_requests(uint32_t now_ms) {
 }
 #endif
 
-static void process_mode(void) {
-    const uint32_t previous_frame_ms = command.last_frame_ms;
-    const bool receiver_updated =
+static bool update_receiver(void) {
+    const bool updated =
         app_receiver_update_sample(&receiver_sample, &receiver_sequence);
-    if (receiver_updated) {
+    if (updated)
         (void)app_command_decode(&receiver_sample, &command);
-    }
-    if (mode == RUNTIME_FLIGHT) {
-        const bool requested =
-            command.telemetry_mode == APP_COMMAND_TELEMETRY_RECORD;
-        if (command.valid && !requested)
-            app_telemetry_flush_recording_imu();
-        app_flash_recorder_update(command.valid, requested, HAL_GetTick());
-    }
-    if (mode == RUNTIME_BOOT_SELECT) {
-        const runtime_mode_t requested = select_mode();
-        if (requested == RUNTIME_FLIGHT) {
-            if (receiver_updated) {
-                const uint32_t frame_ms = command.last_frame_ms;
-                /* RX timestamps keep queued frames from aging into a
-                 * confirmation. */
-                if (!flight_pending ||
-                    frame_ms - previous_frame_ms >= APP_RECEIVER_TIMEOUT_MS ||
-                    command.telemetry_mode != flight_telemetry_mode) {
-                    flight_pending = true;
-                    flight_first_frame_ms = frame_ms;
-                    flight_telemetry_mode = command.telemetry_mode;
-                } else if (frame_ms - flight_first_frame_ms >=
-                           FLIGHT_CONFIRM_MS) {
-                    mode = RUNTIME_FLIGHT;
-                }
-            }
-        } else {
-            flight_pending = false;
-            mode = requested;
+    return updated;
+}
+
+static runtime_mode_t select_boot_mode(bool receiver_updated,
+                                       uint32_t previous_frame_ms) {
+    const runtime_mode_t requested = select_mode();
+    if (requested != RUNTIME_FLIGHT) {
+        flight_confirmation.pending = false;
 #if DRONE_RTT
-            if (mode == RUNTIME_BOOT_SELECT && flash_export_poll_boot_request())
-                mode = RUNTIME_FLASH_EXPORT;
+        if (requested == RUNTIME_BOOT_SELECT &&
+            flash_export_poll_boot_request())
+            return RUNTIME_FLASH_EXPORT;
 #endif
-        }
-#if APP_LOG_ENABLED(APP_LOG_LEVEL_INFO)
-        static const char *const mode_names[] = {
-            [RUNTIME_FLIGHT] = "flight",
-            [RUNTIME_ESC_CALIB] = "esc_calib",
-            [RUNTIME_IMU_CALIB] = "imu_calib",
-            [RUNTIME_FLASH_ERASE] = "flash_erase",
-            [RUNTIME_FLASH_EXPORT] = "flash_export",
+        return requested;
+    }
+    if (!receiver_updated)
+        return RUNTIME_BOOT_SELECT;
+
+    /* Use RX timestamps so queued frames cannot age into confirmation. */
+    const uint32_t frame_ms = command.last_frame_ms;
+    if (!flight_confirmation.pending ||
+        frame_ms - previous_frame_ms >= APP_RECEIVER_TIMEOUT_MS ||
+        command.telemetry_mode != flight_confirmation.telemetry_mode) {
+        flight_confirmation = (flight_confirmation_t){
+            .pending = true,
+            .first_frame_ms = frame_ms,
+            .telemetry_mode = command.telemetry_mode,
         };
-        if (mode != RUNTIME_BOOT_SELECT)
-            APP_LOG_INFO("runtime", "selected mode=%s", mode_names[mode]);
-#endif
-        if (mode == RUNTIME_FLIGHT) {
-            /* Initialization can block; poll fresh RC before dispatch. */
-            app_init();
-            app_flash_recorder_init(HAL_GetTick());
-            return;
-        }
-        if (mode == RUNTIME_ESC_CALIB) {
-            esc_calibration_init();
-            return;
-        }
-        if (mode == RUNTIME_FLASH_ERASE) {
-            flash_erase_rc_init();
-            return;
-        }
-#if DRONE_RTT
-        if (mode == RUNTIME_FLASH_EXPORT)
-            return;
-#endif
-        if (mode == RUNTIME_IMU_CALIB) {
-            imu_calibration_init();
-            /* Use only RC decoded after sensor initialization to cancel. */
-            command = (app_command_t){0};
-            return;
-        }
     }
+    return frame_ms - flight_confirmation.first_frame_ms >= FLIGHT_CONFIRM_MS
+               ? RUNTIME_FLIGHT
+               : RUNTIME_BOOT_SELECT;
+}
+
+static void enter_mode(runtime_mode_t selected) {
+    mode = selected;
+#if APP_LOG_ENABLED(APP_LOG_LEVEL_INFO)
+    static const char *const mode_names[] = {
+        [RUNTIME_FLIGHT] = "flight",
+        [RUNTIME_ESC_CALIB] = "esc_calib",
+        [RUNTIME_IMU_CALIB] = "imu_calib",
+        [RUNTIME_FLASH_ERASE] = "flash_erase",
+        [RUNTIME_FLASH_EXPORT] = "flash_export",
+    };
+    APP_LOG_INFO("runtime", "selected mode=%s", mode_names[mode]);
+#endif
+    switch (mode) {
+    case RUNTIME_FLIGHT:
+        app_init();
+        app_flash_recorder_init(HAL_GetTick());
+        break;
+    case RUNTIME_ESC_CALIB:
+        esc_calibration_init();
+        break;
+    case RUNTIME_IMU_CALIB:
+        imu_calibration_init();
+        /* Use only RC decoded after sensor initialization to cancel. */
+        command = (app_command_t){0};
+        break;
+    case RUNTIME_FLASH_ERASE:
+        flash_erase_rc_init();
+        break;
+    case RUNTIME_BOOT_SELECT:
+    case RUNTIME_FLASH_EXPORT:
+        break;
+    }
+}
+
+static void update_recording_request(void) {
+    const bool requested =
+        command.telemetry_mode == APP_COMMAND_TELEMETRY_RECORD;
+    if (command.valid && !requested)
+        app_telemetry_flush_recording_imu();
+    app_flash_recorder_update(command.valid, requested, HAL_GetTick());
+}
+
+static void process_mode(void) {
+    if (mode == RUNTIME_FLIGHT)
+        update_recording_request();
 #if APP_TELEMETRY_ENABLED
     const uint32_t now = HAL_GetTick();
     if (mode != RUNTIME_FLASH_EXPORT &&
@@ -534,7 +546,17 @@ select_led_patterns(status_led_pattern_t *pattern, uint32_t now_ms) {
 }
 
 void runtime_process(void) {
-    process_mode();
+    const uint32_t previous_frame_ms = command.last_frame_ms;
+    const bool receiver_updated = update_receiver();
+    const runtime_mode_t selected =
+        mode == RUNTIME_BOOT_SELECT
+            ? select_boot_mode(receiver_updated, previous_frame_ms)
+            : mode;
+    /* Initialization can block. Dispatch on the next poll with fresh RC. */
+    if (selected != mode)
+        enter_mode(selected);
+    else
+        process_mode();
     const uint32_t now_ms = HAL_GetTick();
 #if APP_TELEMETRY_ENABLED
     app_battery_sample_t sample;

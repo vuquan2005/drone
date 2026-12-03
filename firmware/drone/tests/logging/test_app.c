@@ -357,6 +357,16 @@ static void test_attitude_control(const app_rate_config_t *rate_config) {
     assert(result.achieved.pitch == 0 && result.achieved.yaw == 0);
 }
 
+static void advance_rc_frames(uint32_t elapsed_ms) {
+    while (elapsed_ms > 50U) {
+        tick += 50U;
+        runtime_process();
+        elapsed_ms -= 50U;
+    }
+    tick += elapsed_ms;
+    runtime_process();
+}
+
 int main(void) {
     init_app();
     char output[TEST_OUTPUT_SIZE];
@@ -760,9 +770,9 @@ int main(void) {
     assert(drain(1U, output) == 33U); /* RC visible before mode selection. */
     receiver_connected = true;
     runtime_process();
-    tick += 80U;
-    runtime_process();
+    advance_rc_frames(500U);
     assert(runtime_get_mode() == RUNTIME_FLIGHT && runtime_mode_supported());
+    drain(1U, output); /* RC snapshots published while confirming flight. */
     drain(0U, output);
     assert(strstr(output, "[I][runtime] selected mode=flight\n") != NULL);
     assert(
@@ -820,8 +830,7 @@ int main(void) {
     flight_mode_label = NULL;
     runtime_init();
     runtime_process();
-    tick += 80U;
-    runtime_process();
+    advance_rc_frames(500U);
     assert(runtime_get_mode() == RUNTIME_FLIGHT);
     tick += 500U;
     runtime_process();

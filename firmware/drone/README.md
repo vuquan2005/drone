@@ -214,7 +214,7 @@ Khi đang thu mẫu trong `IMU_CALIB`, RTT kênh 1 gửi cùng gói IMU raw như
 
 ```sh
 cd firmware/drone
-cube cmake --preset Debug -DDRONE_DEBUG_FORCE_FLIGHT=OFF
+cube cmake --preset Debug
 cube cmake --build --preset Debug
 cube programmer -c port=SWD freq=1000 reset=SWrst -w build/Debug/drone.elf -v -rst
 ```

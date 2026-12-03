@@ -11,7 +11,7 @@
 #include "imu_calibration.h"
 #include "main.h"
 #include "status_led.h"
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
 #include "flash_export.h"
 #endif
 #include <stddef.h>
@@ -57,7 +57,7 @@ void runtime_init(void) {
     /* Establish safe outputs only; the selected mode owns PWM startup. */
     bsp_motor_pwm_stop();
     bsp_rtt_init();
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
     flash_export_init();
 #endif
     app_telemetry_init();
@@ -94,9 +94,6 @@ bool runtime_get_command(app_command_t *out) {
 }
 
 static runtime_mode_t select_mode(void) {
-#if DRONE_DEBUG_FORCE_FLIGHT
-    // return RUNTIME_FLIGHT; // For debugging, force flight mode without RC
-#endif
     if (!command.valid) {
         return RUNTIME_BOOT_SELECT;
     }
@@ -110,7 +107,7 @@ static runtime_mode_t select_mode(void) {
                    : RUNTIME_ESC_CALIB;
     }
     if (command.telemetry_mode == APP_COMMAND_TELEMETRY_STREAM) {
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
         return RUNTIME_FLASH_EXPORT;
 #else
         return RUNTIME_BOOT_SELECT;
@@ -300,7 +297,6 @@ static void process_mode(void) {
     if (receiver_updated) {
         (void)app_command_decode(&receiver_sample, &command);
     }
-#if DRONE_FLASH_RECORD
     if (mode == RUNTIME_FLIGHT) {
         const bool requested =
             command.telemetry_mode == APP_COMMAND_TELEMETRY_RECORD;
@@ -308,7 +304,6 @@ static void process_mode(void) {
             app_telemetry_flush_recording_imu();
         app_flash_recorder_update(command.valid, requested, HAL_GetTick());
     }
-#endif
     if (mode == RUNTIME_BOOT_SELECT) {
         const runtime_mode_t requested = select_mode();
         if (requested == RUNTIME_FLIGHT) {
@@ -330,7 +325,7 @@ static void process_mode(void) {
         } else {
             flight_pending = false;
             mode = requested;
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
             if (mode == RUNTIME_BOOT_SELECT && flash_export_poll_boot_request())
                 mode = RUNTIME_FLASH_EXPORT;
 #endif
@@ -349,9 +344,7 @@ static void process_mode(void) {
         if (mode == RUNTIME_FLIGHT) {
             /* Initialization can block; poll fresh RC before dispatch. */
             app_init();
-#if DRONE_FLASH_RECORD
             app_flash_recorder_init(HAL_GetTick());
-#endif
             return;
         }
         if (mode == RUNTIME_ESC_CALIB) {
@@ -362,7 +355,7 @@ static void process_mode(void) {
             flash_erase_rc_init();
             return;
         }
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
         if (mode == RUNTIME_FLASH_EXPORT)
             return;
 #endif
@@ -395,7 +388,7 @@ static void process_mode(void) {
         flash_erase_rc_process(&command, HAL_GetTick());
         break;
     case RUNTIME_FLASH_EXPORT:
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
         flash_export_process(HAL_GetTick());
         process_crsf_telemetry(HAL_GetTick());
 #endif
@@ -404,10 +397,8 @@ static void process_mode(void) {
         break;
     }
     app_telemetry_process_imu();
-#if DRONE_FLASH_RECORD
     if (mode == RUNTIME_FLIGHT)
         app_flash_recorder_process(HAL_GetTick(), app_get_config);
-#endif
 #if APP_TELEMETRY_RTT_ENABLED
     process_config_requests(now);
 #endif
@@ -480,7 +471,7 @@ maintenance_indicator(status_led_pattern_t *pattern) {
         }
         break;
     }
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
     case RUNTIME_FLASH_EXPORT: {
         const flash_export_state_t state = flash_export_get_state();
         const bool changed = maintenance_state_changed(state);

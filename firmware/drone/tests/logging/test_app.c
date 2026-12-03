@@ -9,6 +9,7 @@
 #include "bsp_rtt.h"
 #include "bsp_status_led.h"
 #include "flash_erase.h"
+#include "flash_export.h"
 #include "imu_calibration.h"
 #include "imu_calibration_store.h"
 #include "runtime.h"
@@ -42,6 +43,22 @@ bool imu_calibration_load(uint8_t chip_id, app_imu_calibration_t *calibration) {
     *calibration = *stored_calibration;
     return true;
 }
+void flash_export_init(void) {}
+
+bool flash_export_poll_boot_request(void) {
+    return false;
+}
+
+void flash_export_process(uint32_t now_ms) {
+    (void)now_ms;
+    assert(false);
+}
+
+flash_export_state_t flash_export_get_state(void) {
+    assert(false);
+    return FLASH_EXPORT_WAIT;
+}
+
 void flash_erase_rc_init(void) {
     assert(false);
 }

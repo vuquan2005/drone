@@ -45,16 +45,8 @@ list(FIND DRONE_LOG_LEVELS "${DRONE_LOG_LEVEL}" DRONE_LOG_LEVEL_VALUE)
 if(DRONE_LOG_LEVEL_VALUE LESS 0)
     message(FATAL_ERROR "Invalid DRONE_LOG_LEVEL: ${DRONE_LOG_LEVEL}")
 endif()
-option(DRONE_ENABLE_TELEMETRY "Build binary IMU, statistics and RC telemetry over RTT"
-       ${DRONE_RTT_DEFAULT})
-
-option(DRONE_DEBUG_FORCE_FLIGHT "Enter FLIGHT without waiting for RC boot selection" OFF)
-
-option(DRONE_ENABLE_FLASH_RECORD "Record flight telemetry to external SPI flash" ON)
-
 option(DRONE_FLASH_BOARD_SMOKE "Run only the SWD SPI flash board check" OFF)
 
-option(DRONE_ENABLE_RATE_CONTROL "Configure rate controller with initial bench gains" ON)
 option(DRONE_ENABLE_BENCH_IDLE_DISARM "Disarm after 5 s of low throttle on the bench" ON)
 
 # Enable CMake support for ASM and C languages
@@ -83,7 +75,6 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE BSP/Src/bsp_flash.c App/Src/app_fla
 
 if(DRONE_ENABLE_RTT)
     target_sources(${CMAKE_PROJECT_NAME} PRIVATE App/Src/flash_export.c)
-    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE DRONE_RUNTIME_FLASH_EXPORT=1)
 endif()
 
 include(cmake/imu.cmake)
@@ -119,13 +110,8 @@ target_sources(
             App/Src/app_motor.c
             App/Src/app_receiver.c
             App/Src/crsf.c)
-if(DRONE_ENABLE_FLASH_RECORD)
-    target_sources(${CMAKE_PROJECT_NAME} PRIVATE App/Src/app_flash_recorder.c)
-    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE DRONE_FLASH_RECORD=1)
-endif()
-if(DRONE_ENABLE_FLASH_RECORD OR (DRONE_ENABLE_RTT AND DRONE_ENABLE_TELEMETRY))
-    target_sources(${CMAKE_PROJECT_NAME} PRIVATE App/Src/app_telemetry.c)
-endif()
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE App/Src/app_flash_recorder.c App/Src/app_telemetry.c)
+target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE DRONE_FLASH_RECORD=1 DRONE_RATE_CONTROL=1)
 
 if(DRONE_FLASH_BOARD_SMOKE)
     target_sources(${CMAKE_PROJECT_NAME} PRIVATE tests/flash/board_smoke.c)
@@ -147,9 +133,7 @@ if(DRONE_ENABLE_RTT)
     if(DRONE_LOG_LEVEL_VALUE GREATER 0)
         target_sources(${CMAKE_PROJECT_NAME} PRIVATE App/Src/app_log.c)
     endif()
-    if(DRONE_ENABLE_TELEMETRY)
-        target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE DRONE_TELEMETRY=1)
-    endif()
+    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE DRONE_TELEMETRY=$<CONFIG:Debug>)
 endif()
 
 # Add user project symbols (macros) when needed:
@@ -162,11 +146,6 @@ list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 target_link_libraries(${CMAKE_PROJECT_NAME} stm32cubemx # Add user defined libraries
 )
 
-target_compile_definitions(${CMAKE_PROJECT_NAME}
-                           PRIVATE DRONE_RATE_CONTROL=$<BOOL:${DRONE_ENABLE_RATE_CONTROL}>)
 if(NOT DRONE_ENABLE_BENCH_IDLE_DISARM)
     target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE APP_ARM_IDLE_TIMEOUT_MS=0U)
 endif()
-
-target_compile_definitions(${CMAKE_PROJECT_NAME}
-                           PRIVATE DRONE_DEBUG_FORCE_FLIGHT=$<BOOL:${DRONE_DEBUG_FORCE_FLIGHT}>)

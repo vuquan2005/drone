@@ -145,6 +145,7 @@ static inline void app_telemetry_queue_imu(const app_imu_sample_t *sample,
     (void)sequence;
 }
 static inline void app_telemetry_process_imu(void) {}
+static inline void app_telemetry_flush_recording_imu(void) {}
 #endif
 
 #endif

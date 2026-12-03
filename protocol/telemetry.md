@@ -261,7 +261,7 @@ Fixture [CONFIG v1](fixtures/config_v1.hex) dùng chung cho C và viewer.
 
 ## Mã nguồn và kiểm thử
 
-- Encoder `firmware/drone/App/Src/app_telemetry.c`, API `app_telemetry_queue_imu()` và `app_telemetry_process_imu()`, tùy chọn `DRONE_ENABLE_TELEMETRY`.
+- Encoder `firmware/drone/App/Src/app_telemetry.c`, API `app_telemetry_queue_imu()` và `app_telemetry_process_imu()`, bật `DRONE_ENABLE_RTT` trong bản Debug.
 - Framing và decoder: `tools/rtt/records.py`; không phụ thuộc UI.
 - Fixture chung [IMU raw gộp](fixtures/imu_batch_v1.hex), [IMU raw gá cũ](fixtures/imu_raw_v1.hex), [IMU raw FRD 400 Hz](fixtures/imu_raw_frd_v1.hex), [IMU raw FRD 800 Hz](fixtures/imu_raw_frd_800hz_v1.hex), [thống kê RTT](fixtures/rtt_stats_v1.hex), [RC](fixtures/rc_v1.hex).
   Test C so output byte-for-byte; Python kiểm tra framing, CRC và giá trị

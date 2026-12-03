@@ -14,7 +14,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
 #include "flash_export.h"
 
 static unsigned export_inits, export_polls;
@@ -252,6 +252,10 @@ void app_process(const app_command_t *command) {
         flight_status.safety_reason = APP_SAFETY_RC;
     }
 }
+app_config_t app_get_config(void) {
+    return (app_config_t){0};
+}
+
 bool app_get_status(app_status_t *status) {
     assert(status != NULL && starts == 1);
     *status = flight_status;
@@ -280,7 +284,7 @@ static void reset(void) {
     disconnect_during_init = false;
     inits = polls = starts = processes = stops = calib_inits = calib_polls = 0;
     imu_calib_inits = imu_calib_polls = 0;
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
     export_inits = export_polls = 0;
     boot_request_polls = 0;
     boot_request = false;
@@ -455,7 +459,7 @@ static void test_esc_calibration_leds(void) {
     assert(!indicator_led_on);
 }
 
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
 static void test_flash_export_leds(void) {
     reset();
     input.channels[7] = 1811;
@@ -606,7 +610,7 @@ static void test_crsf_status(void) {
     reset();
     input.channels[7] = 1811;
     runtime_process();
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
     expect_next_status("EXPORT");
 #else
     expect_next_status("WAIT SD");
@@ -825,7 +829,7 @@ static void test_flight_confirmation(void) {
 
 int main(void) {
     test_flight_confirmation();
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
     reset();
     input.connected = false;
     runtime_process();
@@ -910,7 +914,7 @@ int main(void) {
     reset();
     input.channels[2] = input.channels[4] = input.channels[7] = 1811;
     runtime_process();
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
     assert(runtime_get_mode() == RUNTIME_FLASH_EXPORT &&
            runtime_mode_supported());
     assert(export_inits == 1 && export_polls == 0);
@@ -1014,7 +1018,7 @@ int main(void) {
     test_imu_calibration_leds();
     test_esc_calibration_leds();
     test_crsf_battery();
-#if defined(DRONE_RUNTIME_FLASH_EXPORT)
+#if DRONE_RTT
     test_flash_export_leds();
 #endif
     return 0;

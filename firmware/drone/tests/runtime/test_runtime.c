@@ -193,6 +193,7 @@ void app_receiver_init(void) {
 bool app_receiver_get_sample(app_receiver_sample_t *sample) {
     polls++;
     *sample = input;
+    sample->last_frame_ms = tick;
     return available;
 }
 bool app_receiver_update_sample(app_receiver_sample_t *sample,
@@ -341,6 +342,8 @@ static void test_status_led(void) {
     assert(!status_led_on);
 
     input.connected = true;
+    runtime_process();
+    tick += 80U;
     runtime_process();
     assert(status_led_on);
     tick += 500U;
@@ -519,7 +522,9 @@ static void test_crsf_battery(void) {
     battery_adc_available = true;
     attitude_fresh = true;
     runtime_process();
-    const uint32_t start_ms = tick;
+    tick += 80U;
+    runtime_process();
+    const uint32_t start_ms = tick - 80U;
     tick = start_ms + 300U;
     runtime_process();
     assert(attitude_attempts == 1U);
@@ -548,6 +553,8 @@ static void test_crsf_status(void) {
     runtime_process();
     assert(status_attempts == 1 && strcmp(status_label, "WAIT RC") == 0);
     input.connected = true;
+    runtime_process();
+    tick += 80U;
     runtime_process();
     expect_next_status("DISARMED");
     flight_status.arm_state = APP_ARMED;
@@ -651,7 +658,9 @@ static void test_crsf_attitude(void) {
     reset();
     attitude_fresh = true;
     runtime_process();
-    tick += 199U;
+    tick += 80U;
+    runtime_process();
+    tick += 119U;
     runtime_process();
     assert(attitude_reads == 0U);
     tick++;
@@ -776,7 +785,47 @@ static void test_manual_erase(void) {
     expect_next_status("ERASE ERR");
 }
 
+static void test_flight_confirmation(void) {
+    reset();
+    runtime_process();
+    assert(runtime_get_mode() == RUNTIME_BOOT_SELECT && starts == 0);
+    publish_update = false;
+    expect_next_status("WAIT FLIGHT");
+    assert(runtime_get_mode() == RUNTIME_BOOT_SELECT && starts == 0);
+    publish_update = true;
+    input.channels[6] = 1811;
+    input.channels[5] = 992;
+    runtime_process();
+    assert(runtime_get_mode() == RUNTIME_IMU_CALIB && starts == 0);
+
+    tick = UINT32_MAX - 40U;
+    reset();
+    runtime_process();
+    tick += 79U;
+    runtime_process();
+    assert(runtime_get_mode() == RUNTIME_BOOT_SELECT && starts == 0);
+    tick++;
+    runtime_process();
+    assert(runtime_get_mode() == RUNTIME_FLIGHT && starts == 1);
+
+    reset();
+    runtime_process();
+    tick += APP_RECEIVER_TIMEOUT_MS;
+    runtime_process();
+    assert(runtime_get_mode() == RUNTIME_BOOT_SELECT && starts == 0);
+    tick += 79U;
+    input.channels[7] = 992;
+    runtime_process();
+    tick++;
+    runtime_process();
+    assert(runtime_get_mode() == RUNTIME_BOOT_SELECT && starts == 0);
+    tick += 79U;
+    runtime_process();
+    assert(runtime_get_mode() == RUNTIME_FLIGHT && starts == 1);
+}
+
 int main(void) {
+    test_flight_confirmation();
 #if defined(DRONE_RUNTIME_FLASH_EXPORT)
     reset();
     input.connected = false;
@@ -795,6 +844,9 @@ int main(void) {
     reset();
     boot_request = true;
     runtime_process();
+    tick += 80U;
+    runtime_process();
+    /* Dispatch flight once after confirmation. */
     runtime_process();
     assert(runtime_get_mode() == RUNTIME_FLIGHT && boot_request_polls == 0);
     assert(starts == 1 && processes == 1 && export_polls == 0);
@@ -811,6 +863,8 @@ int main(void) {
     input.channels[2] = input.channels[4] = 1811;
     input.channels[5] = 992;
     runtime_process();
+    tick += 80U;
+    runtime_process();
     assert(runtime_get_mode() == RUNTIME_FLIGHT && starts == 1 &&
            processes == 0);
     input.channels[2] = 172;
@@ -824,13 +878,15 @@ int main(void) {
     app_command_t command;
     assert(runtime_get_command(&command) && !command.valid);
     assert(!runtime_get_command(NULL));
-    assert(processes == 2 && inits == 1 && polls == 5);
+    assert(processes == 2 && inits == 1 && polls == 6);
 
     /* With SB low, SC is a flight-mode request in every position. */
     const uint16_t positions[] = {172, 992, 1811};
     for (unsigned i = 0; i < 3; ++i) {
         reset();
         input.channels[5] = positions[i];
+        runtime_process();
+        tick += 80U;
         runtime_process();
         assert(runtime_get_mode() == RUNTIME_FLIGHT && starts == 1);
         runtime_process();
@@ -875,6 +931,8 @@ int main(void) {
     input.channels[2] = input.channels[4] = 172;
     input.connected = true;
     runtime_process();
+    tick += 80U;
+    runtime_process();
     assert(runtime_get_mode() == RUNTIME_FLIGHT && starts == 1);
 #endif
     reset();
@@ -889,6 +947,8 @@ int main(void) {
            starts == 0);
     reset();
     input.channels[7] = 992;
+    runtime_process();
+    tick += 80U;
     runtime_process();
     assert(runtime_get_mode() == RUNTIME_FLIGHT);
     /* SC middle + SB high selects IMU calibration with SD OFF or RECORD. */
@@ -918,6 +978,8 @@ int main(void) {
     }
     reset();
     disconnect_during_init = true;
+    runtime_process();
+    tick += 80U;
     runtime_process();
     assert(starts == 1 && processes == 0);
     runtime_process();

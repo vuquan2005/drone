@@ -743,6 +743,8 @@ int main(void) {
     assert(drain(1U, output) == 33U); /* RC visible before mode selection. */
     receiver_connected = true;
     runtime_process();
+    tick += 80U;
+    runtime_process();
     assert(runtime_get_mode() == RUNTIME_FLIGHT && runtime_mode_supported());
     drain(0U, output);
     assert(strstr(output, "[I][runtime] selected mode=flight\n") != NULL);
@@ -800,6 +802,8 @@ int main(void) {
     receiver_switches[0] = 172;
     flight_mode_label = NULL;
     runtime_init();
+    runtime_process();
+    tick += 80U;
     runtime_process();
     assert(runtime_get_mode() == RUNTIME_FLIGHT);
     tick += 500U;

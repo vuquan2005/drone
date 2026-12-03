@@ -16,6 +16,7 @@
 #endif
 #include <stddef.h>
 
+#define FLIGHT_CONFIRM_MS 500U
 #define CRSF_STATUS_PERIOD_MS 500U
 #define CRSF_ATTITUDE_PERIOD_MS 500U
 #define CRSF_BATTERY_PERIOD_MS 500U
@@ -25,6 +26,9 @@
 
 static runtime_mode_t mode;
 static bool battery_low;
+static bool flight_pending;
+static uint32_t flight_first_frame_ms;
+static app_command_telemetry_mode_t flight_telemetry_mode;
 static app_command_t command;
 static app_receiver_sample_t receiver_sample;
 static uint32_t receiver_sequence;
@@ -44,6 +48,7 @@ static uint32_t last_config_poll_ms;
 void runtime_init(void) {
     mode = RUNTIME_BOOT_SELECT;
     battery_low = false;
+    flight_pending = false;
     command = (app_command_t){0};
     receiver_sample = (app_receiver_sample_t){0};
     receiver_sequence = 0U;
@@ -189,6 +194,8 @@ static const char *crsf_imu_calibration_label(char *progress) {
 static const char *crsf_status_label(char *imu_progress) {
     switch (mode) {
     case RUNTIME_BOOT_SELECT:
+        if (flight_pending)
+            return "WAIT FLIGHT";
         return command.valid ? "WAIT SD" : "WAIT RC";
     case RUNTIME_FLASH_EXPORT:
         return "EXPORT";
@@ -290,7 +297,10 @@ static void process_config_requests(uint32_t now_ms) {
 #endif
 
 static void process_mode(void) {
-    if (app_receiver_update_sample(&receiver_sample, &receiver_sequence)) {
+    const uint32_t previous_frame_ms = command.last_frame_ms;
+    const bool receiver_updated =
+        app_receiver_update_sample(&receiver_sample, &receiver_sequence);
+    if (receiver_updated) {
         (void)app_command_decode(&receiver_sample, &command);
     }
 #if DRONE_FLASH_RECORD
@@ -303,11 +313,31 @@ static void process_mode(void) {
     }
 #endif
     if (mode == RUNTIME_BOOT_SELECT) {
-        mode = select_mode();
+        const runtime_mode_t requested = select_mode();
+        if (requested == RUNTIME_FLIGHT) {
+            if (receiver_updated) {
+                const uint32_t frame_ms = command.last_frame_ms;
+                /* RX timestamps keep queued frames from aging into a
+                 * confirmation. */
+                if (!flight_pending ||
+                    frame_ms - previous_frame_ms >= APP_RECEIVER_TIMEOUT_MS ||
+                    command.telemetry_mode != flight_telemetry_mode) {
+                    flight_pending = true;
+                    flight_first_frame_ms = frame_ms;
+                    flight_telemetry_mode = command.telemetry_mode;
+                } else if (frame_ms - flight_first_frame_ms >=
+                           FLIGHT_CONFIRM_MS) {
+                    mode = RUNTIME_FLIGHT;
+                }
+            }
+        } else {
+            flight_pending = false;
+            mode = requested;
 #if defined(DRONE_RUNTIME_FLASH_EXPORT)
-        if (mode == RUNTIME_BOOT_SELECT && flash_export_poll_boot_request())
-            mode = RUNTIME_FLASH_EXPORT;
+            if (mode == RUNTIME_BOOT_SELECT && flash_export_poll_boot_request())
+                mode = RUNTIME_FLASH_EXPORT;
 #endif
+        }
 #if APP_LOG_ENABLED(APP_LOG_LEVEL_INFO)
         static const char *const mode_names[] = {
             [RUNTIME_FLIGHT] = "flight",

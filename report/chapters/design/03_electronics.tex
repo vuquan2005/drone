@@ -10,21 +10,14 @@ STM32F103VET6 được chọn làm bộ xử lý trung tâm. Vi điều khiển 
 	\centering
 	\caption{Thông số chính của STM32F103VET6~\cite{stm32f103veDatasheet}.}
 	\label{tab:design-mcu-specifications}
-	\begin{tabularx}{\linewidth}{|C{4.2cm}|Y|}
-		\hline
-		\textbf{Thông số} & \textbf{Giá trị}                             \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị                             \\
 		Nhân xử lý        & Arm Cortex-M3, 32 bit                        \\
-		\hline
 		Tần số tối đa     & 72 MHz                                       \\
-		\hline
 		Bộ nhớ            & Flash 512 KiB; SRAM 64 KiB                   \\
-		\hline
 		Điện áp nguồn IC  & 2,0--3,6 V; sử dụng mức 3,3 V trong thiết kế \\
-		\hline
 		Kiểu đóng gói     & LQFP100, 100 chân                            \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Cấu hình sử dụng thạch anh ngoài 8 MHz và hệ số nhân PLL bằng 9, cho tần số hệ thống 72 MHz. Bus APB2 chạy ở 72 MHz; APB1 được chia hai để chạy ở 36 MHz. Theo cấu trúc cấp xung của STM32F1, khi bộ chia APB khác một, xung timer tương ứng bằng hai lần xung bus~\cite{stm32Rm0008}. Vì vậy, TIM4 nhận xung 72 MHz dù nằm trên APB1.
@@ -39,23 +32,15 @@ BMI270 tích hợp gia tốc kế ba trục và con quay hồi chuyển ba trụ
 	\centering
 	\caption{Thông số cảm biến BMI270 và cấu hình sử dụng~\cite{boschBmi270Datasheet}.}
 	\label{tab:design-imu-specifications}
-	\begin{tabularx}{\linewidth}{|C{4.2cm}|Y|}
-		\hline
-		\textbf{Thông số}        & \textbf{Giá trị}                       \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị                       \\
 		Đại lượng đo             & Gia tốc ba trục và vận tốc góc ba trục \\
-		\hline
 		Dữ liệu đầu ra           & Số có dấu 16 bit cho mỗi trục          \\
-		\hline
 		Dải gia tốc lựa chọn     & $\pm16g$                               \\
-		\hline
 		Dải vận tốc góc lựa chọn & $\pm2000^\circ$/s                      \\
-		\hline
 		Tốc độ xuất dữ liệu      & 400 Hz; chu kỳ danh định 2,5 ms        \\
-		\hline
 		Nguồn IC                 & VDD: 1,71--3,6 V; VDDIO: 1,2--3,6 V    \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Đường SPI1 sử dụng mode 0, dữ liệu 8 bit, truyền bit cao trước và chọn thiết bị bằng GPIO. Với xung APB2 72 MHz và bộ chia SPI bằng 32, tốc độ xung nối tiếp là
@@ -70,23 +55,15 @@ Các đường SCK, MISO, MOSI và CS được đi ngắn, cùng tham chiếu GN
 	\centering
 	\caption{Phân bổ chân và ngoại vi của bộ điều khiển.}
 	\label{tab:design-pin-assignment}
-	\begin{tabularx}{\linewidth}{|C{2.4cm}|C{3.0cm}|Y|}
-		\hline
-		\textbf{Khối} & \textbf{Chân STM32} & \textbf{Chức năng và cấu hình}                        \\
-		\hline
+	\begin{thesistable}{colspec={X[2,l] X[3,l] X[6,l]}}
+		Khối & Chân STM32 & Chức năng và cấu hình                        \\
 		BMI270        & PB3, PB4, PB5       & SPI1: SCK, MISO, MOSI; ánh xạ lại chân; 2,25 MHz      \\
-		\hline
 		BMI270        & PD7                 & CS tác động mức thấp; khởi tạo mức cao                \\
-		\hline
 		Bộ thu        & PA10                & USART1 RX, nối TX bộ thu; 420000 baud, 8N1            \\
-		\hline
 		Bộ thu        & PA9                 & USART1 TX, nối RX bộ thu; dành cho chiều truyền ngược \\
-		\hline
 		ESC 1--4      & PB6--PB9            & TIM4 CH1--CH4; PWM 400 Hz, độ phân giải 1 $\mu$s      \\
-		\hline
 		Nạp, gỡ lỗi   & PA13, PA14          & SWDIO, SWCLK; dùng cùng GND tham chiếu                \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 \subsubsection{Lựa chọn tay điều khiển và bộ thu vô tuyến}
@@ -116,19 +93,13 @@ Tay điều khiển Jumper T20 V2 được sử dụng để tạo lệnh ga, g�
 	\centering
 	\caption{Thông số cơ bản của tay điều khiển Jumper T20 V2~\cite{jumperT20V2}.}
 	\label{tab:design-transmitter-specifications}
-	\begin{tabularx}{\linewidth}{|C{4.2cm}|Y|}
-		\hline
-		\textbf{Thông số}  & \textbf{Giá trị}                                   \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị                                   \\
 		Điện áp hoạt động  & 6--8,4 V                                           \\
-		\hline
 		Nguồn pin          & Hai cell loại 21700                                \\
-		\hline
 		Màn hình           & OLED 1,3 inch, độ phân giải $128\times64$ điểm ảnh \\
-		\hline
 		Khối lượng công bố & 443 g, chưa bao gồm pin                            \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Bộ thu trong ảnh có các pad TX, RX, VCC, GND và đầu nối anten ngoài. Bộ thu được ghép với USART1 bằng giao thức CRSF theo phương án firmware. Các bộ thu ExpressLRS dùng UART có thể cung cấp CRSF, với TX của bộ thu đưa lệnh đến RX bộ điều khiển~\cite{expresslrsReceiverWiring}; tốc độ mặc định được tài liệu ExpressLRS nêu là 420000 baud~\cite{expresslrsUartConfiguration}. Phương án kết nối sử dụng PA10 làm đầu vào lệnh và PA9 cho chiều truyền ngược. Cấu hình 8N1 tương ứng mỗi byte có một bit bắt đầu, tám bit dữ liệu và một bit dừng. Thông số liên kết được chọn theo giao thức; dải nguồn và dòng tiêu thụ của module phụ thuộc mẫu bộ thu cụ thể.
@@ -168,21 +139,14 @@ Module LM2596 trong \fref{fig:design-lm2596-module} có biến trở điều ch�
 	\centering
 	\caption{Thông số IC LM2596 và phương án nguồn sử dụng~\cite{tiLm2596}.}
 	\label{tab:design-buck-specifications}
-	\begin{tabularx}{\linewidth}{|C{4.2cm}|Y|}
-		\hline
-		\textbf{Thông số}     & \textbf{Giá trị}                                 \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị                                 \\
 		Cấu trúc biến đổi     & Hạ áp chuyển mạch (buck)                         \\
-		\hline
 		Dải đầu vào của IC    & 4,5--40 V                                        \\
-		\hline
 		Tần số chuyển mạch IC & 150 kHz                                          \\
-		\hline
 		Dòng đầu ra của IC    & Đến 3 A theo điều kiện thiết kế của nhà sản xuất \\
-		\hline
 		Mức nguồn sử dụng     & Đầu vào từ pin LiPo 3S; đầu ra đặt 5 V           \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 \begin{figure}[htbp]

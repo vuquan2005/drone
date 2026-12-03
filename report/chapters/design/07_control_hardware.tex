@@ -17,25 +17,16 @@ STM32F103VET6 là bộ xử lý trung tâm, tiếp nhận dữ liệu từ cảm
 	\centering
 	\caption{Thông số chính của STM32F103VET6~\cite{stm32f103veDatasheet}.}
 	\label{tab:control-mcu-specifications}
-	\begin{tabularx}{\linewidth}{|C{5.0cm}|Y|}
-		\hline
-		\textbf{Thông số} & \textbf{Giá trị} \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
 		Nhân xử lý & Arm Cortex-M3, 32 bit \\
-		\hline
 		Tần số hoạt động tối đa & 72 MHz \\
-		\hline
 		Bộ nhớ Flash & 512 KiB \\
-		\hline
 		Bộ nhớ SRAM & 64 KiB \\
-		\hline
 		Điện áp cấp cho IC & 2,0--3,6 V \\
-		\hline
 		Giao tiếp nối tiếp & SPI, I\textsuperscript{2}C, USART \\
-		\hline
 		Ngoại vi hỗ trợ điều khiển & Timer có chế độ PWM; DMA \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 \clearpage
@@ -56,25 +47,16 @@ Module BMI160 trong \fref{fig:control-bmi160} đưa các chân nguồn và tín 
 	\centering
 	\caption{Thông số chính của IC cảm biến BMI160~\cite{boschBmi160Datasheet}.}
 	\label{tab:control-imu-specifications}
-	\begin{tabularx}{\linewidth}{|C{5.0cm}|Y|}
-		\hline
-		\textbf{Thông số} & \textbf{Giá trị} \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
 		Đại lượng đo & Gia tốc ba trục và vận tốc góc ba trục \\
-		\hline
 		Dữ liệu đầu ra & 16 bit cho mỗi trục đo \\
-		\hline
 		Dải đo gia tốc lựa chọn được & $\pm2g$, $\pm4g$, $\pm8g$, $\pm16g$ \\
-		\hline
 		Dải đo vận tốc góc lựa chọn được & $\pm125$, $\pm250$, $\pm500$, $\pm1000$, $\pm2000\ ^\circ$/s \\
-		\hline
 		Giao tiếp với bộ xử lý & I\textsuperscript{2}C hoặc SPI \\
-		\hline
 		Điện áp nguồn VDD của IC & 1,71--3,6 V \\
-		\hline
 		Điện áp giao tiếp VDDIO của IC & 1,2--3,6 V \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Trong bảng, $g$ là gia tốc trọng trường, được dùng làm mốc biểu diễn dải đo gia tốc. Dải đo cho biết biên độ gia tốc hoặc vận tốc quay mà cảm biến có thể ghi nhận, vì thế dải đo sử dụng được lựa chọn theo mức chuyển động của quadrotor trong thí nghiệm. Các mức điện áp VDD và VDDIO mô tả nguồn cấp cho bản thân IC BMI160; khi cấp điện qua module, điện áp tại chân nguồn được xét cùng với mạch nguồn trên bo.
@@ -98,25 +80,16 @@ Module trong \fref{fig:control-bno055} đưa các chân nguồn và tín hiệu 
 	\centering
 	\caption{Thông số chính của IC cảm biến BNO055~\cite{boschBno055Datasheet}.}
 	\label{tab:control-bno055-specifications}
-	\begin{tabularx}{\linewidth}{|C{5.0cm}|Y|}
-		\hline
-		\textbf{Thông số} & \textbf{Giá trị} \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
 		Thành phần cảm biến & Gia tốc kế, con quay hồi chuyển và từ kế; mỗi loại ba trục \\
-		\hline
 		Đầu ra tư thế & Quaternion và góc Euler \\
-		\hline
 		Dải đo gia tốc lựa chọn được & $\pm2g$, $\pm4g$, $\pm8g$, $\pm16g$ \\
-		\hline
 		Dải đo vận tốc góc lựa chọn được & $\pm125$, $\pm250$, $\pm500$, $\pm1000$, $\pm2000\ ^\circ$/s \\
-		\hline
 		Giao tiếp với vi điều khiển & I\textsuperscript{2}C hoặc UART \\
-		\hline
 		Điện áp nguồn VDD của IC & 2,4--3,6 V \\
-		\hline
 		Điện áp giao tiếp VDDIO của IC & 1,7--3,6 V \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Nguồn từ chân VCC của module đi qua mạch nguồn trên bo đến BNO055. Các mức VDD và VDDIO trong bảng là điện áp cấp tại IC.
@@ -137,21 +110,14 @@ Tay điều khiển Jumper T20 V2 tạo lệnh điều khiển thông qua hai c�
 	\centering
 	\caption{Thông số chính của tay điều khiển Jumper T20 V2~\cite{jumperT20V2}.}
 	\label{tab:control-transmitter-specifications}
-	\begin{tabularx}{\linewidth}{|C{5.0cm}|Y|}
-		\hline
-		\textbf{Thông số} & \textbf{Giá trị} \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
 		Điện áp hoạt động & 6--8,4 V \\
-		\hline
 		Nguồn pin & Hai cell loại 21700 \\
-		\hline
 		Màn hình & OLED 1,3 inch \\
-		\hline
 		Độ phân giải màn hình & $128\times64$ điểm ảnh \\
-		\hline
 		Khối lượng công bố & 443 g, chưa bao gồm pin \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Các cần điều khiển cung cấp lệnh ga và lệnh thay đổi tư thế, còn các công tắc được gán cho những chức năng vận hành. Sự tương thích giữa tay điều khiển và bộ thu được xác lập theo cùng hệ liên lạc ELRS và băng tần sử dụng.
@@ -172,21 +138,14 @@ Bộ thu nhận lệnh vô tuyến từ tay điều khiển Jumper T20 V2 và ch
 	\centering
 	\caption{Đặc điểm của bộ thu và giao tiếp với bộ điều khiển~\cite{expresslrsReceiverWiring}.}
 	\label{tab:control-receiver-specifications}
-	\begin{tabularx}{\linewidth}{|C{5.0cm}|Y|}
-		\hline
-		\textbf{Thông số} & \textbf{Giá trị} \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
 		Hệ thống liên lạc & ExpressLRS (ELRS) \\
-		\hline
 		Băng tần sử dụng & 2,4 GHz \\
-		\hline
 		Dạng module & Nano \\
-		\hline
 		Giao tiếp với vi điều khiển & UART, giao thức CRSF \\
-		\hline
 		Các chân kết nối thể hiện trên module & TX, RX, VCC và GND \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Ở phía vô tuyến, bộ thu tiếp nhận tín hiệu từ tay điều khiển qua anten ngoài. Lệnh nhận được chuyển đến STM32 qua cặp chân TX và RX, còn hai chân VCC và GND cấp nguồn cho bộ thu. Như vậy, đường truyền lệnh và đường cấp nguồn có các chân kết nối riêng; điện áp cấp và dòng tiêu thụ được xác định theo loại module sử dụng.

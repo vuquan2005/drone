@@ -17,17 +17,12 @@ Bộ khung F450 trong \fref{fig:hardware-f450-frame} gồm hai tấm trung tâm 
 	\centering
 	\caption{Thông số cơ bản của bộ khung F450.}
 	\label{tab:hardware-frame-specifications}
-	\begin{tabularx}{\linewidth}{|C{5.0cm}|Y|}
-		\hline
-		\textbf{Thông số} & \textbf{Giá trị} \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
 		Loại khung & F450, quadrotor cấu hình chữ X \\
-		\hline
 		Kết cấu chính & Hai tấm trung tâm và bốn tay đòn \\
-		\hline
 		Đường chéo hai trục động cơ & 450 mm \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 \clearpage
@@ -46,21 +41,14 @@ Bốn động cơ A2212/10T 1400KV được bố trí tại đầu các tay đò
 	\centering
 	\caption{Thông số nhận dạng và cấu hình sử dụng động cơ.}
 	\label{tab:hardware-motor-specifications}
-	\begin{tabularx}{\linewidth}{|C{5.0cm}|Y|}
-		\hline
-		\textbf{Thông số} & \textbf{Giá trị} \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
 		Mã ghi trên động cơ & A2212/10T \\
-		\hline
 		Loại động cơ & Không chổi than, ba pha \\
-		\hline
 		Hằng số tốc độ $K_V$ & 1400 vòng/phút/V \\
-		\hline
 		Số lượng & 4 động cơ \\
-		\hline
 		Cấu hình ghép trong đề tài & Mỗi động cơ ghép một ESC 30 A và một cánh quạt 9 inch \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Hằng số $K_V$ trong \tref{tab:hardware-motor-specifications} cho biết quan hệ xấp xỉ giữa điện áp cấp và tốc độ quay khi động cơ chạy không tải. Khi lắp cánh quạt, động cơ phải tạo mômen để kéo tải khí động, nên tốc độ quay và dòng điện thay đổi theo cánh quạt và điện áp pin. Vì vậy, khả năng tạo lực đẩy được xét trên cả cụm động cơ--cánh quạt trong điều kiện có tải này.
@@ -81,19 +69,13 @@ Cánh quạt chuyển mômen quay của động cơ thành lực đẩy. Hệ th
 	\centering
 	\caption{Thông số cơ bản của cánh quạt trong đề tài.}
 	\label{tab:hardware-propeller-specifications}
-	\begin{tabularx}{\linewidth}{|C{5.0cm}|Y|}
-		\hline
-		\textbf{Thông số} & \textbf{Giá trị} \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
 		Đường kính lựa chọn & 9 inch, tương đương 228,6 mm \\
-		\hline
 		Số lá trên mỗi cánh quạt & 2 \\
-		\hline
 		Số lượng & 4 cánh quạt \\
-		\hline
 		Phân loại chiều quay & 2 CW và 2 CCW, xét từ phía trên \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Bước cánh hình học biểu thị quãng tiến lý thuyết theo phương trục của cánh quạt trong một vòng quay khi không có trượt~\cite{faaPropellerHandbook}. Bên cạnh đường kính và bước cánh, vật liệu chế tạo ảnh hưởng đến khối lượng, độ bền và độ cứng của cánh quạt. Độ cứng phù hợp giúp hạn chế biến dạng và kiểm soát đáp ứng rung khi cánh quay~\cite{apcPropellerMaterials}. Vì vậy, việc lựa chọn cánh quạt cần xét đồng thời đặc tính khí động và cơ học, bảo đảm phù hợp với động cơ và điều kiện vận hành.
@@ -114,21 +96,14 @@ Hệ thống sử dụng bốn bộ điều tốc ESC 30 A, mỗi bộ điều k
 	\centering
 	\caption{Thông số và cấu hình sử dụng ESC.}
 	\label{tab:hardware-esc-specifications}
-	\begin{tabularx}{\linewidth}{|C{5.0cm}|Y|}
-		\hline
-		\textbf{Thông số} & \textbf{Giá trị} \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
 		Dòng điện ESC & 30 A \\
-		\hline
 		Số lượng & 4 ESC \\
-		\hline
 		Loại động cơ điều khiển & Động cơ không chổi than ba pha \\
-		\hline
 		Tín hiệu điều khiển & PWM từ vi điều khiển \\
-		\hline
 		Nguồn cấp trong đề tài & Pin LiPo 3S \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 STM32 gửi lệnh PWM riêng đến từng ESC để điều chỉnh tốc độ bốn động cơ. Khi tốc độ một động cơ thay đổi, lực đẩy của cánh quạt tương ứng cũng thay đổi. Bằng cách điều chỉnh lực đẩy khác nhau giữa các cụm động cơ--cánh quạt, hệ thống tạo mômen để hiệu chỉnh tư thế quadrotor. ESC đảm nhiệm khâu công suất, chuyển lệnh từ vi điều khiển thành tác động lên động cơ.
@@ -151,23 +126,15 @@ Pin được sử dụng có cấu hình 3S1P, gồm ba cell mắc nối tiếp 
 	\centering
 	\caption{Thông số của pin LiPo.}
 	\label{tab:hardware-battery-specifications}
-	\begin{tabularx}{\linewidth}{|C{5.0cm}|Y|}
-		\hline
-		\textbf{Thông số} & \textbf{Giá trị} \\
-		\hline
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
 		Loại pin & Lithium polymer (LiPo) \\
-		\hline
 		Cấu hình cell & 3S1P \\
-		\hline
 		Điện áp danh định & 11,1 V \\
-		\hline
 		Dung lượng & 5200 mAh (5,2 Ah) \\
-		\hline
 		Năng lượng danh định & 57,72 Wh \\
-		\hline
 		Hệ số xả công bố & 90C \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Khi tăng ga để tăng lực đẩy, dòng điện từ pin cấp cho các động cơ tăng lên. Điện áp giữa hai cực pin cũng thay đổi theo tải và lượng điện còn lại. Dung lượng 5200 mAh cho biết lượng điện tích dự trữ, còn hệ số xả C mô tả khả năng cấp dòng theo dung lượng pin~\cite{grepowLipoCRating}.

@@ -35,25 +35,16 @@ Khi vòng vận tốc góc bám đủ nhanh, mô hình gần đúng của vòng 
 	\centering
 	\caption{Bộ tham số khởi tạo cho tính toán điều khiển.}
 	\label{tab:design-controller-initial-parameters}
-	\begin{tabularx}{\linewidth}{|C{3.6cm}|C{3.0cm}|Y|}
-		\hline
-		\textbf{Tham số}          & \textbf{Giá trị}   & \textbf{Ý nghĩa}                               \\
-		\hline
+	\begin{thesistable}{colspec={X[3,l] X[3,l] X[6,l]}}
+		Tham số & Giá trị & Ý nghĩa                               \\
 		$K_\phi$, $K_\theta$      & 4 s$^{-1}$         & Hệ số P của hai vòng góc                       \\
-		\hline
 		$\omega_\nu$, $\zeta_\nu$ & 20 rad/s; 0,9      & Tham số cực vòng vận tốc góc danh định         \\
-		\hline
 		$K_{P,x}$, $K_{P,y}$      & $36J_x$; $36J_y$   & Tính theo quán tính từng trục, dùng đơn vị SI  \\
-		\hline
 		$K_{I,x}$, $K_{I,y}$      & $400J_x$; $400J_y$ & Tính theo quán tính từng trục, dùng đơn vị SI  \\
-		\hline
 		$K_{D,x}$, $K_{D,y}$      & 0 ban đầu          & Giữ nhánh D trong cấu trúc để khảo sát bổ sung \\
-		\hline
 		Giới hạn góc đặt          & $\pm10^\circ$      & Đổi sang rad trước khi tính toán               \\
-		\hline
 		Giới hạn vận tốc đặt      & $\pm60^\circ$/s    & Đổi sang rad/s trước khi tính toán             \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Nhánh D tác động lên tín hiệu đo theo~\eqref{eq:background-filtered-derivative}. Nếu bổ sung $K_{D,j}>0$, chọn khởi tạo $T_f=0{,}01$ s, tương ứng hệ số lọc vi phân $\beta=0{,}8$ ở chu kỳ 2,5 ms. Bộ tham số sau khi thay đổi nhánh D phải được đánh giá lại trên mô hình có lọc và cơ cấu chấp hành; quan hệ đặt cực trong~\eqref{eq:design-rate-gain-selection} áp dụng cho trường hợp khởi tạo $K_D=0$.
@@ -66,19 +57,13 @@ Thứ tự rôto và chiều quay tuân theo quy ước của \charef{chap:backg
 	\centering
 	\caption{Phương án gán vị trí rôto cho các kênh PWM, nhìn từ trên xuống.}
 	\label{tab:design-motor-assignment}
-	\begin{tabularx}{\linewidth}{|C{1.2cm}|Y|C{2.0cm}|C{2.3cm}|C{2.0cm}|}
-		\hline
-		\textbf{Rôto} & \textbf{Vị trí} & \textbf{Chiều quay} & \textbf{Kênh} & \textbf{Chân} \\
-		\hline
+	\begin{thesistable}{colspec={X[1,c] X[3,l] X[2,c] X[2,c] X[2,c]}}
+		Rôto & Vị trí & Chiều quay & Kênh & Chân \\
 		1             & Trước trái      & CW                  & TIM4 CH1      & PB6           \\
-		\hline
 		2             & Trước phải      & CCW                 & TIM4 CH2      & PB7           \\
-		\hline
 		3             & Sau phải        & CW                  & TIM4 CH3      & PB8           \\
-		\hline
 		4             & Sau trái        & CCW                 & TIM4 CH4      & PB9           \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Trong phạm vi hai kênh cân bằng, đặt $\tau_z^*=0$. Thay $a\approx0{,}1591$ m vào~\eqref{eq:background-inverse-allocation}, tách lực đẩy thành phần nền và phần vi sai:

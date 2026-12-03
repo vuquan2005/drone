@@ -33,7 +33,7 @@
 % tikz + calc: vẽ hình và tính toán tọa độ trong các hình TikZ.
 % cite: xử lý nhóm trích dẫn số; booktabs: đường kẻ bảng như \toprule.
 % subcaption: chú thích hình/bảng con; array: mở rộng kiểu cột bảng.
-% tabularx: tự tính độ rộng cột X theo chiều rộng toàn bảng được chỉ định.
+% tabularray: lưới và cột tự chia chiều rộng cho bảng báo cáo.
 % indentfirst: thụt dòng đoạn đầu sau tiêu đề; setspace: cung cấp các lệnh
 % giãn dòng, nhưng việc nạp gói chưa tự đặt giãn dòng 1.5 hay giãn dòng đôi.
 \RequirePackage{amsmath}
@@ -45,7 +45,7 @@
 \RequirePackage{booktabs}
 \RequirePackage{subcaption}
 \RequirePackage{array}
-\RequirePackage{tabularx}
+\RequirePackage{tabularray}
 \RequirePackage{indentfirst}
 \RequirePackage{setspace}
 
@@ -225,9 +225,9 @@
 % 4. HÌNH, BẢNG, CHÚ THÍCH VÀ MÃ NGUỒN
 % ==========================================================================
 
-% Chú thích hình/bảng: chữ nhỏ, nhãn in đậm, căn giữa.
-% Tăng chiều cao hàng bảng lên 1.2 lần so với giá trị mặc định.
-\captionsetup{font=small, labelfont=bf, justification=centering}
+% Chú thích hình và bảng căn giữa, dùng cỡ chữ thân bài và nhãn in đậm.
+\captionsetup{font=normalsize, labelfont=bf, justification=centering}
+\captionsetup[table]{position=top}
 \renewcommand{\arraystretch}{1.2}
 
 % Giữ nguyên \includegraphics của graphicx: hỗ trợ dò đuôi tệp,
@@ -262,13 +262,18 @@
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 \newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
-% Cột độ rộng tự động Y/Z: căn trái/giữa, dùng bên trong tabularx.
-% Ví dụ: \begin{tabularx}{\linewidth}{|l|Y|Z|} ... \end{tabularx}.
-% Các cột X (gồm Y/Z) chia đều phần chiều rộng còn lại sau các cột cố định;
-% nội dung tự xuống dòng. Dùng \centering trong table để căn giữa cả bảng.
-% Viền vẫn khai báo bằng | và \hline theo từng bảng; không áp lên bảng bìa.
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\newcolumntype{Z}{>{\centering\arraybackslash}X}
+% Bảng nội dung kẻ đủ ô. Hai cột mặc định chia theo tỷ lệ 2:3.
+% Dùng \begin{thesistable}{} hoặc truyền colspec cho bảng nhiều cột.
+\NewTblrEnviron{thesistable}
+\SetTblrInner[thesistable]{
+	width=\linewidth,
+	colspec={X[2,l] X[3,l]},
+	hlines={0.4pt},
+	vlines={0.4pt},
+	cells={valign=m},
+	row{1}={font=\bfseries,bg=gray!8},
+	rowsep=3pt,
+}
 
 % Mặc định cho lstlisting: tô cú pháp C++, font đơn cách cỡ footnotesize;
 % đánh số từng dòng bên trái, tab rộng 2 ký tự, không đánh dấu khoảng trắng

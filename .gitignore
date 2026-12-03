@@ -67,7 +67,7 @@ __pycache__/
 *.o
 Debug/
 Release/
-build/
+build/*
 cmake-build-*/
 
 # LaTeX temporary files (keep source documents and reference PDFs)
@@ -84,6 +84,7 @@ cmake-build-*/
 *.synctex.gz
 *.toc
 *.xdv
+!report/build/main.pdf
 
 # KiCad local state, locks, automatic backups and recovery files
 **/.history/

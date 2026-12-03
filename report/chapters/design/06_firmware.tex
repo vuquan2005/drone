@@ -12,21 +12,14 @@ Các khối tính toán tư thế, điều khiển và phân bổ được thi�
 	\centering
 	\caption{Phân chia trách nhiệm các lớp chương trình.}
 	\label{tab:design-software-layers}
-	\begin{tabularx}{\linewidth}{|C{2.5cm}|Y|}
-		\hline
-		\textbf{Lớp}   & \textbf{Trách nhiệm}                                              \\
-		\hline
+	\begin{thesistable}{}
+		Lớp & Trách nhiệm                                              \\
 		Khởi tạo       & Cấu hình HAL, clock và ngoại vi; thiết lập điểm gọi ứng dụng      \\
-		\hline
 		Ứng dụng       & Điều phối mẫu, tham chiếu, trạng thái vận hành và chuỗi tính toán \\
-		\hline
 		Thuật toán     & Hiệu chỉnh, ước lượng, P/PID, phân bổ và chuyển đổi lực đẩy       \\
-		\hline
 		Hỗ trợ bo mạch & Quản lý SPI, chân CS, UART, PWM và đồng hồ thời gian              \\
-		\hline
 		Driver         & Truy cập cảm biến, thanh ghi và chức năng ngoại vi                \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Trong nền tảng firmware hiện có, các chức năng đã được viết gồm khởi tạo ngoại vi, đọc BMI270, đổi dữ liệu sang SI, nhận CRSF và phát bốn kênh PWM. Chuỗi hiệu chỉnh, ước lượng, điều khiển, phân bổ và quản lý cho phép chạy trong chương này là phương án tích hợp tiếp theo. Các phép kiểm tra phần mềm hiện có không thay thế xác nhận kết nối và thời gian thực hiện trên bo mạch.
@@ -41,27 +34,17 @@ Tần số IMU, vòng vận tốc góc và phân bổ được chọn theo chu k
 	\centering
 	\caption{Lịch thực thi danh định của các chức năng.}
 	\label{tab:design-task-timing}
-	\begin{tabularx}{\linewidth}{|C{3.6cm}|C{2.5cm}|Y|}
-		\hline
-		\textbf{Chức năng}    & \textbf{Lịch cập nhật} & \textbf{Điều kiện}                                        \\
-		\hline
+	\begin{thesistable}{colspec={X[3,l] X[2,l] X[6,l]}}
+		Chức năng & Lịch cập nhật & Điều kiện                                        \\
 		IMU, hiệu chỉnh, lọc  & 400 Hz                 & Có mẫu mới hợp lệ, lưu thời điểm mẫu                      \\
-		\hline
 		Ước lượng tư thế      & 400 Hz                 & Dùng cùng mẫu và $\Delta t_k$                             \\
-		\hline
 		Vòng góc P            & 100 Hz                 & Mỗi bốn mẫu hợp lệ, giữ đầu ra giữa các lần tính          \\
-		\hline
 		PID vận tốc góc       & 400 Hz                 & Dùng vận tốc đo mới và trạng thái tích phân hiện có       \\
-		\hline
 		Phân bổ và đổi lệnh   & 400 Hz                 & Sau vòng vận tốc góc                                      \\
-		\hline
 		Phát PWM              & 400 Hz                 & Timer phát liên tục, áp bộ lệnh tại lần cập nhật kế tiếp  \\
-		\hline
 		Nhận và giải mã RC    & Theo dữ liệu đến       & Phục vụ thường xuyên trong vòng chính                     \\
-		\hline
 		Giám sát, ghi dữ liệu & Vòng chính             & Giám sát ưu tiên trước; ghi dữ liệu có giới hạn thời gian \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Tại mẫu $k$, thứ tự xử lý là lấy dữ liệu và thời gian mẫu, hiệu chỉnh và lọc, cập nhật tư thế, tính vòng góc nếu đến lượt, tính PID vận tốc góc, phân bổ lực đẩy, chuyển lệnh ESC rồi áp điều kiện cho phép xuất lệnh. Trạng thái tích phân cho mẫu tiếp theo được cập nhật sau khi có thông tin giới hạn của bộ lệnh cuối. Lưu đồ được thể hiện trên \fref{fig:design-control-cycle}.
@@ -85,19 +68,13 @@ Quyền xuất lệnh động cơ được quản lý tập trung, độc lập 
 	\centering
 	\caption{Các trạng thái vận hành trong phương án chương trình.}
 	\label{tab:design-operation-states}
-	\begin{tabularx}{\linewidth}{|C{3.2cm}|Y|}
-		\hline
-		\textbf{Trạng thái} & \textbf{Hành vi}                                                       \\
-		\hline
+	\begin{thesistable}{}
+		Trạng thái & Hành vi                                                       \\
 		Khởi tạo            & Thiết lập ngoại vi, kiểm tra IMU, hiệu chỉnh ban đầu; giữ lệnh dừng    \\
-		\hline
 		Khóa động cơ        & Tiếp tục nhận lệnh và ước lượng; xóa tích phân, giữ lệnh dừng          \\
-		\hline
 		Cho phép chạy       & Tính điều khiển và xuất lệnh trong giới hạn; giám sát dữ liệu liên tục \\
-		\hline
 		Lỗi, mất tín hiệu   & Chọn lệnh dừng, xóa tích phân và hủy quyền xuất lệnh điều khiển        \\
-		\hline
-	\end{tabularx}
+	\end{thesistable}
 \end{table}
 
 Chuyển sang trạng thái cho phép chạy yêu cầu đồng thời có RC hợp lệ, mẫu IMU còn mới, tư thế ước lượng hợp lệ, ga ở mức thấp và thao tác cho phép từ người vận hành. Các hệ số lọc và trạng thái trước đó được khởi tạo nhất quán; đạo hàm được khởi tạo từ mẫu hiện tại để tránh xung do lịch sử dữ liệu cũ. Chế độ khảo sát cân bằng dùng góc đặt ban đầu bằng không và tăng lực đẩy nền theo lệnh người vận hành.

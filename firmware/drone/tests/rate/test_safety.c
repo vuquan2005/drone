@@ -77,13 +77,22 @@ int main(void) {
     c.arm_requested = true;
     step(&s, &c);
     assert(s.state == APP_ARMED);
-    for (unsigned fault = 0; fault < 5; ++fault) {
+    c.throttle = APP_ARM_THROTTLE_MAX + 1;
+    c.maintenance_switch_high = true;
+    for (unsigned sc = APP_COMMAND_SWITCH_LOW; sc <= APP_COMMAND_SWITCH_HIGH;
+         ++sc) {
+        c.flight_mode_switch = (app_command_switch_t)sc;
+        assert(app_safety_update(&s, &c, true, true, true, 0U) ==
+               APP_SAFETY_OK);
+        assert(s.state == APP_ARMED);
+    }
+    c.maintenance_switch_high = false;
+    c.throttle = 0;
+    for (unsigned fault = 0; fault < 4; ++fault) {
         c.valid = fault != 0;
-        c.maintenance_switch_high = fault == 4;
         app_safety_update(&s, &c, fault != 1, fault != 2, fault != 3, 0U);
         assert(s.state == APP_FAILSAFE && !s.off_seen);
         c.valid = true;
-        c.maintenance_switch_high = false;
         step(&s, &c);
         assert(s.state == APP_FAILSAFE);
         c.arm_requested = false;

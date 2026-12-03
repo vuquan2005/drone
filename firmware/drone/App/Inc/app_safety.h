@@ -14,7 +14,6 @@ typedef enum {
     APP_SAFETY_IMU,
     APP_SAFETY_CONTROL,
     APP_SAFETY_PWM,
-    APP_SAFETY_CALIBRATION,
     APP_SAFETY_ARM_OFF_REQUIRED,
     APP_SAFETY_THROTTLE_HIGH,
     APP_SAFETY_IDLE_TIMEOUT
@@ -34,8 +33,8 @@ typedef struct {
  * NULL command is invalid RC. Invalid health enters latched FAILSAFE and
  * revokes the OFF token; recovery requires healthy OFF then ON with throttle
  * <=2%. An ON attempt with high/invalid throttle consumes the token. OFF
- * disarms. Calibration requests inhibit output. While armed, continuous
- * throttle <=2% for APP_ARM_IDLE_TIMEOUT_MS disarms and revokes the OFF token.
+ * disarms. While armed, continuous throttle <=2% for APP_ARM_IDLE_TIMEOUT_MS
+ * disarms and revokes the OFF token.
  * A value of zero disables the bench timeout. Caller must apply minimum PWM
  * whenever state is not ARMED and reset controller on transitions involving
  * ARMED. state must be non-NULL, initialized and distinct from command.

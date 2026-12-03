@@ -9,6 +9,8 @@ foreach(test_target IN ITEMS runtime_tests runtime_export_tests)
         ${test_target}
         test_runtime.c
         ${FIRMWARE_ROOT}/App/Src/runtime.c
+        ${FIRMWARE_ROOT}/App/Src/runtime_crsf_status.c
+        ${FIRMWARE_ROOT}/App/Src/runtime_led.c
         ${FIRMWARE_ROOT}/App/Src/status_led.c
         ${FIRMWARE_ROOT}/App/Src/app_command.c
         ${FIRMWARE_ROOT}/App/Src/flash_erase.c

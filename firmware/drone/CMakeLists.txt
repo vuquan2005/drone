@@ -97,6 +97,8 @@ target_sources(
             BSP/Src/bsp_status_led.c
             App/Src/status_led.c
             App/Src/runtime.c
+            App/Src/runtime_crsf_status.c
+            App/Src/runtime_led.c
             App/Src/app_battery.c
             App/Src/esc_calibration.c
             App/Src/imu_calibration.c

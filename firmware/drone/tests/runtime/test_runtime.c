@@ -573,7 +573,7 @@ static void test_crsf_status(void) {
     flight_status.imu_initialized = true;
     flight_status.safety_reason = APP_SAFETY_CONTROL;
     expect_next_status("FS CTRL");
-    flight_status.safety_reason = APP_SAFETY_CALIBRATION;
+    flight_status.safety_reason = APP_SAFETY_OK;
     expect_next_status("FAILSAFE");
     flight_status.arm_state = APP_DISARMED;
     flight_status.safety_reason = APP_SAFETY_IDLE_TIMEOUT;

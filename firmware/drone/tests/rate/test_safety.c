@@ -77,13 +77,19 @@ int main(void) {
     c.arm_requested = true;
     step(&s, &c);
     assert(s.state == APP_ARMED);
-    for (unsigned fault = 0; fault < 5; ++fault) {
+    c.throttle = APP_ARM_THROTTLE_MAX + 1;
+    c.esc_calibration_requested = true;
+    assert(app_safety_update(&s, &c, true, true, true, 0U) == APP_SAFETY_OK);
+    assert(s.state == APP_ARMED);
+    c.imu_calibration_requested = true;
+    assert(app_safety_update(&s, &c, true, true, true, 0U) == APP_SAFETY_OK);
+    assert(s.state == APP_ARMED);
+    c.throttle = 0;
+    for (unsigned fault = 0; fault < 4; ++fault) {
         c.valid = fault != 0;
-        c.esc_calibration_requested = fault == 4;
         app_safety_update(&s, &c, fault != 1, fault != 2, fault != 3, 0U);
         assert(s.state == APP_FAILSAFE && !s.off_seen);
         c.valid = true;
-        c.esc_calibration_requested = false;
         step(&s, &c);
         assert(s.state == APP_FAILSAFE);
         c.arm_requested = false;

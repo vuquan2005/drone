@@ -346,7 +346,6 @@ static void log_arm_result(app_arm_state_t previous, app_safety_reason_t reason,
         [APP_SAFETY_IMU] = "imu_unhealthy",
         [APP_SAFETY_CONTROL] = "control_unhealthy",
         [APP_SAFETY_PWM] = "pwm_failure",
-        [APP_SAFETY_CALIBRATION] = "esc_calibration_requested",
         [APP_SAFETY_ARM_OFF_REQUIRED] = "arm_off_required",
         [APP_SAFETY_THROTTLE_HIGH] = "throttle_high",
     };

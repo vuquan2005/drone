@@ -253,13 +253,8 @@ static void test_combined_calibration(void) {
     const app_command_t command = start_session();
     assert(imu_calibration_get_status().state == IMU_CALIBRATION_GYRO);
     assert(imu_calibration_get_status().captured_faces == 0U);
-    /* The session qualifies RC after settling, including a transient dropout.
-     */
     const app_command_t disconnected = {0};
-    run_for(&disconnected, 50000U, IMU_SAMPLE_PERIOD_US);
-    run_for(&command, 150000U, IMU_SAMPLE_PERIOD_US);
-    run_for(&disconnected, 100000U, IMU_SAMPLE_PERIOD_US);
-    run_for(&command, 2700000U, IMU_SAMPLE_PERIOD_US);
+    run_for(&disconnected, 3000000U, IMU_SAMPLE_PERIOD_US);
     assert(writes == 0U);
     assert(imu_frames == 2U * BSP_IMU_ODR_HZ);
     gyro_x_radps = 0.2f;
@@ -267,7 +262,7 @@ static void test_combined_calibration(void) {
     gyro_x_radps = initial.gyro_bias_radps[0];
     run_for(&command, 2000000U, IMU_SAMPLE_PERIOD_US);
     assert(writes == 0U);
-    run_for(&command, 3000000U, IMU_SAMPLE_PERIOD_US);
+    run_for(NULL, 3000000U, IMU_SAMPLE_PERIOD_US);
     assert(writes == 0U); /* Gyro and Z- are ready. */
     assert(imu_calibration_get_status().state == IMU_CALIBRATION_ACCEL);
     assert(imu_calibration_get_status().captured_faces ==
@@ -342,18 +337,6 @@ static void test_rejected_sessions(void) {
     run_for(&command, 5000000U, IMU_SAMPLE_PERIOD_US);
     assert(imu_calibration_get_status().state == IMU_CALIBRATION_INIT_FAILED);
     assert(writes == 0U && imu_frames == 0U);
-
-    command = start_session();
-    run_for(NULL, 1002500U, IMU_SAMPLE_PERIOD_US);
-    run_for(&command, 5000000U, IMU_SAMPLE_PERIOD_US);
-    assert(writes == 0U);
-    assert(imu_calibration_get_status().state == IMU_CALIBRATION_RC_LOST);
-
-    command = start_session();
-    run_for(&command, 1500000U, IMU_SAMPLE_PERIOD_US);
-    imu_calibration_process(NULL);
-    run_for(&command, 5000000U, IMU_SAMPLE_PERIOD_US);
-    assert(writes == 0U);
 
     command = start_session();
     run_for(&command, 1000000U, IMU_SAMPLE_PERIOD_US);

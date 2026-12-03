@@ -638,7 +638,6 @@ static void test_crsf_imu_calibration(void) {
         const char *label;
     } results[] = {
         {IMU_CALIBRATION_DONE, "IMU DONE"},
-        {IMU_CALIBRATION_RC_LOST, "IMU RC"},
         {IMU_CALIBRATION_CANCELLED, "IMU STOP"},
         {IMU_CALIBRATION_INIT_FAILED, "IMU INIT"},
         {IMU_CALIBRATION_READ_FAILED, "IMU READ"},

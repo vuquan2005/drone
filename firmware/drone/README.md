@@ -191,7 +191,6 @@ accel từ quy trình sáu mặt.
 
 | Nhãn FM    | Lý do dừng hiệu chuẩn                                     |
 | ---------- | --------------------------------------------------------- |
-| `IMU RC`   | Mất lệnh RC hợp lệ.                                       |
 | `IMU STOP` | Đổi tổ hợp công tắc, bật arm hoặc ga ngoài miền cho phép. |
 | `IMU INIT` | Khởi tạo IMU thất bại.                                    |
 | `IMU READ` | Đọc IMU thất bại.                                         |
@@ -200,8 +199,9 @@ accel từ quy trình sáu mặt.
 | `SAVE ERR` | Lưu hệ số vào flash thất bại.                             |
 
 Chuyển động hoặc khoảng cách giữa hai mẫu vượt 20 ms làm thu lại cửa sổ
-đang đo. Sau giây chờ đầu tiên, mất RC, đổi tổ hợp công tắc, bật arm hoặc
-ga trên 2% sẽ hủy phiên. Bước gyro có 20 giây tính từ lúc khởi tạo IMU xong.
+đang đo. Hiệu chuẩn tiếp tục khi mất RC. Sau giây chờ đầu tiên, một lệnh RC
+hợp lệ sẽ hủy phiên nếu tổ hợp công tắc thay đổi, arm bật hoặc ga trên 2%.
+Bước gyro có 20 giây tính từ lúc khởi tạo IMU xong.
 Bước accel có 120 giây sau khi đo xong gyro. Firmware ghi một lần sau khi đủ
 sáu mặt và giữ bộ hệ số cũ nếu hủy hoặc hết hạn giữa chừng.
 

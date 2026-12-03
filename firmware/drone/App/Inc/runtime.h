@@ -33,8 +33,8 @@ void runtime_init(void);
  * After boot selection, CH6/SC remains the flight-mode request in FLIGHT.
  * CH8/SD retains its telemetry request meaning after FLIGHT is selected.
  * Selection latches until reset. ESC_CALIB initializes its own PWM session;
- * IMU_CALIB keeps PWM off and waits for a new RC frame after initializing its
- * sensor. FLASH_ERASE requires a separate RC confirmation. Flight App
+ * IMU_CALIB keeps PWM off and continues sampling during RC loss. FLASH_ERASE
+ * requires a separate RC confirmation. Flight App
  * initialization only occurs in FLIGHT. RTT receiver telemetry runs during
  * boot selection. CRSF status is
  * offered to UART every 500 ms across runtime modes, including boot selection.

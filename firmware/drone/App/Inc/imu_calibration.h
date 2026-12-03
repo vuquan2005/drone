@@ -9,7 +9,6 @@ typedef enum {
     IMU_CALIBRATION_GYRO,
     IMU_CALIBRATION_ACCEL,
     IMU_CALIBRATION_DONE,
-    IMU_CALIBRATION_RC_LOST,
     IMU_CALIBRATION_CANCELLED,
     IMU_CALIBRATION_INIT_FAILED,
     IMU_CALIBRATION_READ_FAILED,
@@ -36,10 +35,11 @@ void imu_calibration_init(void);
 
 /** Measure gyro bias, fit accelerometer correction from six aligned faces,
  * then save both together.
- * Pass the current RC command, or NULL when RC is unavailable. Checks RC and
- * starts sampling after the initial settle period. The session ends on success,
- * failure or cancellation. PWM stays off until reset. Serialized foreground
- * only. The final flash write blocks.
+ * Pass the current RC command, or NULL when RC is unavailable. Sampling
+ * starts after the initial settle period. A valid RC command can cancel the
+ * session. Missing or invalid commands allow sampling to continue. The
+ * session ends on success, failure or cancellation. PWM stays off until
+ * reset. Serialized foreground only. The final flash write blocks.
  */
 void imu_calibration_process(const app_command_t *command);
 

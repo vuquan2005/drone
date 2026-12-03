@@ -173,8 +173,6 @@ static const char *crsf_imu_calibration_label(char *progress) {
     }
     case IMU_CALIBRATION_DONE:
         return "IMU DONE";
-    case IMU_CALIBRATION_RC_LOST:
-        return "IMU RC";
     case IMU_CALIBRATION_CANCELLED:
         return "IMU STOP";
     case IMU_CALIBRATION_INIT_FAILED:
@@ -371,8 +369,7 @@ static void process_mode(void) {
 #endif
         if (mode == RUNTIME_IMU_CALIB) {
             imu_calibration_init();
-            /* The sensor init can outlast the RC snapshot. Require a frame
-             * decoded by a later poll before qualifying calibration. */
+            /* Use only RC decoded after sensor initialization to cancel. */
             command = (app_command_t){0};
             return;
         }
@@ -440,7 +437,6 @@ static indicator_led_pattern_t imu_calibration_indicator(void) {
         return changed ? INDICATOR_LED_COMPLETE : INDICATOR_LED_OFF;
     case IMU_CALIBRATION_CANCELLED:
         return changed ? INDICATOR_LED_CANCELLED : INDICATOR_LED_OFF;
-    case IMU_CALIBRATION_RC_LOST:
     case IMU_CALIBRATION_INIT_FAILED:
     case IMU_CALIBRATION_READ_FAILED:
     case IMU_CALIBRATION_TIMEOUT:

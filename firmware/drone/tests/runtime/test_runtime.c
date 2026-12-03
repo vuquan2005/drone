@@ -890,7 +890,7 @@ int main(void) {
         assert(runtime_get_mode() == RUNTIME_FLIGHT && starts == 1);
         runtime_process();
         assert(runtime_get_command(&command));
-        assert(command.mode == (app_command_switch_t)i);
+        assert(command.flight_mode_switch == (app_command_switch_t)i);
         if (i == APP_COMMAND_SWITCH_MIDDLE) {
             continue;
         }
@@ -968,10 +968,13 @@ int main(void) {
         input.channels[7] = positions[(i + 1U) % 3U];
         runtime_process();
         assert(imu_calib_command.valid &&
-               imu_calib_command.imu_calibration_requested);
+               imu_calib_command.maintenance_switch_high &&
+               imu_calib_command.flight_mode_switch ==
+                   APP_COMMAND_SWITCH_MIDDLE);
         input.channels[5] = 172;
         runtime_process();
-        assert(!imu_calib_command.imu_calibration_requested);
+        assert(imu_calib_command.maintenance_switch_high &&
+               imu_calib_command.flight_mode_switch == APP_COMMAND_SWITCH_LOW);
         assert(runtime_get_mode() == RUNTIME_IMU_CALIB && imu_calib_polls == 3);
         assert(starts == 0 && processes == 0 && stops == 1 && calib_inits == 0);
     }

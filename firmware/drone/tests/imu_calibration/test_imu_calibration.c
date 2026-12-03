@@ -228,7 +228,9 @@ static app_command_t start_session(void) {
     accel_vibrating = false;
     poll_status = BSP_IMU_OK;
     imu_calibration_init();
-    return (app_command_t){.valid = true, .imu_calibration_requested = true};
+    return (app_command_t){.valid = true,
+                           .maintenance_switch_high = true,
+                           .flight_mode_switch = APP_COMMAND_SWITCH_MIDDLE};
 }
 
 static void run_for(const app_command_t *command, uint32_t duration_us,
@@ -373,9 +375,9 @@ static void test_rejected_sessions(void) {
     command = start_session();
     run_for(&command, 6000000U,
             IMU_SAMPLE_PERIOD_US); /* Gyro and Z- collected. */
-    command.imu_calibration_requested = false;
+    command.flight_mode_switch = APP_COMMAND_SWITCH_LOW;
     imu_calibration_process(&command);
-    command.imu_calibration_requested = true;
+    command.flight_mode_switch = APP_COMMAND_SWITCH_MIDDLE;
     present_all_faces(&command);
     assert(writes == 0U);
 

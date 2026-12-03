@@ -334,8 +334,8 @@ app_telemetry_write_receiver(const app_receiver_sample_t *sample,
             return BSP_RTT_INVALID_ARGUMENT;
         }
         flags = 1U | (command.arm_requested ? 1U << 1U : 0U) |
-                (command.esc_calibration_requested ? 1U << 2U : 0U) |
-                ((uint8_t)command.mode << 3U);
+                (command.maintenance_switch_high ? 1U << 2U : 0U) |
+                ((uint8_t)command.flight_mode_switch << 3U);
         // SD wire codes follow its physical order LOW/MIDDLE/HIGH.
         if (command.telemetry_mode == APP_COMMAND_TELEMETRY_RECORD) {
             flags |= 1U << 5U;

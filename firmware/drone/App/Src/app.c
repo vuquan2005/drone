@@ -318,7 +318,8 @@ static void process_rate(void) {
     }
     if (!rate.configured)
         return;
-    const bool use_attitude = command.mode != APP_COMMAND_SWITCH_LOW;
+    const bool use_attitude =
+        command.flight_mode_switch != APP_COMMAND_SWITCH_LOW;
     if (use_attitude && !process_tilt_target()) {
         rate_failed = true;
         app_rate_reset(&rate);
@@ -559,7 +560,7 @@ void app_init(void) {
 
 void app_process(const app_command_t *input) {
     command = input != NULL && input->valid ? *input : (app_command_t){0};
-    if (command.mode == APP_COMMAND_SWITCH_LOW)
+    if (command.flight_mode_switch == APP_COMMAND_SWITCH_LOW)
         tilt_target.have_update = false;
     process_imu();
     process_rate();

@@ -5,8 +5,8 @@
 static void cleared(const app_command_t *c) {
     assert(!c->valid && !c->arm_requested && c->last_frame_ms == 0);
     assert(c->roll == 0 && c->pitch == 0 && c->yaw == 0 && c->throttle == 0);
-    assert(c->mode == APP_COMMAND_SWITCH_LOW);
-    assert(!c->esc_calibration_requested && !c->imu_calibration_requested);
+    assert(c->flight_mode_switch == APP_COMMAND_SWITCH_LOW);
+    assert(!c->maintenance_switch_high);
     assert(c->telemetry_mode == APP_COMMAND_TELEMETRY_OFF);
 }
 
@@ -18,7 +18,7 @@ int main(void) {
     assert(app_command_decode(&rc, &c));
     assert(c.valid && c.roll == 0 && c.pitch == 0 && c.yaw == 0);
     assert(c.throttle == 16394 && !c.arm_requested);
-    assert(c.mode == APP_COMMAND_SWITCH_MIDDLE &&
+    assert(c.flight_mode_switch == APP_COMMAND_SWITCH_MIDDLE &&
            c.last_frame_ms == UINT32_MAX);
     rc.channels[0] = 172;
     rc.channels[1] = 1811;
@@ -31,7 +31,8 @@ int main(void) {
     assert(app_command_decode(&rc, &c));
     assert(c.roll == -NORM_Q15_ONE && c.pitch == -NORM_Q15_ONE);
     assert(c.yaw == NORM_Q15_ONE && c.throttle == 0 && c.arm_requested);
-    assert(c.mode == APP_COMMAND_SWITCH_LOW && !c.esc_calibration_requested);
+    assert(c.flight_mode_switch == APP_COMMAND_SWITCH_LOW &&
+           !c.maintenance_switch_high);
     assert(c.telemetry_mode == APP_COMMAND_TELEMETRY_STREAM);
     norm_q15_t previous_stick = -NORM_Q15_ONE, previous_throttle = 0;
     for (unsigned raw = 0; raw <= 2047; ++raw) {
@@ -63,11 +64,10 @@ int main(void) {
         rc.channels[4] = rc.channels[5] = values[i];
         rc.channels[6] = rc.channels[7] = values[i];
         assert(app_command_decode(&rc, &c));
-        assert(c.mode == positions[i]);
+        assert(c.flight_mode_switch == positions[i]);
         assert(c.arm_requested == (positions[i] == APP_COMMAND_SWITCH_HIGH));
-        assert(c.esc_calibration_requested ==
+        assert(c.maintenance_switch_high ==
                (positions[i] == APP_COMMAND_SWITCH_HIGH));
-        assert(!c.imu_calibration_requested);
         const app_command_telemetry_mode_t expected =
             positions[i] == APP_COMMAND_SWITCH_LOW ? APP_COMMAND_TELEMETRY_OFF
             : positions[i] == APP_COMMAND_SWITCH_MIDDLE
@@ -77,14 +77,16 @@ int main(void) {
     }
     rc.channels[6] = rc.channels[7] = 1811;
     assert(app_command_decode(&rc, &c));
-    assert(c.esc_calibration_requested &&
+    assert(c.maintenance_switch_high &&
            c.telemetry_mode == APP_COMMAND_TELEMETRY_STREAM);
     rc.channels[7] = 992;
     assert(app_command_decode(&rc, &c));
-    assert(c.esc_calibration_requested && !c.imu_calibration_requested);
+    assert(c.maintenance_switch_high &&
+           c.flight_mode_switch == APP_COMMAND_SWITCH_HIGH);
     rc.channels[5] = 992;
     assert(app_command_decode(&rc, &c));
-    assert(c.esc_calibration_requested && c.imu_calibration_requested &&
+    assert(c.maintenance_switch_high &&
+           c.flight_mode_switch == APP_COMMAND_SWITCH_MIDDLE &&
            c.telemetry_mode == APP_COMMAND_TELEMETRY_RECORD);
     for (unsigned i = 0; i < 8; ++i) {
         uint16_t saved = rc.channels[i];

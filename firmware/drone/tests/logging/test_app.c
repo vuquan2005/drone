@@ -254,7 +254,7 @@ static void test_attitude_control(const app_rate_config_t *rate_config) {
     init_app();
     assert(app_configure_rate(rate_config));
     app_command_t pilot = {.valid = true,
-                           .mode = APP_COMMAND_SWITCH_MIDDLE,
+                           .flight_mode_switch = APP_COMMAND_SWITCH_MIDDLE,
                            .throttle = NORM_Q15_ONE / 2};
     char trace[512];
     app_process(&pilot);
@@ -284,12 +284,12 @@ static void test_attitude_control(const app_rate_config_t *rate_config) {
      * outputs for the combined +25 degree roll and -25 degree pitch target. */
     assert(abs(result.achieved.roll - 5445) <= 5);
     assert(abs(result.achieved.pitch + 6008) <= 5);
-    pilot.mode = APP_COMMAND_SWITCH_LOW;
+    pilot.flight_mode_switch = APP_COMMAND_SWITCH_LOW;
     advance_time_us(IMU_SAMPLE_PERIOD_US);
     app_process(&pilot);
     assert(drain(1U, trace) == 0U);
     assert(app_get_rate_result(&result) && result.achieved.roll > 6500);
-    pilot.mode = APP_COMMAND_SWITCH_HIGH;
+    pilot.flight_mode_switch = APP_COMMAND_SWITCH_HIGH;
     pilot.roll = pilot.pitch = 0;
     advance_time_us(IMU_SAMPLE_PERIOD_US);
     app_process(&pilot);

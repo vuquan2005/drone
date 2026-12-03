@@ -49,7 +49,7 @@ void flash_erase_start(uint32_t now_ms) {
 static void confirm(const app_command_t *command, uint32_t now_ms) {
     if (command == NULL || !command->valid ||
         command->throttle > APP_ARM_THROTTLE_MAX ||
-        !command->esc_calibration_requested ||
+        !command->maintenance_switch_high ||
         command->telemetry_mode != APP_COMMAND_TELEMETRY_STREAM) {
         maintenance.step = WAIT_LOW;
         return;

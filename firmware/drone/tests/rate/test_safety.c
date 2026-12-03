@@ -79,11 +79,11 @@ int main(void) {
     assert(s.state == APP_ARMED);
     for (unsigned fault = 0; fault < 5; ++fault) {
         c.valid = fault != 0;
-        c.esc_calibration_requested = fault == 4;
+        c.maintenance_switch_high = fault == 4;
         app_safety_update(&s, &c, fault != 1, fault != 2, fault != 3, 0U);
         assert(s.state == APP_FAILSAFE && !s.off_seen);
         c.valid = true;
-        c.esc_calibration_requested = false;
+        c.maintenance_switch_high = false;
         step(&s, &c);
         assert(s.state == APP_FAILSAFE);
         c.arm_requested = false;

@@ -100,15 +100,14 @@ static runtime_mode_t select_mode(void) {
     if (!command.valid) {
         return RUNTIME_BOOT_SELECT;
     }
-    if (command.esc_calibration_requested &&
+    if (command.maintenance_switch_high &&
         command.telemetry_mode == APP_COMMAND_TELEMETRY_STREAM) {
         return RUNTIME_FLASH_ERASE;
     }
-    if (command.imu_calibration_requested) {
-        return RUNTIME_IMU_CALIB;
-    }
-    if (command.esc_calibration_requested) {
-        return RUNTIME_ESC_CALIB;
+    if (command.maintenance_switch_high) {
+        return command.flight_mode_switch == APP_COMMAND_SWITCH_MIDDLE
+                   ? RUNTIME_IMU_CALIB
+                   : RUNTIME_ESC_CALIB;
     }
     if (command.telemetry_mode == APP_COMMAND_TELEMETRY_STREAM) {
 #if defined(DRONE_RUNTIME_FLASH_EXPORT)

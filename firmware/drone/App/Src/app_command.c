@@ -1,6 +1,11 @@
 #include "app_command.h"
 #include <stddef.h>
 
+#define APP_COMMAND_RC_MIN INT32_C(172)
+#define APP_COMMAND_RC_CENTER INT32_C(992)
+#define APP_COMMAND_RC_MAX INT32_C(1811)
+#define APP_COMMAND_DEADBAND INT32_C(10)
+
 static int32_t clipped(uint16_t value) {
     if (value < APP_COMMAND_RC_MIN) {
         return APP_COMMAND_RC_MIN;
@@ -66,12 +71,9 @@ bool app_command_decode(const app_receiver_sample_t *sample,
         switch_position(sample->channels[4]);
     command->arm_requested = arm_switch == APP_COMMAND_SWITCH_HIGH;
     command->arm_switch_low = arm_switch == APP_COMMAND_SWITCH_LOW;
-    command->mode = switch_position(sample->channels[5]);
-    command->esc_calibration_requested =
+    command->flight_mode_switch = switch_position(sample->channels[5]);
+    command->maintenance_switch_high =
         switch_position(sample->channels[6]) == APP_COMMAND_SWITCH_HIGH;
-    command->imu_calibration_requested =
-        command->esc_calibration_requested &&
-        command->mode == APP_COMMAND_SWITCH_MIDDLE;
     switch (switch_position(sample->channels[7])) {
     case APP_COMMAND_SWITCH_LOW:
         command->telemetry_mode = APP_COMMAND_TELEMETRY_OFF;

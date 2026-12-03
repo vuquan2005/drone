@@ -160,13 +160,16 @@ void imu_calibration_process(const app_command_t *command) {
     if (state == IMU_CALIBRATION_GYRO && elapsed_ms < IMU_CAL_SETTLE_MS) {
         return;
     }
+    const bool calibration_requested =
+        command != NULL && command->maintenance_switch_high &&
+        command->flight_mode_switch == APP_COMMAND_SWITCH_MIDDLE;
     if (command != NULL && command->valid &&
-        (!command->imu_calibration_requested || command->arm_requested ||
+        (!calibration_requested || command->arm_requested ||
          command->throttle < 0 || command->throttle > APP_ARM_THROTTLE_MAX)) {
         state = IMU_CALIBRATION_CANCELLED;
         APP_LOG_WARN("imu_calib",
                      "cancelled requested=%u arm=%u throttle_q15=%ld",
-                     (unsigned)command->imu_calibration_requested,
+                     (unsigned)calibration_requested,
                      (unsigned)command->arm_requested, (long)command->throttle);
         return;
     }

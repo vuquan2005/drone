@@ -17,7 +17,7 @@ app_safety_reason_t app_safety_update(app_safety_t *state,
         reason = APP_SAFETY_IMU;
     else if (!control_healthy)
         reason = APP_SAFETY_CONTROL;
-    else if (command->esc_calibration_requested)
+    else if (command->maintenance_switch_high)
         reason = APP_SAFETY_CALIBRATION;
     if (reason != APP_SAFETY_OK) {
         *state = (app_safety_t){.state = APP_FAILSAFE, .reason = reason};

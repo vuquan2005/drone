@@ -127,3 +127,6 @@ fp-info-cache
 /hardware/kicad/**/exports/*
 !/hardware/kicad/exports/Drone_Direct_Wire_A3.pdf
 !/hardware/kicad/exports/Drone_Direct_Wire_A3.png
+
+# Local
+*.local*

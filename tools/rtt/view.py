@@ -235,7 +235,9 @@ class Viewer(QtWidgets.QMainWindow):
         self.rate_panel.update_points(state.rate_points, follow=False)
         self.attitude_panel.update_attitude(state)
         self.attitude_control_panel.update_control(state)
-        self.control_response_panel.update_response(state)
+        self.control_response_panel.update_response(
+            state, saved_segment=self.segment_box.currentData()
+        )
         self.receiver_panel.update_sample(state.latest_rc, 0, True, saved=True)
         self.receiver_panel.set_saved_snapshots(state.rc_snapshots)
         self.mcu_stats.update_sample(state.latest_stats, 0)

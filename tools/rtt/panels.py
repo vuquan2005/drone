@@ -1,6 +1,7 @@
 """IMU, receiver, statistics and log widgets; no transport or disk ownership."""
 
 from collections import deque
+import math
 import re
 
 import numpy as np
@@ -480,6 +481,9 @@ class ControlResponsePanel(QtWidgets.QWidget):
         self.fit_button.setToolTip("Fit the available time range and reset all Y axes")
         self.fit_button.clicked.connect(self.fit_data)
         controls.addWidget(self.fit_button)
+        self.export_button = QtWidgets.QPushButton("Export plot…")
+        self.export_button.setEnabled(False)
+        controls.addWidget(self.export_button)
         self.follow_time = QtWidgets.QCheckBox("Follow live")
         self.follow_time.setChecked(True)
         self.follow_time.setToolTip("Follow the latest 10 seconds or pause the displayed traces")
@@ -494,6 +498,7 @@ class ControlResponsePanel(QtWidgets.QWidget):
         self.data_bounds = None
         self.live = True
         self.live_segment = None
+        self.displayed_segment = None
 
         axes = ("Roll", "Pitch", "Yaw")
         colors = (*AXIS_COLORS, "#8f50aa")
@@ -538,6 +543,14 @@ class ControlResponsePanel(QtWidgets.QWidget):
         ):
             self.add_plot(2, column, title, "normalized", rate=traces)
 
+        export_menu = QtWidgets.QMenu(self.export_button)
+        export_menu.addAction("All plots")
+        export_menu.addSeparator()
+        for index, plot in enumerate(self.plots):
+            export_menu.addAction(plot.titleLabel.text).setData(index)
+        export_menu.triggered.connect(self.export_selection)
+        self.export_button.setMenu(export_menu)
+
         self.time_axis = TimeAxisGroup(self.plots)
         for view in self.time_axis.views:
             view.sigXRangeChanged.connect(self.pause_following)
@@ -579,6 +592,65 @@ class ControlResponsePanel(QtWidgets.QWidget):
             self.follow_time.setChecked(False)
         self.time_axis.show_bounds(self.data_bounds, follow=False)
 
+    def plot_image(self, plot=None):
+        """Render the current graph before opening the file dialog."""
+        item = self.graph.ci if plot is None else plot
+        source = item.sceneBoundingRect()
+        title = "Control Response" if plot is None else plot.titleLabel.text
+        first, last = self.time_axis.views[0].viewRange()[0]
+        segment = f"Segment {self.displayed_segment}  ·  "
+        context = f"{segment}MCU time {first:.3f} to {last:.3f} s"
+
+        scale = 3
+        margin = 12
+        image = QtGui.QImage(
+            scale * math.ceil(source.width() + 2 * margin),
+            scale * math.ceil(source.height() + 2 * margin),
+            QtGui.QImage.Format.Format_RGB32,
+        )
+        image.fill(QtGui.QColor("white"))
+        painter = QtGui.QPainter(image)
+        try:
+            painter.scale(scale, scale)
+            painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+            target = QtCore.QRectF(margin, margin, source.width(), source.height())
+            painter.setClipRect(target)
+            self.graph.scene().render(painter, target, source)
+        finally:
+            painter.end()
+        image.setText("Title", title)
+        image.setText("Description", context)
+        return image
+
+    def export_selection(self, action):
+        if self.data_bounds is None:
+            return
+        index = action.data()
+        image = self.plot_image(self.plots[index] if index is not None else None)
+        title = image.text("Title").lower().replace(" ", "-")
+        name = f"segment-{self.displayed_segment}-{title}.png"
+        dialog = QtWidgets.QFileDialog(self, "Export plot")
+        dialog.setAcceptMode(QtWidgets.QFileDialog.AcceptMode.AcceptSave)
+        dialog.setNameFilter("PNG (*.png)")
+        dialog.setDefaultSuffix("png")
+        dialog.selectFile(name)
+        accepted = dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted
+        path = dialog.selectedFiles()[0] if accepted else None
+        dialog.deleteLater()
+        if not path:
+            return
+        output = QtCore.QSaveFile(path)
+        if not output.open(QtCore.QIODevice.OpenModeFlag.WriteOnly):
+            error = output.errorString()
+        elif not image.save(output, "PNG"):
+            output.cancelWriting()
+            error = "Could not encode the PNG image."
+        elif output.commit():
+            return
+        else:
+            error = output.errorString()
+        QtWidgets.QMessageBox.warning(self, "Export failed", error)
+
     def clear_cursor(self):
         for marker in self.markers:
             marker.hide()
@@ -599,7 +671,7 @@ class ControlResponsePanel(QtWidgets.QWidget):
                     break
         self.clear_cursor()
 
-    def update_response(self, state, now=None):
+    def update_response(self, state, now=None, *, saved_segment=None):
         was_live = self.live
         self.live = now is not None
         self.follow_time.setVisible(self.live)
@@ -614,6 +686,8 @@ class ControlResponsePanel(QtWidgets.QWidget):
                 for curve, column in curves:
                     update_curve(curve, data, column)
             self.data_bounds = time_bounds(rate, attitude)
+            self.displayed_segment = state.segment if self.live else saved_segment
+            self.export_button.setEnabled(self.data_bounds is not None)
             self.time_axis.show_bounds(self.data_bounds, follow=self.live)
         cursor = self.markers[0]
         if now is None or self.data_bounds is None or (

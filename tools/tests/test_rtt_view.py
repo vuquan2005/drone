@@ -12,7 +12,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rtt"))
 HAS_GUI = all(importlib.util.find_spec(name) for name in ("PySide6", "pyqtgraph"))
 if HAS_GUI:
-    from PySide6 import QtWidgets
+    from PySide6 import QtCore, QtWidgets
     from view import Viewer
 
 
@@ -51,6 +51,84 @@ class ViewerTests(unittest.TestCase):
         finally:
             viewer.close()
             app.processEvents()
+
+    def test_control_response_preserves_stream_timestamps_and_shares_cursor(self):
+        from panels import ControlResponsePanel
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        panel = ControlResponsePanel()
+        self.addCleanup(panel.close)
+        panel.resize(1000, 700)
+        panel.show()
+        state = SimpleNamespace(
+            segment=1,
+            rate_points=[(1, *range(1, 17)), (3, *range(1, 17))],
+            attitude_control_points=[(-1, *range(1, 9)), (5, *range(1, 9))],
+            rate_received_at=10,
+            attitude_control_received_at=10,
+        )
+        panel.update_response(state)
+        app.processEvents()
+
+        self.assertEqual(panel.data_bounds, (-1, 5))
+        self.assertEqual(len(panel.rate_curves), 16)
+        self.assertEqual(len(panel.attitude_curves), 8)
+        for curves, times in ((panel.rate_curves, [1, 3]), (panel.attitude_curves, [-1, 5])):
+            for curve, column in curves:
+                x, y = curve.getOriginalDataset()
+                self.assertEqual(x.tolist(), times)
+                self.assertEqual(y.tolist(), [column, column])
+
+        panel.plots[-1].setXRange(0, 4, padding=0)
+        self.assertTrue(all(plot.viewRange()[0] == [0, 4] for plot in panel.plots))
+        view = panel.plots[0].getViewBox()
+        center_y = sum(view.viewRange()[1]) / 2
+        panel.move_cursor(view.mapViewToScene(QtCore.QPointF(2, center_y)))
+        for marker in panel.markers:
+            self.assertTrue(marker.isVisible())
+            self.assertAlmostEqual(marker.value(), 2)
+
+        state.attitude_control_points = []
+        state.attitude_control_received_at = None
+        panel.update_response(state, now=11)
+        self.assertIn("Attitude control · no data", panel.status.text())
+        self.assertIn("Rate · stale", panel.status.text())
+        self.assertTrue(all(curve.getData() == (None, None) for curve, _ in panel.attitude_curves))
+
+    def test_control_response_manual_time_range_pauses_live_follow(self):
+        from panels import ControlResponsePanel
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        panel = ControlResponsePanel()
+        self.addCleanup(panel.close)
+        panel.show()
+        state = SimpleNamespace(
+            segment=1,
+            rate_points=[(1, *range(1, 17)), (12, *range(1, 17))],
+            attitude_control_points=[],
+            rate_received_at=20,
+            attitude_control_received_at=None,
+        )
+        panel.update_response(state, now=20)
+        app.processEvents()
+        view = panel.plots[0].getViewBox()
+        view.setYRange(-2, 2, padding=0)
+        self.assertTrue(panel.follow_time.isChecked())
+
+        view.setXRange(3, 5, padding=0)
+        self.assertFalse(panel.follow_time.isChecked())
+        state.rate_points = [(21, *range(1, 17)), (26, *range(1, 17))]
+        panel.update_response(state, now=21)
+        self.assertEqual(panel.data_bounds, (1, 12))
+        self.assertEqual(view.viewRange(), [[3, 5], [-2, 2]])
+
+        panel.fit_button.click()
+        self.assertTrue(view.autoRangeEnabled()[1])
+        self.assertEqual(view.viewRange()[0], [0.78, 12.22])
+        panel.follow_time.click()
+        panel.update_response(state, now=21)
+        self.assertEqual(panel.data_bounds, (21, 26))
+        self.assertTrue(all(plot.viewRange()[0] == [16, 26] for plot in panel.plots))
 
     def test_rate_units(self):
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

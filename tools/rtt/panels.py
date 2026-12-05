@@ -38,20 +38,23 @@ class TimeAxisGroup:
     def set_range(self, start, end):
         self.sync_range(None, (start, end))
 
+    def show_bounds(self, bounds, *, follow):
+        first, last = bounds or (0, 10)
+        if follow:
+            end = max(min(0, first) + 10, last)
+            self.set_range(end - 10, end)
+        else:
+            for view in self.views:
+                view.enableAutoRange(axis="y")
+            padding = max(0.05, (last - first) * 0.02) if bounds else 0
+            self.set_range(first - padding, last + padding)
 
-def update_time_range(axis, data, follow):
-    if not follow:
-        for view in axis.views:
-            view.enableAutoRange(axis="y")
-    if follow or not data.size:
-        first = min(0, data[:, 0].min()) if data.size else 0
-        end = max(first + 10, data[-1, 0]) if data.size else 10
-        start = end - 10
-    else:
-        start, end = data[:, 0].min(), data[:, 0].max()
-        padding = max(0.05, (end - start) * 0.02)
-        start, end = start - padding, end + padding
-    axis.set_range(start, end)
+
+def time_bounds(*datasets):
+    times = [data[:, 0] for data in datasets if data.size]
+    if times:
+        return min(t.min() for t in times), max(t.max() for t in times)
+    return None
 
 
 def update_curve(curve, data, column):
@@ -130,7 +133,7 @@ class ImuPanel(pg.GraphicsLayoutWidget):
         for group, curves in enumerate(self.curves):
             for axis, curve in enumerate(curves):
                 update_curve(curve, points, 1 + group * 3 + axis)
-        update_time_range(self.time_axis, points, follow)
+        self.time_axis.show_bounds(time_bounds(points), follow=follow)
 
 
 class RatePanel(QtWidgets.QWidget):
@@ -213,7 +216,7 @@ class RatePanel(QtWidgets.QWidget):
         data = np.asarray(points, dtype=float)
         for curve, column in self.curves:
             update_curve(curve, data, column)
-        update_time_range(self.time_axis, data, follow)
+        self.time_axis.show_bounds(time_bounds(data), follow=follow)
 
 
 class BatteryPanel(pg.PlotWidget):
@@ -448,7 +451,191 @@ class AttitudeControlPanel(QtWidgets.QWidget):
         data = np.asarray(state.attitude_control_points, dtype=float)
         for column, curve in enumerate(self.curves, 1):
             update_curve(curve, data, column)
-        update_time_range(self.time_axis, data, follow=now is not None)
+        self.time_axis.show_bounds(time_bounds(data), follow=now is not None)
+
+
+class ControlResponseViewBox(pg.ViewBox):
+    """Use the plot body for time navigation and the axes for single-axis adjustment."""
+
+    def wheelEvent(self, event, axis=None):
+        super().wheelEvent(event, axis=0 if axis is None else axis)
+
+    def mouseDragEvent(self, event, axis=None):
+        super().mouseDragEvent(event, axis=0 if axis is None else axis)
+
+
+class ControlResponsePanel(QtWidgets.QWidget):
+    """Inspect the outer loop, rate loop and mixer on the same MCU timeline."""
+
+    def __init__(self):
+        super().__init__()
+        layout = QtWidgets.QVBoxLayout(self)
+        self.status = QtWidgets.QLabel()
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        controls = QtWidgets.QHBoxLayout()
+        self.cursor_time = QtWidgets.QLabel("Move cursor over a plot to read MCU time")
+        controls.addWidget(self.cursor_time, 1)
+        self.fit_button = QtWidgets.QPushButton("Fit data")
+        self.fit_button.setToolTip("Fit the available time range and reset all Y axes")
+        self.fit_button.clicked.connect(self.fit_data)
+        controls.addWidget(self.fit_button)
+        self.follow_time = QtWidgets.QCheckBox("Follow live")
+        self.follow_time.setChecked(True)
+        self.follow_time.setToolTip("Follow the latest 10 seconds or pause the displayed traces")
+        self.follow_time.toggled.connect(self.resume_following)
+        controls.addWidget(self.follow_time)
+        layout.addLayout(controls)
+        self.graph = pg.GraphicsLayoutWidget()
+        self.graph.setBackground("w")
+        layout.addWidget(self.graph, 1)
+        self.plots, self.markers = [], []
+        self.attitude_curves, self.rate_curves = [], []
+        self.data_bounds = None
+        self.live = True
+        self.live_segment = None
+
+        axes = ("Roll", "Pitch", "Yaw")
+        colors = (*AXIS_COLORS, "#8f50aa")
+        for axis, title in enumerate(axes[:2]):
+            self.add_plot(
+                0,
+                axis,
+                f"{title} angle",
+                "°",
+                attitude=(
+                    ("Target", 1 + 2 * axis, colors[axis]),
+                    ("Estimated", 2 + 2 * axis, "#333333"),
+                ),
+            )
+
+        self.add_plot(
+            0,
+            2,
+            "Tilt error",
+            "2 × quaternion vector",
+            attitude=(("X", 5, colors[0]), ("Y", 6, colors[1])),
+        )
+        for axis, title in enumerate(axes):
+            self.add_plot(
+                1,
+                axis,
+                f"{title} rate",
+                "rad/s",
+                rate=(("Setpoint", 1 + axis, colors[axis]), ("Gyro", 4 + axis, "#333333")),
+                attitude=(("Outer request", 7 + axis, "#8f50aa"),) if axis < 2 else (),
+            )
+
+        for column, (title, traces) in enumerate(
+            (
+                ("PID output", [(name, 7 + i, colors[i]) for i, name in enumerate(axes)]),
+                ("Motor thrust command", [(f"M{i + 1}", 10 + i, colors[i]) for i in range(4)]),
+                (
+                    "Allocation residual",
+                    [(name, 14 + i, colors[i]) for i, name in enumerate(axes)],
+                ),
+            )
+        ):
+            self.add_plot(2, column, title, "normalized", rate=traces)
+
+        self.time_axis = TimeAxisGroup(self.plots)
+        for view in self.time_axis.views:
+            view.sigXRangeChanged.connect(self.pause_following)
+        self.graph.scene().sigMouseMoved.connect(self.move_cursor)
+
+    def add_plot(self, row, column, title, unit, *, rate=(), attitude=()):
+        plot = self.graph.addPlot(
+            row=row, col=column, title=title, viewBox=ControlResponseViewBox()
+        )
+        plot.getAxis("left").setToolTip("Scroll to zoom Y · drag to pan Y")
+        plot.setLabel("left", unit)
+        plot.getAxis("left").enableAutoSIPrefix(False)
+        if row == 2:
+            plot.setLabel("bottom", "Control MCU time", units="s")
+        plot.showGrid(x=True, y=True, alpha=0.2)
+        plot.addLegend()
+        for curves, traces in ((self.rate_curves, rate), (self.attitude_curves, attitude)):
+            for name, index, color in traces:
+                curve = plot.plot(
+                    name=name, pen=pg.mkPen(color, width=AXIS_LINE_WIDTH), connect="finite"
+                )
+                curves.append((curve, index))
+        marker = pg.InfiniteLine(angle=90, pen=pg.mkPen("#656b73", width=1))
+        marker.hide()
+        plot.addItem(marker, ignoreBounds=True)
+        self.plots.append(plot)
+        self.markers.append(marker)
+
+    def pause_following(self, *_):
+        if self.live and not self.time_axis.syncing:
+            self.follow_time.setChecked(False)
+
+    def resume_following(self, checked):
+        if checked and self.live:
+            self.time_axis.show_bounds(self.data_bounds, follow=True)
+
+    def fit_data(self):
+        if self.live:
+            self.follow_time.setChecked(False)
+        self.time_axis.show_bounds(self.data_bounds, follow=False)
+
+    def clear_cursor(self):
+        for marker in self.markers:
+            marker.hide()
+        self.cursor_time.setText("Move cursor over a plot to read MCU time")
+
+    def move_cursor(self, position):
+        if self.data_bounds is not None:
+            for plot in self.plots:
+                view = plot.getViewBox()
+                if view.sceneBoundingRect().contains(position):
+                    seconds = view.mapSceneToView(position).x()
+                    if self.data_bounds[0] <= seconds <= self.data_bounds[1]:
+                        for marker in self.markers:
+                            marker.setValue(seconds)
+                            marker.show()
+                        self.cursor_time.setText(f"MCU time {seconds:+.3f} s")
+                        return
+                    break
+        self.clear_cursor()
+
+    def update_response(self, state, now=None):
+        was_live = self.live
+        self.live = now is not None
+        self.follow_time.setVisible(self.live)
+        if self.live and (not was_live or self.live_segment != state.segment):
+            self.live_segment = state.segment
+            self.follow_time.setChecked(True)
+            self.clear_cursor()
+        if not self.live or self.follow_time.isChecked():
+            rate = np.asarray(state.rate_points, dtype=float)
+            attitude = np.asarray(state.attitude_control_points, dtype=float)
+            for curves, data in ((self.rate_curves, rate), (self.attitude_curves, attitude)):
+                for curve, column in curves:
+                    update_curve(curve, data, column)
+            self.data_bounds = time_bounds(rate, attitude)
+            self.time_axis.show_bounds(self.data_bounds, follow=self.live)
+        cursor = self.markers[0]
+        if now is None or self.data_bounds is None or (
+            cursor.isVisible() and not self.data_bounds[0] <= cursor.value() <= self.data_bounds[1]
+        ):
+            self.clear_cursor()
+
+        def stream_status(received_at, timeout, missing):
+            if received_at is None:
+                return missing
+            if now is None:
+                return "saved"
+            if now - received_at > timeout:
+                return "stale"
+            return "live"
+
+        rate_status = stream_status(state.rate_received_at, 0.5, "no data")
+        attitude_status = stream_status(
+            state.attitude_control_received_at, 0.25, "no data (live in SC MIDDLE/HIGH)"
+        )
+        paused = "    View paused" if self.live and not self.follow_time.isChecked() else ""
+        self.status.setText(f"Attitude control · {attitude_status}    Rate · {rate_status}{paused}")
 
 
 # Nominal channel endpoints used by firmware/drone/App/Inc/app_command.h.

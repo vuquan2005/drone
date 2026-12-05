@@ -144,6 +144,17 @@ MIDDLE/HIGH, firmware thử gửi một bản tin cho mỗi lần tính vòng at
 hoặc khoảng cách giữa hai bản tin vượt 50 ms. Bản ghi `attitude_control_*.csv` hỗ trợ xem
 lại trong viewer.
 
+Tab **Control Response** đặt góc đặt và góc ước lượng, sai số nghiêng,
+tốc độ góc yêu cầu từ vòng ngoài, setpoint và gyro của vòng rate, đầu ra
+PID, lệnh lực đẩy M1–M4 và phần dư phân bổ trên cùng trục thời gian MCU.
+Di chuột trên một đồ thị để đánh dấu cùng thời điểm trên toàn bộ tab.
+Cuộn hoặc kéo trong vùng đồ thị để chỉnh trục thời gian của cả tab. Thao
+tác trực tiếp trên trục tung chỉ chỉnh trục đó. **Fit data** đưa các trục
+về khung dữ liệu đang hiển thị. Khi xem live, chỉnh trục thời gian sẽ giữ
+nguyên dữ liệu trên màn hình để xem kỹ. Bật **Follow live** để trở lại 10
+giây gần nhất. Trạng thái ở đầu tab báo riêng khi một trong hai luồng
+thiếu dữ liệu hoặc đã cũ.
+
 Mở **Recording options**, chọn thư mục và **Start recording**; có thể bật
 **Save raw hex**. Hoặc chạy:
 

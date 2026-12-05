@@ -20,6 +20,7 @@ from panels import (
     AttitudePanel,
     AttitudeControlPanel,
     BatteryPanel,
+    ControlResponsePanel,
 )
 from config_record import CONFIG_REQUEST, CONFIG_TYPE, decode_config_reply
 from stream import Stream
@@ -132,6 +133,8 @@ class Viewer(QtWidgets.QMainWindow):
         tabs.addTab(self.receiver_panel, "Receiver · RC")
         tabs.addTab(self.rate_panel, "Rate · FRD")
         tabs.addTab(self.attitude_control_panel, "Attitude Control")
+        self.control_response_panel = ControlResponsePanel()
+        tabs.addTab(self.control_response_panel, "Control Response")
         tabs.addTab(self.battery_panel, "Battery")
         self.config_panel = QtWidgets.QPlainTextEdit("Waiting for the board configuration.")
         self.config_panel.setReadOnly(True)
@@ -232,6 +235,7 @@ class Viewer(QtWidgets.QMainWindow):
         self.rate_panel.update_points(state.rate_points, follow=False)
         self.attitude_panel.update_attitude(state)
         self.attitude_control_panel.update_control(state)
+        self.control_response_panel.update_response(state)
         self.receiver_panel.update_sample(state.latest_rc, 0, True, saved=True)
         self.receiver_panel.set_saved_snapshots(state.rc_snapshots)
         self.mcu_stats.update_sample(state.latest_stats, 0)
@@ -268,6 +272,7 @@ class Viewer(QtWidgets.QMainWindow):
         self.record_button.setEnabled(True)
         self.imu_panel.update_series(self.telemetry.series)
         self.rate_panel.update_points(())
+        self.control_response_panel.update_response(self.telemetry, time.monotonic())
         self.resume_streams()
 
     def pause_streams(self):
@@ -490,6 +495,8 @@ class Viewer(QtWidgets.QMainWindow):
             self.attitude_panel.update_attitude(state, now)
         if active_panel is self.attitude_control_panel:
             self.attitude_control_panel.update_control(state, now)
+        if active_panel is self.control_response_panel:
+            self.control_response_panel.update_response(state, now)
         if active_panel is self.rate_panel:
             self.rate_panel.update_points(state.rate_points)
             rate = state.latest_rate

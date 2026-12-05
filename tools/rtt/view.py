@@ -20,6 +20,7 @@ from panels import (
     AttitudePanel,
     AttitudeControlPanel,
     BatteryPanel,
+    ControlResponsePanel,
 )
 from config_record import CONFIG_REQUEST, CONFIG_TYPE, decode_config_reply
 from stream import Stream
@@ -132,6 +133,8 @@ class Viewer(QtWidgets.QMainWindow):
         tabs.addTab(self.receiver_panel, "Receiver · RC")
         tabs.addTab(self.rate_panel, "Rate · FRD")
         tabs.addTab(self.attitude_control_panel, "Attitude Control")
+        self.control_response_panel = ControlResponsePanel()
+        tabs.addTab(self.control_response_panel, "Control Response")
         tabs.addTab(self.battery_panel, "Battery")
         self.config_panel = QtWidgets.QPlainTextEdit("Waiting for the board configuration.")
         self.config_panel.setReadOnly(True)
@@ -139,7 +142,11 @@ class Viewer(QtWidgets.QMainWindow):
         splitter.addWidget(tabs)
         self.log_panel = LogPanel()
         splitter.addWidget(self.log_panel)
-        splitter.setSizes([500, 230])
+        splitter.setCollapsible(0, False)
+        splitter.setCollapsible(1, True)
+        splitter.setStretchFactor(0, 1)
+        splitter.setStretchFactor(1, 0)
+        splitter.setSizes([610, 120])
         self.log_stream = Stream(args.host, args.log_port, self)
         self.data_stream = Stream(args.host, args.data_port, self, binary=True)
         self.log_stream.record.connect(self.on_log)
@@ -228,10 +235,9 @@ class Viewer(QtWidgets.QMainWindow):
         self.rate_panel.update_points(state.rate_points, follow=False)
         self.attitude_panel.update_attitude(state)
         self.attitude_control_panel.update_control(state)
-        for plot in (*self.imu_panel.plots, *self.rate_panel.plots):
-            plot.enableAutoRange()
-        for plot in self.rate_panel.plots[-2:]:
-            plot.setLabel("bottom", "MCU time from first rate sample", units="s")
+        self.control_response_panel.update_response(
+            state, saved_segment=self.segment_box.currentData()
+        )
         self.receiver_panel.update_sample(state.latest_rc, 0, True, saved=True)
         self.receiver_panel.set_saved_snapshots(state.rc_snapshots)
         self.mcu_stats.update_sample(state.latest_stats, 0)
@@ -241,7 +247,7 @@ class Viewer(QtWidgets.QMainWindow):
             else "No saved MCU statistics in this segment"
         )
         self.rate_panel.setText(
-            "Saved rate · MCU time · streams have independent time origins"
+            "Saved rate · MCU time shared with Attitude Control"
             if state.latest_rate is not None
             else "No saved rate telemetry in this segment"
         )
@@ -267,10 +273,8 @@ class Viewer(QtWidgets.QMainWindow):
         self.live_button.hide()
         self.record_button.setEnabled(True)
         self.imu_panel.update_series(self.telemetry.series)
-        self.imu_panel.plots[0].setXRange(0, 10, padding=0)
-        self.rate_panel.plots[0].setXRange(0, 10, padding=0)
-        for plot in self.rate_panel.plots[-2:]:
-            plot.setLabel("bottom", "Host time from segment start", units="s")
+        self.rate_panel.update_points(())
+        self.control_response_panel.update_response(self.telemetry, time.monotonic())
         self.resume_streams()
 
     def pause_streams(self):
@@ -493,6 +497,8 @@ class Viewer(QtWidgets.QMainWindow):
             self.attitude_panel.update_attitude(state, now)
         if active_panel is self.attitude_control_panel:
             self.attitude_control_panel.update_control(state, now)
+        if active_panel is self.control_response_panel:
+            self.control_response_panel.update_response(state, now)
         if active_panel is self.rate_panel:
             self.rate_panel.update_points(state.rate_points)
             rate = state.latest_rate

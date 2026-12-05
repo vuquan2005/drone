@@ -8,11 +8,49 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rtt"))
+from records import ATTITUDE_CONTROL, ATTITUDE_CONTROL_COLUMNS, RATE
 from session_reader import read_session
+from telemetry import TelemetryState
 from session_writer import IMU_RAW_COLUMNS, RATE_FIELDS, RC_COLUMNS
 
 
 class SessionReaderTests(unittest.TestCase):
+    def test_control_streams_share_mcu_time_live_and_saved(self):
+        rate_origin = 2**32 - 1000
+        rate_rows = [
+            (1, rate_origin, 2000, 3, *([0.0] * 16)),
+            (2, 2000, 2000, 3, *([0.0] * 16)),
+        ]
+        attitude_rows = [
+            (1, 500, 300, 1, 1, *([0.0] * 9)),
+            (2, 1500, 1300, 1, 1, *([0.0] * 9)),
+        ]
+        live = TelemetryState()
+        for second, (rate, attitude) in enumerate(zip(rate_rows, attitude_rows)):
+            # Receive the outer loop first, with unrelated host spacing.
+            self.assertIsNotNone(live.feed((1, 7, ATTITUDE_CONTROL.pack(*attitude)), 10 + second))
+            self.assertIsNotNone(live.feed((1, 5, RATE.pack(*rate)), 10.1 + second))
+
+        self.assertEqual([p[0] for p in live.rate_points], [-0.0015, 0.0015])
+        self.assertEqual([p[0] for p in live.attitude_control_points], [0, 0.001])
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root)
+            for name, header, rows in (
+                ("rate", ("segment", *RATE_FIELDS), rate_rows),
+                ("attitude_control", ATTITUDE_CONTROL_COLUMNS, attitude_rows),
+            ):
+                with (path / f"{name}_20261119.csv").open("w", newline="") as source:
+                    writer = csv.writer(source)
+                    writer.writerow(header)
+                    writer.writerows((1, *row) for row in rows)
+            saved, _ = read_session(path)
+
+        self.assertEqual([p[0] for p in saved[1].rate_points], [0, 0.003])
+        self.assertEqual([p[0] for p in saved[1].attitude_control_points], [0.0015, 0.0025])
+        live.new_connection()
+        self.assertIsNotNone(live.feed((1, 5, RATE.pack(*rate_rows[1])), 42))
+        self.assertEqual(live.rate_points[0][0], 0)
+
     def test_rate_reset_rows_break_traces_without_resetting_time(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "rate_20261119.csv"

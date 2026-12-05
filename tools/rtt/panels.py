@@ -1,6 +1,7 @@
 """IMU, receiver, statistics and log widgets; no transport or disk ownership."""
 
 from collections import deque
+import math
 import re
 
 import numpy as np
@@ -12,6 +13,56 @@ from telemetry import attitude_degrees
 
 AXIS_COLORS = ("#d1495b", "#218739", "#246bc1")
 AXIS_LINE_WIDTH = 1
+
+
+class TimeAxisGroup:
+    """Share numeric time limits across plots regardless of their geometry."""
+
+    def __init__(self, plots):
+        self.views = [plot.getViewBox() for plot in plots]
+        self.syncing = False
+        for view in self.views:
+            view.sigXRangeChanged.connect(self.sync_range)
+        self.set_range(0, 10)
+
+    def sync_range(self, source, limits):
+        if self.syncing:
+            return
+        self.syncing = True
+        try:
+            for view in self.views:
+                if view is not source:
+                    view.setXRange(*limits, padding=0)
+        finally:
+            self.syncing = False
+
+    def set_range(self, start, end):
+        self.sync_range(None, (start, end))
+
+    def show_bounds(self, bounds, *, follow):
+        first, last = bounds or (0, 10)
+        if follow:
+            end = max(min(0, first) + 10, last)
+            self.set_range(end - 10, end)
+        else:
+            for view in self.views:
+                view.enableAutoRange(axis="y")
+            padding = max(0.05, (last - first) * 0.02) if bounds else 0
+            self.set_range(first - padding, last + padding)
+
+
+def time_bounds(*datasets):
+    times = [data[:, 0] for data in datasets if data.size]
+    if times:
+        return min(t.min() for t in times), max(t.max() for t in times)
+    return None
+
+
+def update_curve(curve, data, column):
+    if data.size:
+        curve.setData(data[:, 0], data[:, column], symbol="o" if len(data) == 1 else None)
+    else:
+        curve.setData([], [], symbol=None)
 
 
 def imu_display_points(series, config):
@@ -74,7 +125,7 @@ class ImuPanel(pg.GraphicsLayoutWidget):
                     for label, color in zip(labels, AXIS_COLORS)
                 ]
             )
-        self.plots[1].setXLink(self.plots[0])
+        self.time_axis = TimeAxisGroup(self.plots)
 
     def update_series(self, series, config=None, follow=True):
         points, accel_status, gyro_status = imu_display_points(series, config)
@@ -82,13 +133,8 @@ class ImuPanel(pg.GraphicsLayoutWidget):
         self.plots[1].setTitle(f"Gyroscope · {gyro_status}")
         for group, curves in enumerate(self.curves):
             for axis, curve in enumerate(curves):
-                if points.size:
-                    curve.setData(points[:, 0], points[:, 1 + group * 3 + axis])
-                else:
-                    curve.setData([], [])
-        if points.size and follow:
-            end = max(10, points[-1, 0])
-            self.plots[0].setXRange(end - 10, end, padding=0)
+                update_curve(curve, points, 1 + group * 3 + axis)
+        self.time_axis.show_bounds(time_bounds(points), follow=follow)
 
 
 class RatePanel(QtWidgets.QWidget):
@@ -144,10 +190,9 @@ class RatePanel(QtWidgets.QWidget):
             plot.setLabel("left", unit)
             plot.getAxis("left").enableAutoSIPrefix(False)
             if row == 2:
-                plot.setLabel("bottom", "Elapsed time", units="s")
+                plot.setLabel("bottom", "Control MCU time", units="s")
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.addLegend()
-            plot.setXRange(0, 10, padding=0)
             for name, column, color in traces:
                 self.curves.append(
                     (
@@ -159,9 +204,8 @@ class RatePanel(QtWidgets.QWidget):
                         column,
                     )
                 )
-            if self.plots:
-                plot.setXLink(self.plots[0])
             self.plots.append(plot)
+        self.time_axis = TimeAxisGroup(self.plots)
 
     def setText(self, text):
         self.status.setText(text)
@@ -172,10 +216,8 @@ class RatePanel(QtWidgets.QWidget):
     def update_points(self, points, follow=True):
         data = np.asarray(points, dtype=float)
         for curve, column in self.curves:
-            curve.setData(data[:, 0], data[:, column]) if data.size else curve.setData([], [])
-        if data.size and follow:
-            end = max(10, data[-1, 0])
-            self.plots[0].setXRange(end - 10, end, padding=0)
+            update_curve(curve, data, column)
+        self.time_axis.show_bounds(time_bounds(data), follow=follow)
 
 
 class BatteryPanel(pg.PlotWidget):
@@ -350,10 +392,7 @@ class AttitudePanel(QtWidgets.QWidget):
             self.set_saved_snapshots(state.attitude_snapshots)
         data = np.asarray(state.attitude_points, dtype=float)
         for axis, curve in enumerate(self.curves, 1):
-            if data.size:
-                curve.setData(data[:, 0], data[:, axis])
-            else:
-                curve.setData([], [])
+            update_curve(curve, data, axis)
         self.plot.setLabel("bottom", "Elapsed time", units="s")
         if saved:
             self.plot.enableAutoRange()
@@ -383,16 +422,15 @@ class AttitudeControlPanel(QtWidgets.QWidget):
             plot.setLabel("left", unit)
             plot.getAxis("left").enableAutoSIPrefix(False)
             if index >= 2:
-                plot.setLabel("bottom", "Elapsed time", units="s")
+                plot.setLabel("bottom", "Control MCU time", units="s")
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.addLegend()
             self.curves.extend(
                 plot.plot(name=name, pen=pg.mkPen(color, width=AXIS_LINE_WIDTH), connect="finite")
                 for name, color in traces
             )
-            if self.plots:
-                plot.setXLink(self.plots[0])
             self.plots.append(plot)
+        self.time_axis = TimeAxisGroup(self.plots)
         self.status.setText("Waiting for attitude control (SC MIDDLE/HIGH)")
 
     def update_control(self, state, now=None):
@@ -413,16 +451,265 @@ class AttitudeControlPanel(QtWidgets.QWidget):
             self.status.setText(f"{source} · {status} · estimate age {estimate_age_ms:.2f} ms")
         data = np.asarray(state.attitude_control_points, dtype=float)
         for column, curve in enumerate(self.curves, 1):
-            if data.size:
-                curve.setData(data[:, 0], data[:, column])
-            else:
-                curve.setData([], [])
-        if now is None:
-            for plot in self.plots:
-                plot.enableAutoRange()
+            update_curve(curve, data, column)
+        self.time_axis.show_bounds(time_bounds(data), follow=now is not None)
+
+
+class ControlResponseViewBox(pg.ViewBox):
+    """Use the plot body for time navigation and the axes for single-axis adjustment."""
+
+    def wheelEvent(self, event, axis=None):
+        super().wheelEvent(event, axis=0 if axis is None else axis)
+
+    def mouseDragEvent(self, event, axis=None):
+        super().mouseDragEvent(event, axis=0 if axis is None else axis)
+
+
+class ControlResponsePanel(QtWidgets.QWidget):
+    """Inspect the outer loop, rate loop and mixer on the same MCU timeline."""
+
+    def __init__(self):
+        super().__init__()
+        layout = QtWidgets.QVBoxLayout(self)
+        self.status = QtWidgets.QLabel()
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        controls = QtWidgets.QHBoxLayout()
+        self.cursor_time = QtWidgets.QLabel("Move cursor over a plot to read MCU time")
+        controls.addWidget(self.cursor_time, 1)
+        self.fit_button = QtWidgets.QPushButton("Fit data")
+        self.fit_button.setToolTip("Fit the available time range and reset all Y axes")
+        self.fit_button.clicked.connect(self.fit_data)
+        controls.addWidget(self.fit_button)
+        self.export_button = QtWidgets.QPushButton("Export plot…")
+        self.export_button.setEnabled(False)
+        controls.addWidget(self.export_button)
+        self.follow_time = QtWidgets.QCheckBox("Follow live")
+        self.follow_time.setChecked(True)
+        self.follow_time.setToolTip("Follow the latest 10 seconds or pause the displayed traces")
+        self.follow_time.toggled.connect(self.resume_following)
+        controls.addWidget(self.follow_time)
+        layout.addLayout(controls)
+        self.graph = pg.GraphicsLayoutWidget()
+        self.graph.setBackground("w")
+        layout.addWidget(self.graph, 1)
+        self.plots, self.markers = [], []
+        self.attitude_curves, self.rate_curves = [], []
+        self.data_bounds = None
+        self.live = True
+        self.live_segment = None
+        self.displayed_segment = None
+
+        axes = ("Roll", "Pitch", "Yaw")
+        colors = (*AXIS_COLORS, "#8f50aa")
+        for axis, title in enumerate(axes[:2]):
+            self.add_plot(
+                0,
+                axis,
+                f"{title} angle",
+                "°",
+                attitude=(
+                    ("Target", 1 + 2 * axis, colors[axis]),
+                    ("Estimated", 2 + 2 * axis, "#333333"),
+                ),
+            )
+
+        self.add_plot(
+            0,
+            2,
+            "Tilt error",
+            "2 × quaternion vector",
+            attitude=(("X", 5, colors[0]), ("Y", 6, colors[1])),
+        )
+        for axis, title in enumerate(axes):
+            self.add_plot(
+                1,
+                axis,
+                f"{title} rate",
+                "rad/s",
+                rate=(("Setpoint", 1 + axis, colors[axis]), ("Gyro", 4 + axis, "#333333")),
+                attitude=(("Outer request", 7 + axis, "#8f50aa"),) if axis < 2 else (),
+            )
+
+        for column, (title, traces) in enumerate(
+            (
+                ("PID output", [(name, 7 + i, colors[i]) for i, name in enumerate(axes)]),
+                ("Motor thrust command", [(f"M{i + 1}", 10 + i, colors[i]) for i in range(4)]),
+                (
+                    "Allocation residual",
+                    [(name, 14 + i, colors[i]) for i, name in enumerate(axes)],
+                ),
+            )
+        ):
+            self.add_plot(2, column, title, "normalized", rate=traces)
+
+        export_menu = QtWidgets.QMenu(self.export_button)
+        export_menu.addAction("All plots")
+        export_menu.addSeparator()
+        for index, plot in enumerate(self.plots):
+            export_menu.addAction(plot.titleLabel.text).setData(index)
+        export_menu.triggered.connect(self.export_selection)
+        self.export_button.setMenu(export_menu)
+
+        self.time_axis = TimeAxisGroup(self.plots)
+        for view in self.time_axis.views:
+            view.sigXRangeChanged.connect(self.pause_following)
+        self.graph.scene().sigMouseMoved.connect(self.move_cursor)
+
+    def add_plot(self, row, column, title, unit, *, rate=(), attitude=()):
+        plot = self.graph.addPlot(
+            row=row, col=column, title=title, viewBox=ControlResponseViewBox()
+        )
+        plot.getAxis("left").setToolTip("Scroll to zoom Y · drag to pan Y")
+        plot.setLabel("left", unit)
+        plot.getAxis("left").enableAutoSIPrefix(False)
+        if row == 2:
+            plot.setLabel("bottom", "Control MCU time", units="s")
+        plot.showGrid(x=True, y=True, alpha=0.2)
+        plot.addLegend()
+        for curves, traces in ((self.rate_curves, rate), (self.attitude_curves, attitude)):
+            for name, index, color in traces:
+                curve = plot.plot(
+                    name=name, pen=pg.mkPen(color, width=AXIS_LINE_WIDTH), connect="finite"
+                )
+                curves.append((curve, index))
+        marker = pg.InfiniteLine(angle=90, pen=pg.mkPen("#656b73", width=1))
+        marker.hide()
+        plot.addItem(marker, ignoreBounds=True)
+        self.plots.append(plot)
+        self.markers.append(marker)
+
+    def pause_following(self, *_):
+        if self.live and not self.time_axis.syncing:
+            self.follow_time.setChecked(False)
+
+    def resume_following(self, checked):
+        if checked and self.live:
+            self.time_axis.show_bounds(self.data_bounds, follow=True)
+
+    def fit_data(self):
+        if self.live:
+            self.follow_time.setChecked(False)
+        self.time_axis.show_bounds(self.data_bounds, follow=False)
+
+    def plot_image(self, plot=None):
+        """Render the current graph before opening the file dialog."""
+        item = self.graph.ci if plot is None else plot
+        source = item.sceneBoundingRect()
+        title = "Control Response" if plot is None else plot.titleLabel.text
+        first, last = self.time_axis.views[0].viewRange()[0]
+        segment = f"Segment {self.displayed_segment}  ·  "
+        context = f"{segment}MCU time {first:.3f} to {last:.3f} s"
+
+        scale = 3
+        margin = 12
+        image = QtGui.QImage(
+            scale * math.ceil(source.width() + 2 * margin),
+            scale * math.ceil(source.height() + 2 * margin),
+            QtGui.QImage.Format.Format_RGB32,
+        )
+        image.fill(QtGui.QColor("white"))
+        painter = QtGui.QPainter(image)
+        try:
+            painter.scale(scale, scale)
+            painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+            target = QtCore.QRectF(margin, margin, source.width(), source.height())
+            painter.setClipRect(target)
+            self.graph.scene().render(painter, target, source)
+        finally:
+            painter.end()
+        image.setText("Title", title)
+        image.setText("Description", context)
+        return image
+
+    def export_selection(self, action):
+        if self.data_bounds is None:
+            return
+        index = action.data()
+        image = self.plot_image(self.plots[index] if index is not None else None)
+        title = image.text("Title").lower().replace(" ", "-")
+        name = f"segment-{self.displayed_segment}-{title}.png"
+        dialog = QtWidgets.QFileDialog(self, "Export plot")
+        dialog.setAcceptMode(QtWidgets.QFileDialog.AcceptMode.AcceptSave)
+        dialog.setNameFilter("PNG (*.png)")
+        dialog.setDefaultSuffix("png")
+        dialog.selectFile(name)
+        accepted = dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted
+        path = dialog.selectedFiles()[0] if accepted else None
+        dialog.deleteLater()
+        if not path:
+            return
+        output = QtCore.QSaveFile(path)
+        if not output.open(QtCore.QIODevice.OpenModeFlag.WriteOnly):
+            error = output.errorString()
+        elif not image.save(output, "PNG"):
+            output.cancelWriting()
+            error = "Could not encode the PNG image."
+        elif output.commit():
+            return
         else:
-            end = max(10, data[-1, 0]) if data.size else 10
-            self.plots[0].setXRange(end - 10, end, padding=0)
+            error = output.errorString()
+        QtWidgets.QMessageBox.warning(self, "Export failed", error)
+
+    def clear_cursor(self):
+        for marker in self.markers:
+            marker.hide()
+        self.cursor_time.setText("Move cursor over a plot to read MCU time")
+
+    def move_cursor(self, position):
+        if self.data_bounds is not None:
+            for plot in self.plots:
+                view = plot.getViewBox()
+                if view.sceneBoundingRect().contains(position):
+                    seconds = view.mapSceneToView(position).x()
+                    if self.data_bounds[0] <= seconds <= self.data_bounds[1]:
+                        for marker in self.markers:
+                            marker.setValue(seconds)
+                            marker.show()
+                        self.cursor_time.setText(f"MCU time {seconds:+.3f} s")
+                        return
+                    break
+        self.clear_cursor()
+
+    def update_response(self, state, now=None, *, saved_segment=None):
+        was_live = self.live
+        self.live = now is not None
+        self.follow_time.setVisible(self.live)
+        if self.live and (not was_live or self.live_segment != state.segment):
+            self.live_segment = state.segment
+            self.follow_time.setChecked(True)
+            self.clear_cursor()
+        if not self.live or self.follow_time.isChecked():
+            rate = np.asarray(state.rate_points, dtype=float)
+            attitude = np.asarray(state.attitude_control_points, dtype=float)
+            for curves, data in ((self.rate_curves, rate), (self.attitude_curves, attitude)):
+                for curve, column in curves:
+                    update_curve(curve, data, column)
+            self.data_bounds = time_bounds(rate, attitude)
+            self.displayed_segment = state.segment if self.live else saved_segment
+            self.export_button.setEnabled(self.data_bounds is not None)
+            self.time_axis.show_bounds(self.data_bounds, follow=self.live)
+        cursor = self.markers[0]
+        if now is None or self.data_bounds is None or (
+            cursor.isVisible() and not self.data_bounds[0] <= cursor.value() <= self.data_bounds[1]
+        ):
+            self.clear_cursor()
+
+        def stream_status(received_at, timeout, missing):
+            if received_at is None:
+                return missing
+            if now is None:
+                return "saved"
+            if now - received_at > timeout:
+                return "stale"
+            return "live"
+
+        rate_status = stream_status(state.rate_received_at, 0.5, "no data")
+        attitude_status = stream_status(
+            state.attitude_control_received_at, 0.25, "no data (live in SC MIDDLE/HIGH)"
+        )
+        paused = "    View paused" if self.live and not self.follow_time.isChecked() else ""
+        self.status.setText(f"Attitude control · {attitude_status}    Rate · {rate_status}{paused}")
 
 
 # Nominal channel endpoints used by firmware/drone/App/Inc/app_command.h.

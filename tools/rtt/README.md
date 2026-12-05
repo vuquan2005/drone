@@ -144,6 +144,20 @@ MIDDLE/HIGH, firmware thử gửi một bản tin cho mỗi lần tính vòng at
 hoặc khoảng cách giữa hai bản tin vượt 50 ms. Bản ghi `attitude_control_*.csv` hỗ trợ xem
 lại trong viewer.
 
+Tab **Control Response** đặt góc đặt và góc ước lượng, sai số nghiêng,
+tốc độ góc yêu cầu từ vòng ngoài, setpoint và gyro của vòng rate, đầu ra
+PID, lệnh lực đẩy M1–M4 và phần dư phân bổ trên cùng trục thời gian MCU.
+Di chuột trên một đồ thị để đánh dấu cùng thời điểm trên toàn bộ tab.
+Cuộn hoặc kéo trong vùng đồ thị để chỉnh trục thời gian của cả tab. Thao
+tác trực tiếp trên trục tung chỉ chỉnh trục đó. **Fit data** đưa các trục
+về khung dữ liệu đang hiển thị. Khi xem live, chỉnh trục thời gian sẽ giữ
+nguyên dữ liệu trên màn hình để xem kỹ. Bật **Follow live** để trở lại 10
+giây gần nhất. Trạng thái ở đầu tab báo riêng khi một trong hai luồng
+thiếu dữ liệu hoặc đã cũ. Chọn **Export plot…** để lưu cả tab hoặc một đồ
+thị thành PNG ở kích thước gấp ba lần khung hiển thị. Ảnh giữ khung X/Y,
+chú giải và dấu con trỏ đang hiện. Số segment và khoảng thời gian MCU
+được lưu trong metadata PNG.
+
 Mở **Recording options**, chọn thư mục và **Start recording**; có thể bật
 **Save raw hex**. Hoặc chạy:
 
@@ -172,8 +186,16 @@ Nếu phiên thiếu snapshot, tab này sẽ báo thiếu cấu hình khi mở l
 Chọn **Open session…** và thư mục phiên để xem dữ liệu đã lưu, **Segment** để
 chọn đoạn, hoặc **Return to live** để nối lại. Viewer không sửa file nguồn;
 không mở phiên khi đang ghi. Log hiển thị tối đa 2000 dòng cuối và không đồng
-bộ theo segment; các đồ thị không có trục thời gian chung. File chỉ có log
-chưa được hỗ trợ.
+bộ theo segment. File chỉ có log chưa được hỗ trợ.
+
+**Rate · FRD** và **Attitude Control** dùng cùng mốc thời gian MCU trong
+mỗi segment khi xem live và khi mở bản ghi. Rate đặt mẫu tại thời điểm gyro
+(`t_sample_us`), còn Attitude Control đặt mẫu tại thời điểm tính vòng ngoài
+(`t_control_us`). Mốc 0 lấy từ timestamp hợp lệ đầu tiên theo thứ tự đọc,
+nên có thể khác giữa live và bản ghi. Hiệu thời gian giữa các mẫu được giữ
+theo đồng hồ MCU, kể cả lúc bộ đếm 32 bit quay vòng. Phép ghép mốc hai luồng
+giả định hai mẫu đầu cách nhau dưới 2³¹ µs (khoảng 35 phút 47 giây). Các
+tab còn lại dùng mốc riêng.
 
 ### Điện áp pin
 

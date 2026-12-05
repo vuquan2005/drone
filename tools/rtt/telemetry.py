@@ -32,6 +32,26 @@ def attitude_degrees(q):
     )
 
 
+class ControlClock:
+    """Unwrap the shared 32-bit MCU clock independently for each stream."""
+
+    def __init__(self):
+        self.origin_us = None
+        self.latest_us = {}
+
+    def seconds(self, stream, stamp=None):
+        if stamp is not None:
+            if self.origin_us is None:
+                self.origin_us = stamp
+            previous = self.latest_us.get(stream, self.origin_us)
+            half = 2**31
+            delta = (stamp - previous + half) % (2 * half) - half
+            self.latest_us[stream] = previous + delta
+        if self.origin_us is None:
+            return 0.0
+        return (self.latest_us.get(stream, self.origin_us) - self.origin_us) / 1e6
+
+
 class TelemetryState:
     """Track mixed streams and return accepted records for display and capture.
 
@@ -48,7 +68,7 @@ class TelemetryState:
         self.config = None
         self.latest_rate = self.rate_received_at = self.rate_last = None
         self.rate_points = deque(maxlen=500)
-        self.rate_start = None
+        self.control_clock = ControlClock()
         self.reset_attitude()
         self.latest_rc = self.rc_last = self.rc_received_at = None
         self.battery_points = deque(maxlen=1100)
@@ -62,7 +82,7 @@ class TelemetryState:
         self.config = None
         self.latest_rate = self.rate_received_at = self.rate_last = None
         self.rate_points = deque(maxlen=500)
-        self.rate_start = None
+        self.control_clock = ControlClock()
         self.reset_attitude()
         self.latest_rc = self.rc_last = self.rc_received_at = None
         self.reset_battery()
@@ -83,7 +103,6 @@ class TelemetryState:
         self.attitude_start = None
         self.latest_attitude_control = self.attitude_control_received_at = None
         self.attitude_control_points = deque(maxlen=2000)
-        self.attitude_control_elapsed_us = 0
 
     def feed_attitude_control(self, kind, payload, received_at):
         if kind == ATTITUDE_CONTROL_COMPACT_TYPE:
@@ -115,9 +134,8 @@ class TelemetryState:
                 self.series.invalid += 1
                 return
             else:
-                self.attitude_control_elapsed_us += dt
                 gap = ds > 1 or dt > 50000
-        t = self.attitude_control_elapsed_us / 1e6
+        t = self.control_clock.seconds("attitude", stamp)
         roll, pitch, _ = attitude_degrees(q)
         target_roll, target_pitch = map(math.degrees, values[8:10])
         correction = values[10:] if flags else (math.nan,) * 4
@@ -256,9 +274,12 @@ class TelemetryState:
                 if ds >= 2**31:
                     self.series.resets += 1
                     self.new_connection()
-            if self.rate_start is None:
-                self.rate_start = received_at
-            t = received_at - self.rate_start
+            stamp = None if values[1:4] == (0, 0, 1) else values[1]
+            previous = self.control_clock.latest_us.get("rate")
+            if stamp is not None and previous is not None and (stamp - previous) % 2**32 >= 2**31:
+                self.series.resets += 1
+                self.new_connection()
+            t = self.control_clock.seconds("rate", stamp)
             axes = values[4:] if values[3] & 2 else (float("nan"),) * 16
             self.rate_points.append((t, *axes))
             while self.rate_points and self.rate_points[0][0] < t - 10:
@@ -296,7 +317,7 @@ class TelemetryState:
                 self.latest_rate = self.rate_received_at = self.rate_last = None
                 self.rate_points.clear()
                 self.reset_attitude()
-                self.rate_start = None
+                self.control_clock = ControlClock()
                 self.latest_rc = self.rc_last = self.rc_received_at = None
                 self.reset_battery()
                 self.segment += 1

@@ -366,12 +366,14 @@ static void test_full(void) {
     seed_legacy_tail();
     reboot();
     until(APP_FLASH_JOURNAL_READY);
+    assert(app_flash_journal_used_percent() == 99U);
     assert(app_flash_journal_begin(now_ms));
     until(APP_FLASH_JOURNAL_OPEN);
     assert(app_flash_journal_append(large_frame, sizeof(large_frame), now_ms));
     until(APP_FLASH_JOURNAL_OPEN);
     assert(app_flash_journal_append(large_frame, sizeof(large_frame), now_ms));
     until(APP_FLASH_JOURNAL_FULL);
+    assert(app_flash_journal_used_percent() == 100U);
     assert(programs == 4 && !app_flash_journal_begin(now_ms));
     const app_flash_journal_page_t end =
         decode(PAGE_COUNT - 1, APP_FLASH_JOURNAL_END);
@@ -379,6 +381,7 @@ static void test_full(void) {
            end.written_frames == 2);
     reboot();
     until(APP_FLASH_JOURNAL_FULL);
+    assert(app_flash_journal_used_percent() == 100U);
     assert(app_flash_journal_status().next_page == PAGE_COUNT);
     assert(app_flash_journal_status().interrupted_sessions == 1);
 }

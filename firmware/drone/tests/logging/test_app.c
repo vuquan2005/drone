@@ -168,7 +168,9 @@ bool app_receiver_send_attitude(const float body_to_ned[4]) {
     attitude_transmissions++;
     return true;
 }
-bool app_receiver_send_battery_voltage(uint16_t voltage_mv) {
+bool app_receiver_send_battery_voltage(uint16_t voltage_mv,
+                                       uint32_t capacity_mah) {
+    (void)capacity_mah;
     (void)voltage_mv;
     return true;
 }

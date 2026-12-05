@@ -606,6 +606,18 @@ app_flash_journal_status_t app_flash_journal_status(void) {
     return journal.status;
 }
 
+uint8_t app_flash_journal_used_percent(void) {
+    switch (journal.status.state) {
+    case APP_FLASH_JOURNAL_SCANNING:
+    case APP_FLASH_JOURNAL_FAULT:
+        return 0U;
+    case APP_FLASH_JOURNAL_FULL:
+        return 100U;
+    default:
+        return (uint8_t)(100U * journal.status.next_page / journal.data_limit);
+    }
+}
+
 bool app_flash_journal_begin(uint32_t now_ms) {
     if (journal.status.state != APP_FLASH_JOURNAL_READY) {
         return false;

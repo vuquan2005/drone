@@ -56,9 +56,11 @@ bool app_receiver_send_attitude(const float body_to_ned[4]);
 
 /** Offer a pack-voltage frame to the existing CRSF UART TX buffer.
  * @param voltage_mv Total pack voltage in millivolts.
+ * @param capacity_mah Value for the CRSF consumed capacity field.
  * @return True when TX starts, false when the UART is unavailable or busy.
  * Foreground only. Does not wait for UART completion.
  */
-bool app_receiver_send_battery_voltage(uint16_t voltage_mv);
+bool app_receiver_send_battery_voltage(uint16_t voltage_mv,
+                                       uint32_t capacity_mah);
 
 #endif

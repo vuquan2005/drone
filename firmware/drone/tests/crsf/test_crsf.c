@@ -36,15 +36,21 @@ static void test_battery_voltage(void) {
     const uint8_t battery[] = {0xc8, 0x0a, 0x08, 0x00, 0x7e, 0x00,
                                0x00, 0x00, 0x00, 0x00, 0x00, 0x7f};
     uint8_t tx[CRSF_BATTERY_FRAME_SIZE];
-    assert(crsf_encode_battery_voltage(12550U, tx, sizeof(tx)) == sizeof(tx));
+    assert(crsf_encode_battery_voltage(12550U, 0U, tx, sizeof(tx)) ==
+           sizeof(tx));
     assert(memcmp(tx, battery, sizeof(tx)) == 0);
-    assert(crsf_encode_battery_voltage(12600U, tx, sizeof(tx) - 1U) == 0U);
-    assert(crsf_encode_battery_voltage(12600U, NULL, sizeof(tx)) == 0U);
+    assert(crsf_encode_battery_voltage(12600U, 0U, tx, sizeof(tx) - 1U) == 0U);
+    assert(crsf_encode_battery_voltage(12600U, 0U, NULL, sizeof(tx)) == 0U);
     assert(memcmp(tx, battery, sizeof(tx)) == 0);
-    assert(crsf_encode_battery_voltage(12549U, tx, sizeof(tx)) == sizeof(tx));
+    assert(crsf_encode_battery_voltage(12549U, 0U, tx, sizeof(tx)) ==
+           sizeof(tx));
     assert(tx[3] == 0U && tx[4] == 125U);
-    assert(crsf_encode_battery_voltage(65535U, tx, sizeof(tx)) == sizeof(tx));
+    assert(crsf_encode_battery_voltage(65535U, 0U, tx, sizeof(tx)) ==
+           sizeof(tx));
     assert(tx[3] == 0x02U && tx[4] == 0x8fU);
+    assert(crsf_encode_battery_voltage(12600U, 0x012345U, tx, sizeof(tx)) ==
+           sizeof(tx));
+    assert(tx[4] == 126U && tx[7] == 1U && tx[8] == 0x23U && tx[9] == 0x45U);
 }
 
 static void test_attitude(void) {

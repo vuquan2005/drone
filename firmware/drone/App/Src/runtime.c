@@ -1,6 +1,10 @@
 #include "runtime.h"
 #include "app.h"
 #include "app_battery.h"
+#include "app_flash_recorder.h"
+#if DRONE_FLASH_RECORD
+#include "app_flash_journal.h"
+#endif
 #include "app_log.h"
 #include "app_receiver.h"
 #include "app_telemetry.h"
@@ -142,8 +146,16 @@ static void process_crsf_telemetry(uint32_t now_ms) {
         now_ms - last_crsf_attitude_ms >= CRSF_TX_GUARD_MS) {
         last_crsf_battery_ms = now_ms;
         app_battery_sample_t battery;
-        if (app_battery_get_sample(now_ms, &battery))
-            (void)app_receiver_send_battery_voltage(battery.average_mv);
+        if (app_battery_get_sample(now_ms, &battery)) {
+            uint32_t capacity = 0U;
+#if DRONE_FLASH_RECORD
+            // Temporarily publish flash usage percent through Capa.
+            if (mode == RUNTIME_FLIGHT)
+                capacity = app_flash_journal_used_percent();
+#endif
+            (void)app_receiver_send_battery_voltage(battery.average_mv,
+                                                    capacity);
+        }
     }
 }
 

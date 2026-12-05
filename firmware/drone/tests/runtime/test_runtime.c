@@ -75,7 +75,9 @@ bool bsp_battery_adc_try_read(uint16_t *raw) {
     return true;
 }
 void bsp_battery_adc_cancel(void) {}
-bool app_receiver_send_battery_voltage(uint16_t voltage_mv) {
+bool app_receiver_send_battery_voltage(uint16_t voltage_mv,
+                                       uint32_t capacity_mah) {
+    (void)capacity_mah;
     ++battery_transmissions;
     battery_voltage_mv = voltage_mv;
     return true;

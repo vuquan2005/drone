@@ -59,13 +59,14 @@ uint8_t crsf_encode_attitude(const float body_to_ned[4], uint8_t *frame,
 /** Encode a CRSF Battery Sensor (0x08) broadcast frame.
  * @param voltage_mv Total pack voltage in millivolts, rounded to 100 mV on
  * wire.
+ * Current and remaining percentage are sent as zero placeholders.
+ * @param capacity_mah Value for the 24-bit capacity field, saturated to fit.
  * @param frame Destination buffer.
  * @param capacity Writable bytes in frame.
  * @return Frame size, or zero for a NULL pointer or insufficient capacity.
- * Current, consumed capacity and remaining percentage are sent as zero
- * placeholders. Leaves the destination unchanged on failure. No I/O.
+ * Leaves the destination unchanged on failure. No I/O.
  */
-uint8_t crsf_encode_battery_voltage(uint16_t voltage_mv, uint8_t *frame,
-                                    size_t capacity);
+uint8_t crsf_encode_battery_voltage(uint16_t voltage_mv, uint32_t capacity_mah,
+                                    uint8_t *frame, size_t capacity);
 
 #endif

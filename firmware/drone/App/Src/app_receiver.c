@@ -82,9 +82,10 @@ bool app_receiver_send_attitude(const float body_to_ned[4]) {
     return length != 0U && bsp_receiver_try_send(frame, length);
 }
 
-bool app_receiver_send_battery_voltage(uint16_t voltage_mv) {
+bool app_receiver_send_battery_voltage(uint16_t voltage_mv,
+                                       uint32_t capacity_mah) {
     uint8_t frame[CRSF_BATTERY_FRAME_SIZE];
-    const uint8_t length =
-        crsf_encode_battery_voltage(voltage_mv, frame, sizeof(frame));
+    const uint8_t length = crsf_encode_battery_voltage(voltage_mv, capacity_mah,
+                                                       frame, sizeof(frame));
     return length != 0U && bsp_receiver_try_send(frame, length);
 }

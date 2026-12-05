@@ -70,6 +70,11 @@ void app_flash_journal_process(uint32_t now_ms);
  * meaningful in FAULT. */
 app_flash_journal_status_t app_flash_journal_status(void);
 
+/** @brief Return whole percent of log space consumed across all sessions.
+ * Rounds down, reports 100 when full and zero during scan or on fault.
+ * Foreground only, no flash I/O. */
+uint8_t app_flash_journal_used_percent(void);
+
 /** @brief Schedule a BEGIN page if READY, with at least two DATA pages free.
  * @param now_ms Session start uptime.
  * @return True if accepted. Wait for OPEN before submitting frames. */

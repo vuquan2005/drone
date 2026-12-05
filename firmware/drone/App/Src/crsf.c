@@ -52,8 +52,8 @@ uint8_t crsf_encode_flight_mode(const char *label, uint8_t *frame,
     return (uint8_t)(length + 5U);
 }
 
-uint8_t crsf_encode_battery_voltage(uint16_t voltage_mv, uint8_t *frame,
-                                    size_t capacity) {
+uint8_t crsf_encode_battery_voltage(uint16_t voltage_mv, uint32_t capacity_mah,
+                                    uint8_t *frame, size_t capacity) {
     if (frame == NULL || capacity < CRSF_BATTERY_FRAME_SIZE)
         return 0U;
 
@@ -63,7 +63,14 @@ uint8_t crsf_encode_battery_voltage(uint16_t voltage_mv, uint8_t *frame,
     frame[2] = CRSF_TYPE_BATTERY_SENSOR;
     frame[3] = (uint8_t)(voltage >> 8U);
     frame[4] = (uint8_t)voltage;
-    memset(&frame[5], 0, 6U);
+    const uint32_t consumed =
+        capacity_mah > 0xffffffU ? 0xffffffU : capacity_mah;
+    frame[5] = 0U;
+    frame[6] = 0U;
+    frame[7] = (uint8_t)(consumed >> 16U);
+    frame[8] = (uint8_t)(consumed >> 8U);
+    frame[9] = (uint8_t)consumed;
+    frame[10] = 0U;
     frame[11] = crc8(&frame[2], CRSF_BATTERY_FRAME_SIZE - 3U);
     return CRSF_BATTERY_FRAME_SIZE;
 }

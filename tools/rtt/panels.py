@@ -14,6 +14,53 @@ AXIS_COLORS = ("#d1495b", "#218739", "#246bc1")
 AXIS_LINE_WIDTH = 1
 
 
+class TimeAxisGroup:
+    """Share numeric time limits across plots regardless of their geometry."""
+
+    def __init__(self, plots):
+        self.views = [plot.getViewBox() for plot in plots]
+        self.syncing = False
+        for view in self.views:
+            view.sigXRangeChanged.connect(self.sync_range)
+        self.set_range(0, 10)
+
+    def sync_range(self, source, limits):
+        if self.syncing:
+            return
+        self.syncing = True
+        try:
+            for view in self.views:
+                if view is not source:
+                    view.setXRange(*limits, padding=0)
+        finally:
+            self.syncing = False
+
+    def set_range(self, start, end):
+        self.sync_range(None, (start, end))
+
+
+def update_time_range(axis, data, follow):
+    if not follow:
+        for view in axis.views:
+            view.enableAutoRange(axis="y")
+    if follow or not data.size:
+        first = min(0, data[:, 0].min()) if data.size else 0
+        end = max(first + 10, data[-1, 0]) if data.size else 10
+        start = end - 10
+    else:
+        start, end = data[:, 0].min(), data[:, 0].max()
+        padding = max(0.05, (end - start) * 0.02)
+        start, end = start - padding, end + padding
+    axis.set_range(start, end)
+
+
+def update_curve(curve, data, column):
+    if data.size:
+        curve.setData(data[:, 0], data[:, column], symbol="o" if len(data) == 1 else None)
+    else:
+        curve.setData([], [], symbol=None)
+
+
 def imu_display_points(series, config):
     """Apply the segment's FRD calibration to a copy of the plotted samples."""
     points = np.asarray(series.points, dtype=float)
@@ -74,7 +121,7 @@ class ImuPanel(pg.GraphicsLayoutWidget):
                     for label, color in zip(labels, AXIS_COLORS)
                 ]
             )
-        self.plots[1].setXLink(self.plots[0])
+        self.time_axis = TimeAxisGroup(self.plots)
 
     def update_series(self, series, config=None, follow=True):
         points, accel_status, gyro_status = imu_display_points(series, config)
@@ -82,13 +129,8 @@ class ImuPanel(pg.GraphicsLayoutWidget):
         self.plots[1].setTitle(f"Gyroscope · {gyro_status}")
         for group, curves in enumerate(self.curves):
             for axis, curve in enumerate(curves):
-                if points.size:
-                    curve.setData(points[:, 0], points[:, 1 + group * 3 + axis])
-                else:
-                    curve.setData([], [])
-        if points.size and follow:
-            end = max(10, points[-1, 0])
-            self.plots[0].setXRange(end - 10, end, padding=0)
+                update_curve(curve, points, 1 + group * 3 + axis)
+        update_time_range(self.time_axis, points, follow)
 
 
 class RatePanel(QtWidgets.QWidget):
@@ -144,10 +186,9 @@ class RatePanel(QtWidgets.QWidget):
             plot.setLabel("left", unit)
             plot.getAxis("left").enableAutoSIPrefix(False)
             if row == 2:
-                plot.setLabel("bottom", "Elapsed time", units="s")
+                plot.setLabel("bottom", "Control MCU time", units="s")
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.addLegend()
-            plot.setXRange(0, 10, padding=0)
             for name, column, color in traces:
                 self.curves.append(
                     (
@@ -159,9 +200,8 @@ class RatePanel(QtWidgets.QWidget):
                         column,
                     )
                 )
-            if self.plots:
-                plot.setXLink(self.plots[0])
             self.plots.append(plot)
+        self.time_axis = TimeAxisGroup(self.plots)
 
     def setText(self, text):
         self.status.setText(text)
@@ -172,10 +212,8 @@ class RatePanel(QtWidgets.QWidget):
     def update_points(self, points, follow=True):
         data = np.asarray(points, dtype=float)
         for curve, column in self.curves:
-            curve.setData(data[:, 0], data[:, column]) if data.size else curve.setData([], [])
-        if data.size and follow:
-            end = max(10, data[-1, 0])
-            self.plots[0].setXRange(end - 10, end, padding=0)
+            update_curve(curve, data, column)
+        update_time_range(self.time_axis, data, follow)
 
 
 class BatteryPanel(pg.PlotWidget):
@@ -350,10 +388,7 @@ class AttitudePanel(QtWidgets.QWidget):
             self.set_saved_snapshots(state.attitude_snapshots)
         data = np.asarray(state.attitude_points, dtype=float)
         for axis, curve in enumerate(self.curves, 1):
-            if data.size:
-                curve.setData(data[:, 0], data[:, axis])
-            else:
-                curve.setData([], [])
+            update_curve(curve, data, axis)
         self.plot.setLabel("bottom", "Elapsed time", units="s")
         if saved:
             self.plot.enableAutoRange()
@@ -383,16 +418,15 @@ class AttitudeControlPanel(QtWidgets.QWidget):
             plot.setLabel("left", unit)
             plot.getAxis("left").enableAutoSIPrefix(False)
             if index >= 2:
-                plot.setLabel("bottom", "Elapsed time", units="s")
+                plot.setLabel("bottom", "Control MCU time", units="s")
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.addLegend()
             self.curves.extend(
                 plot.plot(name=name, pen=pg.mkPen(color, width=AXIS_LINE_WIDTH), connect="finite")
                 for name, color in traces
             )
-            if self.plots:
-                plot.setXLink(self.plots[0])
             self.plots.append(plot)
+        self.time_axis = TimeAxisGroup(self.plots)
         self.status.setText("Waiting for attitude control (SC MIDDLE/HIGH)")
 
     def update_control(self, state, now=None):
@@ -413,16 +447,8 @@ class AttitudeControlPanel(QtWidgets.QWidget):
             self.status.setText(f"{source} · {status} · estimate age {estimate_age_ms:.2f} ms")
         data = np.asarray(state.attitude_control_points, dtype=float)
         for column, curve in enumerate(self.curves, 1):
-            if data.size:
-                curve.setData(data[:, 0], data[:, column])
-            else:
-                curve.setData([], [])
-        if now is None:
-            for plot in self.plots:
-                plot.enableAutoRange()
-        else:
-            end = max(10, data[-1, 0]) if data.size else 10
-            self.plots[0].setXRange(end - 10, end, padding=0)
+            update_curve(curve, data, column)
+        update_time_range(self.time_axis, data, follow=now is not None)
 
 
 # Nominal channel endpoints used by firmware/drone/App/Inc/app_command.h.

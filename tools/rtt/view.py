@@ -139,7 +139,11 @@ class Viewer(QtWidgets.QMainWindow):
         splitter.addWidget(tabs)
         self.log_panel = LogPanel()
         splitter.addWidget(self.log_panel)
-        splitter.setSizes([500, 230])
+        splitter.setCollapsible(0, False)
+        splitter.setCollapsible(1, True)
+        splitter.setStretchFactor(0, 1)
+        splitter.setStretchFactor(1, 0)
+        splitter.setSizes([610, 120])
         self.log_stream = Stream(args.host, args.log_port, self)
         self.data_stream = Stream(args.host, args.data_port, self, binary=True)
         self.log_stream.record.connect(self.on_log)
@@ -228,10 +232,6 @@ class Viewer(QtWidgets.QMainWindow):
         self.rate_panel.update_points(state.rate_points, follow=False)
         self.attitude_panel.update_attitude(state)
         self.attitude_control_panel.update_control(state)
-        for plot in (*self.imu_panel.plots, *self.rate_panel.plots):
-            plot.enableAutoRange()
-        for plot in self.rate_panel.plots[-2:]:
-            plot.setLabel("bottom", "MCU time from first rate sample", units="s")
         self.receiver_panel.update_sample(state.latest_rc, 0, True, saved=True)
         self.receiver_panel.set_saved_snapshots(state.rc_snapshots)
         self.mcu_stats.update_sample(state.latest_stats, 0)
@@ -241,7 +241,7 @@ class Viewer(QtWidgets.QMainWindow):
             else "No saved MCU statistics in this segment"
         )
         self.rate_panel.setText(
-            "Saved rate · MCU time · streams have independent time origins"
+            "Saved rate · MCU time shared with Attitude Control"
             if state.latest_rate is not None
             else "No saved rate telemetry in this segment"
         )
@@ -267,10 +267,7 @@ class Viewer(QtWidgets.QMainWindow):
         self.live_button.hide()
         self.record_button.setEnabled(True)
         self.imu_panel.update_series(self.telemetry.series)
-        self.imu_panel.plots[0].setXRange(0, 10, padding=0)
-        self.rate_panel.plots[0].setXRange(0, 10, padding=0)
-        for plot in self.rate_panel.plots[-2:]:
-            plot.setLabel("bottom", "Host time from segment start", units="s")
+        self.rate_panel.update_points(())
         self.resume_streams()
 
     def pause_streams(self):

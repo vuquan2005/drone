@@ -172,8 +172,16 @@ Nếu phiên thiếu snapshot, tab này sẽ báo thiếu cấu hình khi mở l
 Chọn **Open session…** và thư mục phiên để xem dữ liệu đã lưu, **Segment** để
 chọn đoạn, hoặc **Return to live** để nối lại. Viewer không sửa file nguồn;
 không mở phiên khi đang ghi. Log hiển thị tối đa 2000 dòng cuối và không đồng
-bộ theo segment; các đồ thị không có trục thời gian chung. File chỉ có log
-chưa được hỗ trợ.
+bộ theo segment. File chỉ có log chưa được hỗ trợ.
+
+**Rate · FRD** và **Attitude Control** dùng cùng mốc thời gian MCU trong
+mỗi segment khi xem live và khi mở bản ghi. Rate đặt mẫu tại thời điểm gyro
+(`t_sample_us`), còn Attitude Control đặt mẫu tại thời điểm tính vòng ngoài
+(`t_control_us`). Mốc 0 lấy từ timestamp hợp lệ đầu tiên theo thứ tự đọc,
+nên có thể khác giữa live và bản ghi. Hiệu thời gian giữa các mẫu được giữ
+theo đồng hồ MCU, kể cả lúc bộ đếm 32 bit quay vòng. Phép ghép mốc hai luồng
+giả định hai mẫu đầu cách nhau dưới 2³¹ µs (khoảng 35 phút 47 giây). Các
+tab còn lại dùng mốc riêng.
 
 ### Điện áp pin
 

@@ -61,8 +61,8 @@ def read_flash_session_info(directory):
 def read_session(directory):
     """Return segment snapshots and session-wide log tail; reject malformed rows.
 
-    Each stream keeps its own MCU time origin. No cross-stream alignment is
-    inferred. A finite row budget prevents accidentally exhausting host memory.
+    Rate and attitude control share an MCU time origin per segment. A finite
+    row budget prevents accidentally exhausting host memory.
     """
     directory = Path(directory)
     segments = {}
@@ -147,7 +147,6 @@ def read_session(directory):
                             state.attitude_points = deque(state.attitude_points)
                         if kind == 7 and state.attitude_control_points.maxlen is not None:
                             state.attitude_control_points = deque(state.attitude_control_points)
-                        # Rate CSV has MCU timestamps, unlike the live host-time plot.
                         timestamp_scale = 1000 if kind == BATTERY_TYPE else 1e6
                         if state.feed((1, kind, payload), elapsed / timestamp_scale) is None:
                             raise ValueError("invalid telemetry payload")

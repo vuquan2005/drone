@@ -1,0 +1,82 @@
+#include "flight_control.h"
+#include <stdlib.h>
+#include <string.h>
+
+/* The host ABI exchanges scalar values and arrays, and owns the opaque state.
+ */
+void *drone_control_create(const float kp[3], const float ki[3],
+                           const float kd[3], const float max_rate_radps[3],
+                           uint32_t period_us) {
+    flight_control_t *state = malloc(sizeof *state);
+    if (!state)
+        return NULL;
+    const flight_control_config_t config = {
+        .imu_hz = 800,
+        .mahony_hz = 200,
+        .attitude_hz = 100,
+        .imu_timeout_us = 20000,
+        .gyro_lpf_hz = 80.0f,
+        .accel_lpf_hz = 30.0f,
+        .mahony_kp_per_s = 2.0f,
+        .attitude_kp_per_s = 4.14f,
+        .gravity_min_mps2 = 0.9f * 9.80665f,
+        .gravity_max_mps2 = 1.1f * 9.80665f,
+    };
+    flight_rate_config_t rate = {.period_us = period_us};
+    for (unsigned i = 0; i < RATE_AXIS_COUNT; ++i) {
+        rate.max_rate_radps[i] = max_rate_radps[i];
+        rate.axis[i] = (rate_axis_config_t){
+            .kp = kp[i],
+            .ki = ki[i],
+            .kd = kd[i],
+            .integral_limit = 0.10f,
+            .output_limit = 1.0f,
+            .d_filter_tau_s = 0.008f,
+        };
+    }
+    if (!flight_control_init(state, &config) ||
+        !flight_control_configure_rate(state, &rate)) {
+        free(state);
+        return NULL;
+    }
+    return state;
+}
+
+void drone_control_destroy(void *handle) {
+    free(handle);
+}
+
+void drone_control_push_imu(void *handle, uint32_t t_read_us,
+                            const float gyro_radps[3],
+                            const float accel_mps2[3]) {
+    flight_control_imu_sample_t sample = {.t_read_us = t_read_us};
+    memcpy(sample.gyro_radps, gyro_radps, sizeof sample.gyro_radps);
+    memcpy(sample.accel_mps2, accel_mps2, sizeof sample.accel_mps2);
+    flight_control_push_imu(handle, &sample);
+}
+
+int32_t drone_control_step(void *handle, uint32_t now_us, int32_t valid,
+                           int32_t attitude_mode, float throttle,
+                           const float rate_radps[3], const float tilt_rad[2]) {
+    flight_control_setpoint_t setpoint = {
+        .valid = valid != 0,
+        .mode = attitude_mode ? FLIGHT_CONTROL_MODE_ATTITUDE
+                              : FLIGHT_CONTROL_MODE_RATE,
+        .throttle = throttle,
+    };
+    memcpy(setpoint.rate_radps, rate_radps, sizeof setpoint.rate_radps);
+    memcpy(setpoint.tilt_rad, tilt_rad, sizeof setpoint.tilt_rad);
+    return (int32_t)flight_control_step(handle, now_us, &setpoint);
+}
+
+int32_t drone_control_get_motors(const void *handle, int32_t motor_q15[4]) {
+    return flight_control_get_motors(handle, motor_q15);
+}
+
+void drone_control_invalidate_imu(void *handle) {
+    flight_control_invalidate_imu(handle);
+}
+
+void drone_control_reset_controller(void *handle) {
+    flight_control_reset_controller(handle);
+}

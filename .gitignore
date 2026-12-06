@@ -84,7 +84,8 @@ cmake-build-*/
 *.synctex.gz
 *.toc
 *.xdv
-!report/build/main.pdf
+/report/build/*
+!/report/build/main.pdf
 
 # KiCad local state, locks, automatic backups and recovery files
 **/.history/

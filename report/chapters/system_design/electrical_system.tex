@@ -1,5 +1,5 @@
 % !TEX root = ../../main.tex
-\section{Sơ đồ nguyên lý và kết nối hệ thống điện}
+\section{Thiết kế mạch điện}
 \label{sec:design-electrical-system}
 % PNGs exported from hardware/kicad/Quadrotor_Wiring.kicad_sch with kicad-cli.
 
@@ -10,7 +10,7 @@
 	\label{fig:design-electrical-blocks}
 \end{figure}
 
-Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm ba khối chức năng: khối nguồn, khối điều khiển và khối cơ cấu chấp hành. Pin LiPo 3S cấp nguồn cho bốn ESC, còn STM32 gửi lệnh PWM đến từng ESC để điều khiển động cơ. Nhánh BEC của ESC2 cấp nguồn 5 V cho khối điều khiển; các khối dùng chung GND.
+Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm ba khối chức năng: khối nguồn, khối điều khiển và khối cơ cấu chấp hành. Pin LiPo 3S cấp nguồn cho bốn ESC, còn STM32 gửi lệnh PWM đến từng ESC để điều khiển động cơ. Nhánh BEC của ESC2 cấp nguồn 5 V cho khối điều khiển. Các khối đều sử dụng chung GND.
 
 \subsection{Khối nguồn}
 \label{subsec:design-power-block}
@@ -29,10 +29,12 @@ Pin LiPo 3S cấp trực tiếp cho bốn ESC qua đường \texttt{VBAT\_LIPO}.
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=\linewidth,height=18cm,keepaspectratio]{figures/ch03/control-block.png}
+	\includegraphics[width=\linewidth,height=15.5cm,keepaspectratio]{figures/ch03/control-block.png}
 	\caption{Sơ đồ nguyên lý khối điều khiển.}
 	\label{fig:design-control-block-schematic}
 \end{figure}
+
+Trong \fref{fig:design-control-block-schematic}, STM32F103VET6 nhận dữ liệu gia tốc và vận tốc góc từ BMI160 qua SPI, đồng thời nhận lệnh từ bộ thu ELRS qua UART. Từ dữ liệu phản hồi và lệnh nhận được, STM32 tạo bốn tín hiệu PWM để điều khiển các ESC. Nhánh đo điện áp pin dùng bộ chia áp và tụ lọc để đưa tín hiệu về đầu vào ADC. Hai LED được nối qua điện trở hạn dòng và dùng để hiển thị trạng thái.
 
 \clearpage
 \subsection{Khối cơ cấu chấp hành}
@@ -46,3 +48,18 @@ Pin LiPo 3S cấp trực tiếp cho bốn ESC qua đường \texttt{VBAT\_LIPO}.
 \end{figure}
 
 Khối cơ cấu chấp hành gồm bốn tổ hợp ESC--động cơ--cánh quạt. Bốn lệnh PWM từ STM32 được đưa tới ESC1, ESC2, ESC3 và ESC4 lần lượt qua PB9, PB8, PB7 và PB6. Mỗi ESC nhận nguồn pin và lệnh PWM riêng, tạo ba pha U, V, W để điều khiển động cơ. Chênh lệch lực đẩy giữa bốn cụm tạo mômen hiệu chỉnh tư thế. Đường 5 V từ BEC của ESC2 được nối về khối điều khiển.
+
+\clearpage
+\subsection{Thiết kế mạch in}
+\label{subsec:design-control-pcb}
+
+Từ sơ đồ nguyên lý, nhóm thiết kế mạch in (PCB) trong KiCad để bố trí các hàng chân cắm cho bo STM32, module BMI160, bộ thu ELRS và bốn đầu nối ESC. Mạch in cũng bố trí linh kiện cho nhánh đo điện áp pin, hai LED và các lỗ bắt vít để cố định bo lên khung.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\linewidth]{figures/ch03/control-pcb-render.png}
+	\caption{Hình dựng 3D mặt trên của thiết kế mạch in khối điều khiển từ KiCad.}
+	\label{fig:design-control-pcb}
+\end{figure}
+
+Thiết kế trong \fref{fig:design-control-pcb} chưa được chế tạo. Mô hình thực nghiệm sử dụng cụm điều khiển lắp trên bo mạch lỗ đã trình bày tại \secref{subsec:design-control-assembly}.

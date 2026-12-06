@@ -109,8 +109,10 @@ fp-info-cache
 /firmware/**/CMakeUserPresets.json
 /firmware/**/compile_commands.json
 
-# Local reference repositories
+
+# Local resources
 /docs/external/repos
+/docs/external/reports
 
 # Local reference metadata, PDF sync state and extracted images
 /docs/references/**/*.jpeg

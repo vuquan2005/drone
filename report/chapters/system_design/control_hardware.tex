@@ -116,16 +116,3 @@ Bộ thu nhận lệnh vô tuyến từ tay điều khiển Jumper T20 V2 và ch
 \end{table}
 
 Ở phía vô tuyến, bộ thu tiếp nhận tín hiệu từ tay điều khiển qua anten ngoài. Lệnh nhận được chuyển đến STM32 qua cặp chân TX và RX, còn hai chân VCC và GND cấp nguồn cho bộ thu. Như vậy, đường truyền lệnh và đường cấp nguồn có các chân kết nối riêng; điện áp cấp và dòng tiêu thụ được xác định theo loại module sử dụng.
-
-\clearpage
-\subsection{Lắp ráp cụm điều khiển}
-\label{subsec:design-control-assembly}
-
-\begin{figure}[H]
-	\centering
-	\includegraphics[trim=300bp 22bp 75bp 0,clip,width=0.85\linewidth,height=14cm,keepaspectratio]{figures/ch03/control-assembly.jpg}
-	\caption{Cụm điều khiển được lắp trên bo mạch lỗ.}
-	\label{fig:design-control-assembly}
-\end{figure}
-
-Bo STM32 và module cảm biến được bố trí trên cùng một bo mạch lỗ, tạo thành cụm điều khiển để lắp vào thân quadrotor. Các hàng chân cắm đưa kết nối của bo xử lý ra ngoài, còn dây nối liên kết bộ thu vô tuyến với cụm mạch. Bộ thu được bọc bảo vệ và nối với anten chữ T đặt tách khỏi bo. Các vị trí bắt vít ở góc bo tạo điểm liên kết cơ khí khi đưa cụm điều khiển lên khung.

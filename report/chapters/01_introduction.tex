@@ -8,11 +8,9 @@
 \section{Tổng quan tình hình nghiên cứu và phát triển}
 \label{sec:introduction-history}
 
-Cấu hình thiết bị bay bốn rôto đã xuất hiện từ đầu thế kỷ XX. Năm 1907, Gyroplane Breguet--Richet số 1 được thử nghiệm nâng khỏi mặt đất nhưng vẫn cần người dưới mặt đất hỗ trợ giữ ổn định~\cite{artsmetiers1907gyroplane}. Việc tạo đủ lực nâng do đó mới chỉ đáp ứng một phần yêu cầu hoạt động; thiết bị còn cần khả năng điều chỉnh tư thế khi có sai lệch.
+Cấu hình thiết bị bay bốn rôto đã xuất hiện từ đầu thế kỷ XX. Năm 1907, Gyroplane Breguet--Richet số 1 có thể nâng khỏi mặt đất khi được hỗ trợ giữ ổn định~\cite{artsmetiers1907gyroplane}. Sự phát triển của cảm biến quán tính, nguồn điện và bộ xử lý nhúng sau đó cho phép tích hợp điều khiển phản hồi trên các quadrotor cỡ nhỏ~\cite{bouabdallah2004design}.
 
-Sự phát triển của cảm biến quán tính vi cơ điện tử, nguồn điện và bộ xử lý nhúng tạo điều kiện thu nhỏ hệ thống đo lường và điều khiển. Các quadrotor cỡ nhỏ có thể tích hợp cảm biến để đo chuyển động, bộ xử lý để tính toán và cơ cấu chấp hành để thay đổi lực đẩy. Đây là cơ sở xây dựng vòng điều khiển phản hồi, trong đó trạng thái đo hoặc ước lượng được so sánh với giá trị mong muốn để xác định tác động hiệu chỉnh~\cite{bouabdallah2004design}.
-
-Năm 2004, Bouabdallah, Murrieri và Siegwart công bố nghiên cứu thiết kế và điều khiển quadrotor OS4 tại Trường Bách khoa Liên bang Lausanne (EPFL). Công trình kết hợp thiết kế cơ khí, mô hình động lực học, hệ thống cảm biến và thử nghiệm điều khiển tư thế~\cite{bouabdallah2004design}. Bệ thử trong \fref{fig:os4-test-bench} giới hạn một số bậc tự do để khảo sát chuyển động quay. Cách tiếp cận này cho phép nghiên cứu đáp ứng tư thế trong điều kiện có ràng buộc trước khi mở rộng sang thử nghiệm bay.
+Năm 2004, Bouabdallah và cộng sự kết hợp thiết kế cơ khí, mô hình động lực học và đo lường quán tính trên quadrotor OS4. Nhóm dùng bệ thử giới hạn một số bậc tự do để khảo sát đáp ứng tư thế trước khi thử bay (\fref{fig:os4-test-bench})~\cite{bouabdallah2004design}.
 
 \begin{figure}[htbp]
 	\centering
@@ -21,14 +19,28 @@ Năm 2004, Bouabdallah, Murrieri và Siegwart công bố nghiên cứu thiết k
 	\label{fig:os4-test-bench}
 \end{figure}
 
-Cũng trong năm 2004, Bouabdallah, Noth và Siegwart khảo sát điều khiển tỉ lệ--tích phân--vi phân (PID) và điều khiển tối ưu tuyến tính toàn phương (LQ) cho OS4. Các phương án được đánh giá bằng mô phỏng và thử nghiệm trên bệ; kết quả thử bay ban đầu với PID cho thấy khả năng ổn định tư thế khi nhiễu nhỏ. Nghiên cứu đồng thời chỉ ra ảnh hưởng của sai số mô hình và động lực học cơ cấu chấp hành đến đáp ứng~\cite{bouabdallah2004pidlqr}. Điều này cho thấy chất lượng điều khiển phụ thuộc cả luật điều khiển lẫn mức độ mô tả đúng hệ động lực.
+Cũng trên OS4, Bouabdallah và cộng sự khảo sát điều khiển tỉ lệ--tích phân--vi phân (PID) và điều khiển tối ưu tuyến tính toàn phương (LQ). Kết quả thử bay ban đầu với PID cho thấy khả năng ổn định tư thế khi nhiễu nhỏ. Nghiên cứu cũng chỉ ra ảnh hưởng của sai số mô hình và đặc tính động lực học của cơ cấu chấp hành đến đáp ứng~\cite{bouabdallah2004pidlqr}.
 
-Các nghiên cứu về sau mở rộng sang chuyển động có góc nghiêng lớn và bám quỹ đạo. Năm 2010, Lee, Leok và McClamroch đề xuất điều khiển hình học sử dụng ma trận quay để biểu diễn tư thế, tránh điểm kỳ dị của biểu diễn góc Euler; các tính chất của hệ kín được phân tích và minh họa bằng mô phỏng~\cite{lee2010geometric}. Năm 2011, Mellinger và Kumar kết hợp sinh quỹ đạo tối ưu với điều khiển phi tuyến, đồng thời kiểm chứng khả năng bám quỹ đạo ba chiều bằng thực nghiệm~\cite{mellinger2011minimum}. Những công trình này xét miền chuyển động rộng hơn bài toán cân bằng quanh tư thế nằm ngang.
+Các nghiên cứu sau đó mở rộng sang chuyển động có góc nghiêng lớn và bám quỹ đạo. Năm 2010, Lee, Leok và McClamroch dùng ma trận quay trong điều khiển hình học để tránh điểm kỳ dị của góc Euler~\cite{lee2010geometric}. Năm 2011, Mellinger và Kumar kết hợp sinh quỹ đạo tối ưu với điều khiển phi tuyến và kiểm chứng khả năng bám quỹ đạo ba chiều bằng thực nghiệm~\cite{mellinger2011minimum}.
 
-Ở Việt Nam, Hoàng Văn Huy công bố nghiên cứu năm 2024 về mô hình quadrotor có xét cơ cấu chấp hành là động cơ điện một chiều với bộ điều khiển thích nghi. Hệ thống được kiểm chứng bằng mô phỏng trên MATLAB/Simulink~\cite{huy2024simulation}. Nội dung có liên quan đến đề tài là việc đưa đặc tính cơ cấu chấp hành vào quá trình phân tích, thay vì xem lực đẩy thay đổi tức thời theo lệnh điều khiển.
+Ở Việt Nam, Hoàng Văn Huy khảo sát điều khiển thích nghi cho quadrotor bằng mô phỏng MATLAB/Simulink năm 2024. Mô hình xét đặc tính động lực học của động cơ điện một chiều để phân tích đáp ứng của hệ thống~\cite{huy2024simulation}.
+
+Vị trí rôto so với trục dọc và trục ngang của thân quyết định cánh tay đòn khi tạo mômen điều khiển. Khi nhìn từ trên xuống, có thể phân biệt các kiểu bố trí X, $+$ và V theo cách đặt bốn rôto quanh thân. \tref{tab:introduction-frame-layouts} so sánh ba kiểu bố trí này về vị trí rôto, khoảng trống phía mũi và đặc điểm điều khiển~\cite{zhang2014quadrotor,ardupilotFrameSetup}.
+
+\begin{table}[H]
+	\centering
+	\caption{So sánh các kiểu bố trí rôto X, $+$ và V.}
+	\label{tab:introduction-frame-layouts}
+	\begin{thesistable}{colspec={X[0.8,l] X[2.1,l] X[2.1,l] X[2.5,l]}}
+		Kiểu & Bố trí rôto & Khoảng trống phía mũi & Đặc điểm điều khiển \\
+		X & Hai rôto trước và hai rôto sau, mỗi cặp có một rôto bên trái và một rôto bên phải. & Nằm giữa hai tay đòn phía trước. & Cả bốn rôto có cánh tay đòn đối với trục lăn và trục chúc ngóc. \\
+		$+$ & Một rôto ở trước, một ở sau và hai rôto ở hai bên thân. & Có một tay đòn nằm trên trục dọc ngay trước mũi. & Cặp trái--phải tạo mômen lăn, cặp trước--sau tạo mômen chúc ngóc. \\
+		V & Hai cặp rôto trước và sau có thể có khoảng cách ngang khác nhau. & Phụ thuộc khoảng cách giữa hai rôto phía trước. & Các hệ số phân bổ lực đẩy phụ thuộc cánh tay đòn thực tế của từng rôto. \\
+	\end{thesistable}
+\end{table}
 
 \clubpenalty=10000
-Từ các hướng nghiên cứu đã khảo sát, đề tài tập trung vào bài toán cân bằng gần tư thế nằm ngang. Mô hình giản lược trong miền làm việc này giúp làm rõ quan hệ từ mômen đến vận tốc góc và góc nghiêng, đồng thời phù hợp để nghiên cứu điều khiển phản hồi trên STM32. Vấn đề cần giải quyết là phối hợp mô hình, ước lượng tư thế và tác động của bốn động cơ trong cùng một hệ thống điều khiển.
+Đề tài chọn cấu hình X vì phù hợp với bố trí bốn tay đòn của khung F450 dùng để chế tạo mô hình~\cite{djiF450Manual} và thuận tiện cho bài toán cân bằng roll và pitch. Với bố trí đối xứng của mô hình, cả bốn rôto đều có cánh tay đòn đối với hai trục này. Bộ điều khiển tạo mômen roll bằng chênh lệch lực đẩy giữa hai phía trái và phải, còn mômen pitch bằng chênh lệch lực đẩy giữa phía trước và phía sau. Cách bố trí đó cho phép dùng cùng một hệ số hình học khi phân bổ lực đẩy cho hai trục, làm cơ sở triển khai bộ điều khiển cân bằng gần tư thế nằm ngang trên STM32.
 
 \section{Các vấn đề đặt ra và mục tiêu nghiên cứu}
 \label{sec:introduction-objectives}

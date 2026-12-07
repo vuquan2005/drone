@@ -13,12 +13,13 @@
 \hypersetup{pageanchor=true}
 \onehalfspacing
 \include{frontmatter/preface}
-\include{frontmatter/acknowledgements}
 \singlespacing
 
 {\sloppy
 	\tableofcontents
+	\AddToHookNext{cmd/@starttoc/before}{\addcontentsline{toc}{chapter}{\listfigurename}}
 	\listoffigures
+	\AddToHookNext{cmd/@starttoc/before}{\addcontentsline{toc}{chapter}{\listtablename}}
 	\listoftables
 }
 \include{frontmatter/abbreviations}

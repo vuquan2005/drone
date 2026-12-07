@@ -15,10 +15,10 @@ Sự phát triển của cảm biến quán tính vi cơ điện tử, nguồn �
 Năm 2004, Bouabdallah, Murrieri và Siegwart công bố nghiên cứu thiết kế và điều khiển quadrotor OS4 tại Trường Bách khoa Liên bang Lausanne (EPFL). Công trình kết hợp thiết kế cơ khí, mô hình động lực học, hệ thống cảm biến và thử nghiệm điều khiển tư thế~\cite{bouabdallah2004design}. Bệ thử trong \fref{fig:os4-test-bench} giới hạn một số bậc tự do để khảo sát chuyển động quay. Cách tiếp cận này cho phép nghiên cứu đáp ứng tư thế trong điều kiện có ràng buộc trước khi mở rộng sang thử nghiệm bay.
 
 \begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.40\linewidth,trim=625bp 2523bp 1578bp 340bp,clip]{figures/ch01/os4_test_bench_source-000.png}
-    \caption[Mô hình quadrotor OS4 trên bệ thử nghiệm điều khiển tư thế.]{Mô hình quadrotor OS4 trên bệ thử nghiệm điều khiển tư thế~\cite{bouabdallah2004design}.}
-    \label{fig:os4-test-bench}
+	\centering
+	\includegraphics[width=0.40\linewidth,trim=625bp 2523bp 1578bp 340bp,clip]{figures/ch01/os4_test_bench_source-000.png}
+	\caption[Mô hình quadrotor OS4 trên bệ thử nghiệm điều khiển tư thế.]{Mô hình quadrotor OS4 trên bệ thử nghiệm điều khiển tư thế~\cite{bouabdallah2004design}.}
+	\label{fig:os4-test-bench}
 \end{figure}
 
 Cũng trong năm 2004, Bouabdallah, Noth và Siegwart khảo sát điều khiển tỉ lệ--tích phân--vi phân (PID) và điều khiển tối ưu tuyến tính toàn phương (LQ) cho OS4. Các phương án được đánh giá bằng mô phỏng và thử nghiệm trên bệ; kết quả thử bay ban đầu với PID cho thấy khả năng ổn định tư thế khi nhiễu nhỏ. Nghiên cứu đồng thời chỉ ra ảnh hưởng của sai số mô hình và động lực học cơ cấu chấp hành đến đáp ứng~\cite{bouabdallah2004pidlqr}. Điều này cho thấy chất lượng điều khiển phụ thuộc cả luật điều khiển lẫn mức độ mô tả đúng hệ động lực.
@@ -62,7 +62,7 @@ Phạm vi trình bày hiện gồm cơ sở mô hình hóa và phương án thi�
 
 Mô hình động lực học được thiết lập theo phương pháp Newton--Euler, với hệ tọa độ, chiều dương và đơn vị thống nhất. Từ phương trình quay tổng quát, mô hình được giản lược quanh tư thế nằm ngang để phân tích quan hệ giữa mômen, vận tốc góc và góc nghiêng. Các tham số chưa có dữ liệu xác nhận được giữ dưới dạng ký hiệu, làm cơ sở xác định yêu cầu đo đạc hoặc tính toán.
 
-Đối với đo lường, hướng nghiên cứu là hiệu chỉnh sai lệch điểm không, quy đổi dữ liệu về hệ trục thân và xác định góc nghiêng, vận tốc góc từ cảm biến quán tính. Đối với điều khiển, phương án khảo sát gồm bộ điều khiển tỉ lệ ở vòng góc và PID ở vòng vận tốc góc. Luật điều khiển được biểu diễn ở dạng rời rạc để phân tích ảnh hưởng của chu kỳ lấy mẫu, lọc thành phần vi phân và giới hạn tích phân. Khâu phân bổ chuyển tổng lực đẩy và mômen yêu cầu thành lực đẩy từng rôto, sau đó liên hệ với tín hiệu gửi đến ESC.
+Đối với đo lường, hướng nghiên cứu là hiệu chỉnh sai lệch điểm không, quy đổi dữ liệu về hệ trục thân và xác định góc nghiêng, vận tốc góc từ cảm biến quán tính. Đối với điều khiển, phương án khảo sát gồm bộ điều khiển tỉ lệ ở vòng tư thế và PID ở vòng vận tốc góc. Luật điều khiển được biểu diễn ở dạng rời rạc để phân tích ảnh hưởng của chu kỳ lấy mẫu, lọc thành phần vi phân và giới hạn tích phân. Khâu phân bổ chuyển tổng lực đẩy và mômen yêu cầu thành lực đẩy từng rôto, sau đó liên hệ với tín hiệu gửi đến ESC.
 
 Phương án chương trình trên STM32 tổ chức các chức năng thu nhận dữ liệu, ước lượng tư thế, tính toán điều khiển và cập nhật lệnh động cơ theo chu kỳ. Việc kiểm chứng từng khối tập trung vào chiều trục cảm biến, dấu phản hồi, chiều mômen và thời gian thực hiện. Các điều kiện này giúp phân biệt sai lệch do quy ước hoặc kết nối với sai lệch do hệ số điều khiển.
 

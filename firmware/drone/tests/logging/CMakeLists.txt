@@ -41,6 +41,8 @@ set(APP_LOGGING_SOURCES
     ${FIRMWARE_ROOT}/Control/Src/rate_controller.c
     ${FIRMWARE_ROOT}/Control/Src/imu_lowpass.c
     ${FIRMWARE_ROOT}/Control/Src/mahony.c
+    ${FIRMWARE_ROOT}/Control/Src/flight_control.c
+    ${FIRMWARE_ROOT}/Control/Src/flight_rate.c
     ${FIRMWARE_ROOT}/Control/Src/mixer.c
     ${FIRMWARE_ROOT}/App/Src/runtime.c
     ${FIRMWARE_ROOT}/App/Src/runtime_crsf_status.c

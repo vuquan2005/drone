@@ -14,7 +14,8 @@ add_test(NAME rate_tests COMMAND rate_tests)
 add_executable(
     app_rate_tests
     test_app_rate.c ${FIRMWARE_ROOT}/App/Src/app_rate.c ${FIRMWARE_ROOT}/App/Src/app_command.c
-    ${FIRMWARE_ROOT}/Control/Src/rate_controller.c ${FIRMWARE_ROOT}/Control/Src/mixer.c)
+    ${FIRMWARE_ROOT}/Control/Src/flight_rate.c ${FIRMWARE_ROOT}/Control/Src/rate_controller.c
+    ${FIRMWARE_ROOT}/Control/Src/mixer.c)
 target_include_directories(app_rate_tests PRIVATE ${FIRMWARE_ROOT}/App/Inc
                                                   ${FIRMWARE_ROOT}/Control/Inc)
 target_compile_options(app_rate_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)

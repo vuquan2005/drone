@@ -1,30 +1,12 @@
 % !TEX root = ../../main.tex
-\section{Phân bổ tác động điều khiển cho các động cơ}
+\section{Phân bổ lệnh động cơ và xử lý bão hòa}
 \label{sec:background-allocation}
 
-\subsection{Quan hệ giữa lực đẩy rôto và mômen điều khiển}
+\subsection{Tính lực đẩy từng rôto}
 
 Đầu ra của bộ điều khiển vận tốc góc là mômen yêu cầu để hiệu chỉnh chuyển động quay của thân máy bay. Mômen này được tạo ra bằng cách phối hợp lực đẩy của bốn rôto. Khâu phân bổ tác động điều khiển, thường gọi là mixer, xác định lực đẩy từng rôto từ tổng lực đẩy và các mômen yêu cầu. Đây là bước nối giữa luật điều khiển và hệ động lực.
 
-Với cấu hình chữ X đã quy ước, gọi $l$ là khoảng cách từ trọng tâm đến trục rôto và $a=l/\sqrt{2}$ là độ lớn hình chiếu khoảng cách này lên mỗi trục $x_B$, $y_B$. Các tọa độ của rôto thứ $i$ trong hệ thân là $x_i,y_i$; vectơ lực đẩy là $[0,0,-f_i]^{\mathsf T}$. Tích có hướng giữa vectơ vị trí và lực cho các thành phần mômen $\tau_{x,i}=-y_i f_i$, $\tau_{y,i}=x_i f_i$. Vì thế, dấu mômen roll và pitch phụ thuộc vào vị trí rôto so với trọng tâm. Mômen yaw phụ thuộc chiều quay: rôto 1 và 3 tạo mômen phản lực dương quanh $z_B$, rôto 2 và 4 tạo mômen âm.
-
-\begin{samepage}
-	Đặt $\mathbf f=[f_1,f_2,f_3,f_4]^{\mathsf T}$ và $\kappa=c_Q/c_T>0$. Quan hệ phân bổ là:
-	\begin{equation}
-		\underbrace{\begin{bmatrix}T\\\tau_x\\\tau_y\\\tau_z\end{bmatrix}}_{\mathbf U}
-		=\underbrace{\begin{bmatrix}
-				1      & 1       & 1      & 1       \\
-				-a     & -a      & a      & a       \\
-				a      & -a      & -a     & a       \\
-				\kappa & -\kappa & \kappa & -\kappa
-			\end{bmatrix}}_{\mathbf A}
-		\begin{bmatrix}f_1\\f_2\\f_3\\f_4\end{bmatrix}.
-		\label{eq:background-allocation-matrix}
-	\end{equation}
-\end{samepage}
-Trong đó, $f_i$ và $T$ có đơn vị N; $a$ và $\kappa$ có đơn vị m; các mômen có đơn vị N$\cdot$m. Hàng đầu của ma trận $\mathbf A$ cộng lực đẩy của bốn rôto; ba hàng còn lại xác định mômen do chênh lệch lực đẩy và mômen phản lực. Khi các cụm động cơ--cánh quạt có cùng đặc tính, tăng đều bốn lực đẩy làm tăng $T$ mà không tạo thêm mômen.
-
-Với $a,\kappa\ne0$, ma trận $\mathbf A$ khả nghịch. Ký hiệu dấu $*$ cho giá trị yêu cầu, lực đẩy từng rôto được tính từ $\mathbf U^*=[T,\tau_x^*,\tau_y^*,\tau_z^*]^{\mathsf T}$:
+Với $a,\kappa\ne0$, ma trận $\mathbf A$ trong~\eqref{eq:background-allocation-matrix} khả nghịch. Ký hiệu dấu $*$ cho giá trị yêu cầu, lực đẩy từng rôto được tính từ $\mathbf U^*=[T,\tau_x^*,\tau_y^*,\tau_z^*]^{\mathsf T}$:
 \begin{equation}
 	\begin{aligned}
 		f_1^* & =\frac T4-\frac{\tau_x^*}{4a}+\frac{\tau_y^*}{4a}
@@ -40,7 +22,7 @@ Với $a,\kappa\ne0$, ma trận $\mathbf A$ khả nghịch. Ký hiệu dấu $*$
 \end{equation}
 Thành phần $T/4$ là lực đẩy nền; các thành phần còn lại tạo chênh lệch lực đẩy để điều chỉnh tư thế. Khi chỉ khảo sát roll và pitch, có thể đặt $\tau_z^*=0$ trong phép phân bổ. Điều kiện này biểu diễn yêu cầu mômen yaw bằng không, không tạo ra chức năng giữ góc hướng. Thứ tự rôto trong ma trận là quy ước của mô hình tính toán và phải được phân biệt với thứ tự các chân xuất tín hiệu trên vi điều khiển.
 
-\subsection{Giới hạn lực đẩy và ảnh hưởng đến bộ điều khiển}
+\subsection{Giới hạn lực đẩy và chống bão hòa tích phân}
 
 Nghiệm của phép phân bổ tuyến tính có thể đòi hỏi lực đẩy âm hoặc vượt khả năng hệ động lực. Để khảo sát giới hạn này, giả sử bốn cụm có cùng miền lực đẩy khả dụng $0\leq f_{\min}\leq f_i\leq f_{\max}$. Giới hạn dưới có thể khác không khi động cơ duy trì tốc độ quay nền. Cách xử lý đơn giản là cắt biên từng lệnh:
 \begin{equation}
@@ -50,4 +32,12 @@ Nghiệm của phép phân bổ tuyến tính có thể đòi hỏi lực đẩy
 \end{equation}
 Ở đây, $\mathbf f_a$ là vectơ lực đẩy sau giới hạn và $\mathbf U_a$ là tổng lực đẩy cùng các mômen tương ứng theo mô hình. Sau cắt biên, $\mathbf U_a$ thường khác $\mathbf U^*$. Chẳng hạn, khi một rôto đã đạt lực đẩy cực đại, tăng thêm mômen yêu cầu không còn tạo được chênh lệch lực đẩy như tính toán ban đầu.
 
-Mômen $\tau_{j,a}$ tính từ $\mathbf U_a$ được dùng để hiệu chỉnh tích phân trong~\eqref{eq:background-discrete-rate-pid}. Đây là mômen ước lượng theo lệnh sau giới hạn. Lực đẩy thực tế còn phụ thuộc vào quan hệ giữa lệnh ESC và lực đẩy của cụm động cơ--cánh quạt, điện áp nguồn và độ trễ của cụm quay.
+Mômen $\tau_{j,a}$ tính từ $\mathbf U_a$ là mômen ước lượng theo lệnh sau giới hạn. Lực đẩy thực tế còn phụ thuộc vào quan hệ giữa lệnh ESC và lực đẩy của cụm động cơ--cánh quạt, điện áp nguồn và độ trễ của cụm quay.
+
+Nếu tiếp tục tích phân sai lệch theo hướng tăng mômen khi lệnh đã bão hòa, thành phần tích phân có thể tích lũy quá mức và kéo dài thời gian hồi phục. Một cách hạn chế hiện tượng này là bổ sung chênh lệch giữa mômen sau giới hạn và mômen yêu cầu vào bước cập nhật tích phân của~\eqref{eq:background-discrete-rate-pid}:
+\begin{equation}
+	I_j[k+1]=I_j[k]+T_s\left(K_{I,j}e_j[k]
+	+K_{\mathrm{aw},j}\bigl(\tau_{j,a}[k]-\tau_j^*[k]\bigr)\right).
+	\label{eq:background-anti-windup}
+\end{equation}
+Hệ số hồi tiếp chống bão hòa $K_{\mathrm{aw},j}>0$ có đơn vị $\mathrm{s^{-1}}$. Khi mômen sau giới hạn bằng mômen yêu cầu, bước cập nhật trở về luật tích phân theo sai lệch vận tốc góc. Khi hai giá trị khác nhau, thành phần hồi tiếp điều chỉnh tích phân về phía tác động khả dụng. Nếu sử dụng lệnh chuẩn hóa, hai đại lượng trong hiệu mômen phải ở cùng thang đo.

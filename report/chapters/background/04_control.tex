@@ -1,8 +1,8 @@
 % !TEX root = ../../main.tex
-\section{Cơ sở điều khiển cân bằng}
+\section{Luật điều khiển cân bằng xếp tầng}
 \label{sec:background-control}
 
-\subsection{Cấu trúc điều khiển xếp tầng}
+\subsection{Vòng ngoài điều khiển góc}
 
 Điều khiển cân bằng sử dụng sai lệch giữa tư thế mong muốn và tư thế ước lượng để tạo mômen hiệu chỉnh. Khi yêu cầu giữ thân nằm ngang, góc đặt roll và pitch đều bằng không. Góc đặt khác không có thể dùng để khảo sát đáp ứng bám trong miền làm việc của mô hình. Mômen điều khiển làm thay đổi vận tốc góc, còn vận tốc góc quyết định sự biến thiên của tư thế. Vì vậy, một cấu trúc được khảo sát là hai vòng điều khiển xếp tầng: vòng ngoài điều khiển góc và vòng trong điều khiển vận tốc góc. Cách tổ chức này dựa trên quan hệ $\dot\phi\approx p$, $\dot\theta\approx q$ và mô hình động lực học góc nhỏ; điều khiển phản hồi dựa trên mô hình giản lược cũng đã được khảo sát cho quadrotor~\cite{bouabdallah2004pidlqr}.
 
@@ -33,7 +33,7 @@ Vòng vận tốc góc cần có đáp ứng nhanh hơn vòng góc để bám đ
 
 Tổng lực đẩy $T$ là đầu vào nền của khâu phân bổ, độc lập với hai tín hiệu hiệu chỉnh roll và pitch trong cấu trúc đang xét. Mômen yaw $\tau_z^*$ có thể đặt bằng không khi chỉ khảo sát hai kênh này. Việc giữ thân nằm ngang không đồng thời bảo đảm giữ độ cao, vì chuyển động tịnh tiến còn phụ thuộc tổng lực tác dụng lên quadrotor.
 
-\subsection{Bộ điều khiển PID vận tốc góc}
+\subsection{Vòng trong điều khiển vận tốc góc bằng PID}
 
 Xét kênh $j\in\{x,y\}$, đặt $\nu_x=p$, $\nu_y=q$ và $e_j=\nu_{j,d}-\hat\nu_j$, trong đó chỉ số $d$ chỉ giá trị đặt và dấu mũ chỉ tín hiệu phản hồi. Một dạng PID có thành phần vi phân tác động lên tín hiệu đo được viết
 \begin{equation}
@@ -59,18 +59,16 @@ Tần số riêng $\omega_n=\sqrt{K_{P,j}K_\alpha/J_j}$ tính bằng rad/s và h
 
 Khi tách vòng góc và chỉ dùng P, hằng số thời gian của vòng vận tốc danh định là $J_j/K_{P,j}$, tính bằng giây. Quan hệ này định hướng lựa chọn hệ số ban đầu cho vòng trong trên từng trục. Thành phần I được xét khi có sai lệch vận tốc kéo dài, còn mức tác động D được xét cùng nhiễu đo và độ trễ lọc. Sau khi hiệu chỉnh vòng trong, vòng góc được đánh giá theo độ quá điều chỉnh và thời gian xác lập. Đáp ứng của cấu trúc P--PID đầy đủ còn phụ thuộc vào bộ ước lượng, lấy mẫu và hệ động lực.
 
-\subsection{Dạng rời rạc và xử lý bão hòa}
+\subsection{Dạng rời rạc của luật điều khiển}
 
-Gọi $T_s$ là chu kỳ cập nhật vòng trong, tính bằng giây, và $k$ là chỉ số mẫu. Một cách rời rạc hóa là dùng sai phân lùi cho thành phần D và cập nhật trạng thái tích phân sau khi giới hạn lệnh.
+Gọi $T_s$ là chu kỳ cập nhật vòng trong, tính bằng giây, và $k$ là chỉ số mẫu. Một cách rời rạc hóa là dùng sai phân lùi cho thành phần D và dùng Euler tiến cho thành phần I. Khi lệnh nằm trong miền thực hiện được của cơ cấu chấp hành, luật cập nhật có dạng
 \begin{equation}
 	\begin{aligned}
 		\tau_j^*[k] & =K_{P,j}e_j[k]+I_j[k]
 		-K_{D,j}\frac{\hat\nu_{j,f}[k]-\hat\nu_{j,f}[k-1]}{T_s}, \\
-		I_j[k+1]    & =I_j[k]+T_s\bigl(K_{I,j}e_j[k]
-		+K_{\mathrm{aw},j}(\tau_{j,a}[k]-\tau_j^*[k])\bigr).
+		I_j[k+1]    & =I_j[k]+T_s K_{I,j}e_j[k].
 	\end{aligned}
 	\label{eq:background-discrete-rate-pid}
 \end{equation}
-Trong đó, $\tau_{j,a}[k]$ là mômen tương ứng với lệnh sau giới hạn, xác định theo mô hình phân bổ ở Mục~\ref{sec:background-allocation}, và $K_{\mathrm{aw},j}>0$ là hệ số hồi tiếp chống bão hòa, tính bằng $\mathrm{s^{-1}}$. Khi mômen khả dụng bằng mômen yêu cầu, tích phân cập nhật theo sai lệch vận tốc góc. Khi lệnh chạm giới hạn, chênh lệch mômen hiệu chỉnh trạng thái tích phân về phía tác động khả dụng. Với lệnh chuẩn hóa, hai đại lượng trong hiệu mômen phải ở cùng thang đo.
-
 Chu kỳ $T_s$ chi phối cả bước tích phân và phép sai phân. Khi chọn chu kỳ cập nhật và mức lọc, cần xét tổng độ trễ từ đo vận tốc góc đến cập nhật lệnh động cơ. Chu kỳ và hệ số sử dụng trên STM32 được xác định trong phần thiết kế và đánh giá qua đáp ứng thực nghiệm.
+Khi mômen yêu cầu vượt khả năng của hệ động lực, bước cập nhật tích phân được hiệu chỉnh theo giới hạn phân bổ ở Mục~\ref{sec:background-allocation}.

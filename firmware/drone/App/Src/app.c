@@ -189,25 +189,32 @@ app_arm_state_t app_get_arm_state(void) {
 }
 
 static void process_rate(void) {
-    const float angle_per_q15 = ATTITUDE_MAX_ANGLE_RAD / NORM_Q15_ONE;
-    const flight_control_setpoint_t setpoint = {
+    const bool use_attitude =
+        command.flight_mode_switch != APP_COMMAND_SWITCH_LOW;
+    flight_control_setpoint_t setpoint = {
         .valid = command.valid,
-        .mode = command.flight_mode_switch == APP_COMMAND_SWITCH_LOW
-                    ? FLIGHT_CONTROL_MODE_RATE
-                    : FLIGHT_CONTROL_MODE_ATTITUDE,
-        .throttle = (float)command.throttle / NORM_Q15_ONE,
-        .rate_radps =
-            {
-                ((float)command.roll / NORM_Q15_ONE) *
-                    control.rate.config.max_rate_radps[0],
-                ((float)command.pitch / NORM_Q15_ONE) *
-                    control.rate.config.max_rate_radps[1],
-                ((float)command.yaw / NORM_Q15_ONE) *
-                    control.rate.config.max_rate_radps[2],
-            },
-        .tilt_rad = {command.roll * angle_per_q15,
-                     command.pitch * angle_per_q15},
+        .mode = use_attitude ? FLIGHT_CONTROL_MODE_ATTITUDE
+                             : FLIGHT_CONTROL_MODE_RATE,
     };
+    if (command.valid) {
+        if (use_attitude) {
+            const float angle_per_q15 = ATTITUDE_MAX_ANGLE_RAD / NORM_Q15_ONE;
+            setpoint.tilt_rad[0] = command.roll * angle_per_q15;
+            setpoint.tilt_rad[1] = command.pitch * angle_per_q15;
+        }
+        if (flight_control_rate_due(&control)) {
+            const float *max_rate = control.rate.config.max_rate_radps;
+            setpoint.throttle = (float)command.throttle / NORM_Q15_ONE;
+            setpoint.rate_radps[2] =
+                ((float)command.yaw / NORM_Q15_ONE) * max_rate[2];
+            if (!use_attitude) {
+                setpoint.rate_radps[0] =
+                    ((float)command.roll / NORM_Q15_ONE) * max_rate[0];
+                setpoint.rate_radps[1] =
+                    ((float)command.pitch / NORM_Q15_ONE) * max_rate[1];
+            }
+        }
+    }
     rate_failed = flight_control_step(&control, bsp_time_now_us(), &setpoint) ==
                   FLIGHT_CONTROL_ERROR;
 }

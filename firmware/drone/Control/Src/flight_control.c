@@ -11,7 +11,11 @@ bool flight_control_init(flight_control_t *state,
         config->imu_hz % config->mahony_hz ||
         config->mahony_hz % config->attitude_hz || !config->imu_timeout_us)
         return false;
-    *state = (flight_control_t){.config = *config};
+    *state = (flight_control_t){
+        .config = *config,
+        .imu_samples_per_estimate = config->imu_hz / config->mahony_hz,
+        .estimates_per_tilt = config->mahony_hz / config->attitude_hz,
+    };
     imu_lowpass_init(&state->lowpass, config->imu_hz, config->gyro_lpf_hz,
                      config->accel_lpf_hz);
     return true;
@@ -63,7 +67,7 @@ static void update_attitude(flight_control_t *state,
                 sample->gyro_radps[axis] * interval_s;
         }
         state->attitude_sample_us = sample->t_read_us;
-        if (++state->intervals < state->config.imu_hz / state->config.mahony_hz)
+        if (++state->intervals < state->imu_samples_per_estimate)
             return;
     }
 
@@ -124,7 +128,7 @@ static bool update_tilt(flight_control_t *state, uint32_t now_us,
     }
     if (!state->have_tilt ||
         state->attitude_updates - state->tilt_attitude_updates >=
-            state->config.mahony_hz / state->config.attitude_hz) {
+            state->estimates_per_tilt) {
         flight_control_tilt_sample_t *tilt = &state->tilt;
         tilt->valid = attitude_controller_step(
             state->attitude.q, tilt_rad[0], tilt_rad[1],
@@ -140,10 +144,17 @@ static bool update_tilt(flight_control_t *state, uint32_t now_us,
     return state->tilt.valid;
 }
 
+bool flight_control_rate_due(const flight_control_t *state) {
+    const flight_rate_t *rate = &state->rate;
+    return state->imu_pending && rate->configured &&
+           (!rate->have_time ||
+            state->imu_us - rate->previous_us >= rate->config.period_us);
+}
+
 flight_control_step_result_t
 flight_control_step(flight_control_t *state, uint32_t now_us,
                     const flight_control_setpoint_t *setpoint) {
-    const bool sample_pending = state->imu_pending;
+    const bool rate_due = flight_control_rate_due(state);
     state->imu_pending = false;
     const bool attitude_mode =
         setpoint && setpoint->mode == FLIGHT_CONTROL_MODE_ATTITUDE;
@@ -162,10 +173,7 @@ flight_control_step(flight_control_t *state, uint32_t now_us,
         flight_control_reset_controller(state);
         return FLIGHT_CONTROL_ERROR;
     }
-    if (!sample_pending)
-        return FLIGHT_CONTROL_WAITING;
-    if (rate->have_time &&
-        state->imu_us - rate->previous_us < rate->config.period_us)
+    if (!rate_due)
         return FLIGHT_CONTROL_WAITING;
     float target[3] = {setpoint->rate_radps[0], setpoint->rate_radps[1],
                        setpoint->rate_radps[2]};

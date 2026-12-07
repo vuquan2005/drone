@@ -57,6 +57,7 @@ typedef struct {
     float gyro_delta_rad[3];
     uint32_t imu_us, attitude_sample_us, estimate_us, attitude_updates;
     uint32_t tilt_attitude_updates, intervals;
+    uint32_t imu_samples_per_estimate, estimates_per_tilt;
     bool imu_available, imu_pending, attitude_valid, have_tilt;
 } flight_control_t;
 
@@ -73,6 +74,11 @@ bool flight_control_configure_rate(flight_control_t *state,
  */
 void flight_control_push_imu(flight_control_t *state,
                              const flight_control_imu_sample_t *sample);
+
+/** Return whether a pending sample is due for rate processing.
+ * This checks cadence only. Call step even when false to handle freshness,
+ * tilt updates and invalid commands. Call before step consumes the sample. */
+bool flight_control_rate_due(const flight_control_t *state);
 
 /** Evaluate freshness and run due loops using the latest sample and command.
  * now_us shares the sample clock. WAITING may preserve a prior motor result. */

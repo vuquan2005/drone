@@ -2,31 +2,38 @@
 \section{Cấu trúc và luật điều khiển cân bằng}
 \label{sec:background-control}
 
-Hai phương án được xét trên cùng mô hình roll và pitch gần tư thế nằm ngang. Cả hai nhận góc đặt và tính tác động hiệu chỉnh cho khâu phân bổ lệnh động cơ. Sự khác biệt nằm ở cách tính tác động này từ các tín hiệu phản hồi.
+Mô hình quay cho thấy mômen tác dụng quyết định gia tốc góc. Nếu chỉ kéo thân về góc đặt mà chưa hãm vận tốc quay, thân có thể vượt qua vị trí cân bằng rồi dao động trở lại. Vì vậy, luật điều khiển được xây dựng từ cả sai lệch góc lẫn thông tin chuyển động. Xét hai cách tổ chức phản hồi, gồm PID tư thế và hai vòng P--PID xếp tầng, trên cùng mô hình gần nằm ngang.
 
 \subsection{Bộ điều khiển PID}
 \label{subsec:background-attitude-pd}
 
-Mỗi trục roll và pitch có một bộ PID tư thế. Bộ PID nhận góc đặt $\alpha_d$ và góc ước lượng $\hat\alpha$, với $\alpha$ là góc roll hoặc pitch. Từ sai lệch $e_\alpha=\alpha_d-\hat\alpha$, bộ điều khiển tính trực tiếp tác động đưa vào khâu phân bổ động cơ. Trong mô hình vật lý của đề tài, tác động này được biểu diễn bằng mômen yêu cầu $\tau_j^*$ quanh trục $j\in\{x,y\}$:
+Trước hết xét một bộ điều khiển nhận trực tiếp góc đặt $\alpha_d$ và góc ước lượng $\hat\alpha$, với $\alpha$ là roll hoặc pitch. Đặt $e_\alpha=\alpha_d-\hat\alpha$. Chọn mômen yêu cầu gồm thành phần tỉ lệ theo sai lệch, tích phân sai lệch và thành phần hãm theo tốc độ biến thiên góc. Với trục $j\in\{x,y\}$, luật PID tư thế có dạng
 \begin{equation}
 	\tau_j^*(t)=K_{P,\alpha}e_\alpha(t)
 	+K_{I,\alpha}\int_0^t e_\alpha(\xi)\,\mathrm d\xi
 	-K_{D,\alpha}\frac{\mathrm d\hat\alpha}{\mathrm dt}.
 	\label{eq:background-single-loop-attitude-pd}
 \end{equation}
-Thành phần P tạo mômen theo sai lệch giữa góc đặt và góc ước lượng. Thành phần I tích lũy sai lệch theo thời gian để bù tác động kéo dài. Thành phần D tạo mômen ngược chiều biến thiên của góc ước lượng, giúp hãm chuyển động khi thân tiến về góc đặt. Với mômen tính bằng $\mathrm{N\,m}$ và góc tính bằng radian, các hệ số $K_{P,\alpha}$, $K_{I,\alpha}$ và $K_{D,\alpha}$ lần lượt có đơn vị $\mathrm{N\,m/rad}$, $\mathrm{N\,m/(rad\,s)}$ và $\mathrm{N\,m\,s/rad}$.
+Thành phần P tăng tác động đưa thân về góc đặt khi sai lệch lớn. Thành phần D tạo mômen ngược chiều chuyển động, giúp giảm vận tốc quay khi thân tiến gần góc đặt. Thành phần I bổ sung mômen để bù tác động kéo dài, chẳng hạn một mômen nhiễu gần hằng. Khi đầu ra tính bằng $\mathrm{N\,m}$ và góc tính bằng radian, $K_{P,\alpha}$, $K_{I,\alpha}$, $K_{D,\alpha}$ lần lượt có đơn vị $\mathrm{N\,m/rad}$, $\mathrm{N\,m/(rad\,s)}$, $\mathrm{N\,m\,s/rad}$.
 
-Để tính thành phần D, có thể lấy hiệu hai mẫu góc ước lượng liên tiếp rồi chia cho khoảng thời gian giữa hai mẫu. Gần tư thế nằm ngang, theo~\eqref{eq:background-small-angle-kinematics}, vận tốc góc $p$ và $q$ đo từ con quay hồi chuyển xấp xỉ tốc độ biến thiên của góc roll $\phi$ và góc pitch $\theta$. Vì vậy, có thể dùng giá trị đo con quay đã hiệu chỉnh để tính mômen hãm.
+Tốc độ biến thiên góc có thể tính bằng sai phân hai mẫu góc liên tiếp. Tuy nhiên, trong miền gần nằm ngang, $\dot\phi\approx p$ và $\dot\theta\approx q$, nên con quay đã hiệu chỉnh cung cấp trực tiếp tín hiệu gần đúng cho thành phần hãm. Khi dùng cách này, dấu phản hồi vận tốc phải phù hợp với dấu góc và mômen trên từng trục.
+
+Để khảo sát ổn định, thay luật PID vào $J_j\ddot\alpha=\tau_j$, đặt đầu vào bằng không và giả thiết phản hồi lý tưởng, mômen được thực hiện tức thời. Với $K_{I,\alpha}>0$, đa thức đặc trưng là
+\begin{equation}
+	J_j s^3+K_{D,\alpha}s^2+K_{P,\alpha}s+K_{I,\alpha}=0.
+	\label{eq:background-attitude-pid-characteristic}
+\end{equation}
+Với các hệ số PID dương, tiêu chuẩn Routh--Hurwitz cho điều kiện $K_{D,\alpha} K_{P,\alpha}>J_j K_{I,\alpha}$. Khi bỏ tích phân, phương trình đặc trưng của hệ góc là bậc hai, có tần số riêng $\sqrt{K_{P,\alpha}/J_j}$ và hệ số tắt dần $K_{D,\alpha}/(2\sqrt{J_j K_{P,\alpha}})$. Từ đó, tăng P làm đáp ứng nhanh hơn nhưng giảm tắt dần nếu D giữ nguyên. Tăng I quá mức cũng có thể đưa hệ ra ngoài miền ổn định. Các kết luận này được rút ra cho mô hình danh định, trước khi xét độ trễ chấp hành và lọc.
 
 \subsection{Phương án P--PID xếp tầng}
 
 \subsubsection{Vòng ngoài điều khiển tư thế}
 
-Điều khiển cân bằng sử dụng sai lệch giữa tư thế mong muốn và tư thế ước lượng để tạo mômen hiệu chỉnh. Khi yêu cầu giữ thân nằm ngang, góc đặt roll và pitch đều bằng không. Góc đặt khác không có thể dùng để khảo sát đáp ứng bám trong miền làm việc của mô hình. Mômen điều khiển làm thay đổi vận tốc góc, còn vận tốc góc quyết định sự biến thiên của tư thế. Vì vậy, một cấu trúc được khảo sát là hai vòng điều khiển xếp tầng: vòng ngoài điều khiển tư thế (attitude loop) và vòng trong điều khiển vận tốc góc (rate loop). Cách tổ chức này dựa trên quan hệ $\dot\phi\approx p$, $\dot\theta\approx q$ và mô hình động lực học góc nhỏ; điều khiển phản hồi dựa trên mô hình giản lược cũng đã được khảo sát cho quadrotor~\cite{bouabdallah2004pidlqr}.
+Một cách tổ chức khác xuất phát từ quan hệ góc là tích phân của vận tốc góc. Trước tiên, dùng sai lệch góc để xác định thân nên quay nhanh bao nhiêu về phía tư thế đặt. Sau đó, dùng sai lệch giữa vận tốc mong muốn và vận tốc đo để tạo mômen. Cách tách này tạo vòng tư thế bên ngoài và vòng vận tốc góc bên trong. Khi giữ cân bằng nằm ngang, chọn cả góc roll và pitch đặt bằng không.
 
-Vòng ngoài điều khiển tư thế qua hai thành phần roll và pitch. Vòng này biến sai lệch góc thành vận tốc góc đặt. Vòng trong so sánh vận tốc góc đặt với vận tốc góc phản hồi để tạo mômen yêu cầu. Góc ước lượng $\hat\phi$, $\hat\theta$ lấy từ bộ ước lượng tư thế; các đại lượng $\hat p$, $\hat q$ là vận tốc góc từ con quay hồi chuyển sau hiệu chỉnh và lọc phù hợp. Cấu trúc với bộ điều khiển tỉ lệ (P) ở vòng ngoài và PID ở vòng trong được minh họa trên \fref{fig:background-cascade-control}.
+Chọn bộ điều khiển tỉ lệ P cho vòng ngoài. Góc ước lượng $\hat\phi$, $\hat\theta$ lấy từ bộ ước lượng tư thế, còn vận tốc $\hat p$, $\hat q$ lấy từ con quay sau bù sai lệch và lọc. Vòng ngoài tạo $p_d$, $q_d$, vòng trong dùng PID để tạo mômen yêu cầu. Hình~\ref{fig:background-cascade-control} mô tả đường đi của các tín hiệu.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 	\centering
 	\resizebox{\linewidth}{!}{\input{figures/ch02/cascade_control.tex}}
 	\caption{Sơ đồ nguyên lý cấu trúc điều khiển xếp tầng được khảo sát cho roll và pitch.}
@@ -45,41 +52,52 @@ Vòng ngoài điều khiển tư thế qua hai thành phần roll và pitch. Vò
 		\label{eq:background-angle-p}
 	\end{equation}
 \end{samepage}
-Hàm $\operatorname{sat}_{[a,b]}(v)=\min\{b,\max\{a,v\}\}$ giới hạn $v$ trong đoạn $[a,b]$. Các hệ số $K_\phi$, $K_\theta$ có đơn vị $\mathrm{s^{-1}}$ khi góc tính bằng radian. Hai giới hạn $p_{\max}$, $q_{\max}$ chặn vận tốc đặt để tránh yêu cầu chuyển động quá nhanh so với khả năng hệ động lực. Khi sai lệch góc giảm, vận tốc góc đặt cũng giảm theo, giúp thân tiến dần về tư thế mong muốn.
+Hàm $\operatorname{sat}_{[a,b]}(v)=\min\{b,\max\{a,v\}\}$ giữ $v$ trong đoạn $[a,b]$. Với góc tính bằng radian, $K_\phi$, $K_\theta$ có đơn vị $\mathrm{s^{-1}}$, còn $p_d$, $q_d$, $p_{\max}$, $q_{\max}$ có đơn vị rad/s. Trong miền chưa giới hạn, vận tốc đặt giảm tỉ lệ với sai lệch góc. Với sai lệch lớn, giới hạn vận tốc giữ yêu cầu quay trong miền được chọn cho hệ động lực.
 
-Vòng vận tốc góc cần có đáp ứng nhanh hơn vòng tư thế để bám được yêu cầu từ vòng ngoài. Nếu vòng trong đáp ứng chậm, sai lệch vận tốc góc kéo dài và làm thay đổi đáp ứng của vòng tư thế. Tốc độ của hai vòng còn chịu ảnh hưởng của chu kỳ lấy mẫu, mức lọc và đặc tính đáp ứng động cơ; tăng hệ số điều khiển riêng lẻ không bảo đảm cải thiện chất lượng toàn hệ.
+Để vòng tư thế có thể xem vận tốc đặt gần bằng vận tốc thực, vòng trong phải bám đủ nhanh so với biến thiên yêu cầu từ vòng ngoài. Nếu vòng ngoài tăng tác động trong khi vòng trong còn chậm, thân sẽ tiếp tục nhận yêu cầu quay lớn ngay cả khi đang tiến gần góc đặt. Vì vậy, các hệ số được xét theo thứ tự từ vòng trong ra vòng ngoài, đồng thời tính đến lọc và độ trễ động cơ.
 
-Tổng lực đẩy $T$ là đầu vào nền của khâu phân bổ, độc lập với hai tín hiệu hiệu chỉnh roll và pitch trong cấu trúc đang xét. Mômen yaw $\tau_z^*$ có thể đặt bằng không khi chỉ khảo sát hai kênh này. Việc giữ thân nằm ngang không đồng thời bảo đảm giữ độ cao, vì chuyển động tịnh tiến còn phụ thuộc tổng lực tác dụng lên quadrotor.
+Tổng lực đẩy $T$ được đưa vào khâu phân bổ cùng hai mômen roll và pitch. Trong phép khảo sát hai trục, đặt mômen yaw yêu cầu $\tau_z^*=0$. Giá trị $T$ quyết định lực đẩy nền và khoảng còn lại để tạo chênh lệch lực giữa các rôto, như phân tích ở Mục~\ref{sec:background-allocation}.
 
 \subsubsection{Vòng trong điều khiển vận tốc góc bằng PID}
 
-Xét kênh $j\in\{x,y\}$, đặt $\nu_x=p$, $\nu_y=q$ và $e_j=\nu_{j,d}-\hat\nu_j$, trong đó chỉ số $d$ chỉ giá trị đặt và dấu mũ chỉ tín hiệu phản hồi. Một dạng PID có thành phần vi phân tác động lên tín hiệu đo được viết
+Dùng ký hiệu chung $\nu_x=p$, $\nu_y=q$ cho hai trục. Với vận tốc đặt $\nu_{j,d}$ và phản hồi $\hat\nu_j$, sai lệch là $e_j=\nu_{j,d}-\hat\nu_j$. Chọn thành phần vi phân tác động lên tín hiệu đo đã lọc, ta viết
 \begin{equation}
 	\tau_j^*(t)=K_{P,j}e_j(t)+I_j(t)-K_{D,j}\dot{\hat\nu}_{j,f}(t),
 	\qquad I_j(t)=K_{I,j}\int_0^t e_j(\xi)\,\mathrm d\xi.
 	\label{eq:background-rate-pid}
 \end{equation}
-Trong đó, $\tau_j^*$ là mômen yêu cầu, $I_j$ là thành phần tích phân và chỉ số $f$ chỉ tín hiệu đã lọc. Thành phần P tạo tác động theo sai lệch vận tốc góc tức thời. Thành phần I tích lũy sai lệch, qua đó có thể bù tác động kéo dài như mômen nhiễu gần không đổi. Thành phần D tác động ngược với tốc độ biến thiên của vận tốc góc phản hồi, góp phần định hình đáp ứng quá độ. Mức đóng góp của từng thành phần phụ thuộc hệ số điều khiển và động lực học của hệ kín.
+Đầu ra $\tau_j^*$ là mômen yêu cầu, $I_j$ là thành phần tích phân và chỉ số $f$ chỉ tín hiệu được lọc. P phản ứng theo sai lệch vận tốc hiện tại. I tích lũy tác động khi sai lệch còn kéo dài. D phản ứng với tốc độ thay đổi của vận tốc góc, qua đó điều chỉnh đáp ứng quá độ của vòng trong.
 
-Lấy vi phân theo tín hiệu đo giúp tránh xung vi phân trực tiếp khi giá trị đặt thay đổi dạng bước. Tuy nhiên, phép vi phân làm tăng ảnh hưởng của nhiễu tần số cao nên thành phần D được kết hợp với bộ lọc thông thấp~\cite{astrom2021feedback}. Cách xử lý này giảm dao động lệnh do nhiễu nhưng cũng đưa thêm độ trễ vào vòng vận tốc góc.
+Đặt D trên tín hiệu đo giúp lệnh đặt dạng bước không đi trực tiếp qua phép vi phân. Tín hiệu vận tốc vẫn chứa nhiễu, nên nhánh D cần lọc thông thấp theo cách triển khai PID có vi phân thực~\cite{astrom2021feedback}. Mức lọc làm giảm dao động lệnh do nhiễu nhưng tăng độ trễ, nên tác dụng D phải được đánh giá cùng bộ lọc.
 
-Với mômen tính bằng $\mathrm{N\,m}$ và vận tốc góc tính bằng $\mathrm{rad/s}$, đơn vị của $K_{P,j}$, $K_{I,j}$, $K_{D,j}$ lần lượt là $\mathrm{N\,m\,s/rad}$, $\mathrm{N\,m/rad}$ và $\mathrm{N\,m\,s^2/rad}$. Khi dùng dạng luật này, đầu ra PID là mômen vật lý. Nếu chương trình dùng đầu ra chuẩn hóa, quan hệ quy đổi phải giữ nhất quán giữa mômen yêu cầu và tác động đưa tới động cơ.
+Với $\tau_j^*$ tính bằng $\mathrm{N\,m}$ và $\nu_j$ bằng rad/s, các hệ số $K_{P,j}$, $K_{I,j}$, $K_{D,j}$ lần lượt có đơn vị $\mathrm{N\,m\,s/rad}$, $\mathrm{N\,m/rad}$, $\mathrm{N\,m\,s^2/rad}$. Các biểu thức đang dùng đầu ra vật lý. Nếu lệnh được chuẩn hóa trong chương trình, hệ số quy đổi phải được đưa vào quan hệ từ đầu ra điều khiển đến lực đẩy.
 
 \subsubsection{Đáp ứng danh định và trình tự chọn hệ số}
 
-Gọi $\alpha$ là góc roll hoặc pitch, $K_\alpha$ là hệ số vòng tư thế tương ứng và $J_j$ là mômen quán tính của trục khảo sát. Xét trường hợp vòng trong chỉ dùng P, phản hồi lý tưởng và mômen yêu cầu được thực hiện tức thời. Trong miền chưa bão hòa và khi bỏ qua nhiễu, từ~\eqref{eq:background-small-angle-dynamics} ta có
+Để thấy sự tương tác giữa hai vòng, trước hết chỉ giữ P ở vòng vận tốc. Gọi $\alpha$ là góc đang khảo sát, $K_\alpha$ là hệ số P vòng ngoài và $J_j$ là quán tính trục. Bỏ qua nhiễu, giới hạn lệnh và độ trễ, ta có $\tau_j=K_{P,j}[K_\alpha(\alpha_d-\alpha)-\dot\alpha]$. Thay vào phương trình chuyển động cho
 \begin{equation}
 	J_j\ddot\alpha+K_{P,j}\dot\alpha+K_{P,j}K_\alpha\alpha
 	=K_{P,j}K_\alpha\alpha_d.
 	\label{eq:background-nominal-closed-loop}
 \end{equation}
-Tần số riêng $\omega_n=\sqrt{K_{P,j}K_\alpha/J_j}$ tính bằng rad/s và hệ số tắt dần $\zeta=K_{P,j}/(2J_j\omega_n)$ không thứ nguyên. Với $K_{P,j}$ cố định, tăng $K_\alpha$ làm tăng tần số riêng và giảm hệ số tắt dần. Khi $\zeta<1$, đáp ứng góc với lệnh bước từ trạng thái cân bằng có quá điều chỉnh. Vì vậy, tăng hệ số vòng tư thế để bám nhanh hơn có thể làm tăng dao động.
+So sánh với hệ bậc hai chuẩn, tần số riêng là $\omega_n=\sqrt{K_{P,j}K_\alpha/J_j}$, tính bằng rad/s, và hệ số tắt dần là $\zeta=K_{P,j}/(2J_j\omega_n)$. Giữ $K_{P,j}$ cố định rồi tăng $K_\alpha$ sẽ làm tăng tần số riêng và giảm tắt dần. Với $\zeta<1$, đáp ứng bước danh định xuất hiện quá điều chỉnh. Như vậy, tăng hệ số vòng ngoài làm thay đổi đồng thời tốc độ và mức dao động.
 
-Khi tách vòng tư thế và chỉ dùng P, hằng số thời gian của vòng vận tốc danh định là $J_j/K_{P,j}$, tính bằng giây. Quan hệ này định hướng lựa chọn hệ số ban đầu cho vòng trong trên từng trục. Thành phần I được xét khi có sai lệch vận tốc kéo dài, còn mức tác động D được xét cùng nhiễu đo và độ trễ lọc. Sau khi hiệu chỉnh vòng trong, vòng tư thế được đánh giá theo độ quá điều chỉnh và thời gian xác lập. Đáp ứng của cấu trúc P--PID đầy đủ còn phụ thuộc vào bộ ước lượng, lấy mẫu và hệ động lực.
+Khi chỉ xét vòng trong dùng P, phương trình $J_j\dot\nu_j=K_{P,j}(\nu_{j,d}-\nu_j)$ cho hằng số thời gian $J_j/K_{P,j}$, tính bằng s. Quan hệ này dùng để chọn mức tác động ban đầu theo quán tính từng trục. Sau đó, xét thêm I nếu có sai lệch kéo dài và D theo đáp ứng quá độ cùng nhiễu phản hồi. Khi vòng trong đã được xác lập, thay đổi $K_\alpha$ để khảo sát đáp ứng góc. Các giá trị sử dụng cuối cùng được xác định theo điều kiện lấy mẫu, lọc và hệ động lực thực.
+
+\subsubsection{Quan hệ giữa hai cấu trúc điều khiển}
+
+Khai triển luật điều khiển khi vòng trong chỉ dùng P và vòng ngoài chưa giới hạn vận tốc, mômen yêu cầu bằng
+\begin{equation}
+	\tau_j^*=K_{P,j}K_\alpha(\alpha_d-\hat\alpha)-K_{P,j}\hat\nu_j.
+	\label{eq:background-cascade-equivalent-pd}
+\end{equation}
+Với $\hat\nu_j\approx\dot{\hat\alpha}$, biểu thức này có dạng PD tư thế với $K_{P,\alpha}=K_{P,j}K_\alpha$ và $K_{D,\alpha}=K_{P,j}$. Trong điều kiện đó, hai cách tổ chức có thể cho cùng một luật phản hồi. Cấu trúc xếp tầng cho phép giới hạn vận tốc đặt và khảo sát riêng vòng vận tốc. PID tư thế có ít tín hiệu trung gian hơn. Khi bổ sung I ở vòng trong, sai lệch được tích phân là sai lệch vận tốc, nên kết quả cũng phụ thuộc cách tổ chức vòng ngoài.
+
+Để lựa chọn giữa hai cấu trúc, dùng cùng miền góc đặt, giới hạn động cơ, chu kỳ lấy mẫu và điều kiện phản hồi. Đánh giá đồng thời sai lệch bám, quá điều chỉnh, thời gian xác lập, khả năng trở về cân bằng sau nhiễu và mức dao động lệnh động cơ. Cách đối chiếu này gắn kết luận với khả năng thực hiện mômen của hệ thống và điều kiện thử.
 
 \subsubsection{Dạng rời rạc của luật điều khiển}
 
-Gọi $T_s$ là chu kỳ cập nhật vòng trong, tính bằng giây, và $k$ là chỉ số mẫu. Một cách rời rạc hóa là dùng sai phân lùi cho thành phần D và dùng Euler tiến cho thành phần I. Khi lệnh nằm trong miền thực hiện được của cơ cấu chấp hành, luật cập nhật có dạng
+Đặt $T_s$ là chu kỳ vòng trong, tính bằng s, và $k$ là chỉ số mẫu. Trong miền lệnh còn thực hiện được, dùng Euler tiến cho tích phân và sai phân lùi cho vi phân để thu được luật cập nhật
 \begin{equation}
 	\begin{aligned}
 		\tau_j^*[k] & =K_{P,j}e_j[k]+I_j[k]
@@ -88,5 +106,5 @@ Gọi $T_s$ là chu kỳ cập nhật vòng trong, tính bằng giây, và $k$ l
 	\end{aligned}
 	\label{eq:background-discrete-rate-pid}
 \end{equation}
-Chu kỳ $T_s$ chi phối cả bước tích phân và phép sai phân. Khi chọn chu kỳ cập nhật và mức lọc, cần xét tổng độ trễ từ đo vận tốc góc đến cập nhật lệnh động cơ. Chu kỳ và hệ số sử dụng trên STM32 được xác định trong phần thiết kế và đánh giá qua đáp ứng thực nghiệm.
-Khi mômen yêu cầu vượt khả năng của hệ động lực, bước cập nhật tích phân được hiệu chỉnh theo giới hạn phân bổ ở Mục~\ref{sec:background-allocation}.
+Chu kỳ $T_s$ xuất hiện ở cả nhánh tích phân lẫn vi phân, nên thay chu kỳ làm thay đổi kết quả tính nếu hệ số hoặc thời gian mẫu được xử lý thiếu nhất quán. Khi triển khai trên STM32, khoảng từ lúc đo đến lúc cập nhật lệnh còn chứa thời gian truyền dữ liệu, tính toán và lọc. Các thành phần này được xét cùng đáp ứng cơ cấu chấp hành để chọn tốc độ vòng điều khiển.
+Nếu mômen yêu cầu ra ngoài miền thực hiện được, quy luật tích phân được kết hợp với kết quả phân bổ ở Mục~\ref{sec:background-allocation}.

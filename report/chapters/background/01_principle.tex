@@ -5,11 +5,11 @@
 \subsection{Cấu hình chữ X, hệ trục thân và quy ước rôto}
 \label{subsec:background-configuration}
 
-Quadrotor sử dụng bốn cụm động cơ--cánh quạt để tạo lực đẩy và điều chỉnh tư thế. Khung máy bay liên kết các cụm động cơ, mang nguồn điện, cảm biến và bộ xử lý điều khiển. Mỗi động cơ nhận công suất qua bộ điều khiển tốc độ động cơ (ESC). Cảm biến cung cấp thông tin về chuyển động của thân; bộ xử lý dùng thông tin này để tính lệnh gửi tới các ESC. Như vậy, khả năng cân bằng phụ thuộc đồng thời vào kết cấu cơ khí, hệ động lực, phép đo và luật điều khiển~\cite{chovancova2014mathematical}.
+Bốn cụm động cơ--cánh quạt tạo lực nâng cho quadrotor. Khi lực đẩy giữa các cụm thay đổi, thân máy bay chịu mômen và bắt đầu quay. Bộ điều khiển khai thác cơ chế này để đưa tư thế về giá trị đặt. Việc xây dựng mô hình vì thế bắt đầu bằng cách xác định vị trí, chiều lực đẩy và chiều quay của từng rôto. Bộ điều khiển tốc độ động cơ (ESC) nhận lệnh từ vi điều khiển và điều chỉnh công suất cấp cho động cơ.
 
-Để thiết lập mô hình tính toán, xét cấu hình chữ X với bốn rôto bố trí đối xứng quanh trọng tâm. Hệ tọa độ gắn với thân được ký hiệu là $B$: trục $x_B$ hướng về mũi, $y_B$ hướng sang phải và $z_B$ hướng xuống dưới. Góc lăn (roll), góc chúc ngóc (pitch) và góc hướng (yaw) lần lượt mô tả ba thành phần tư thế; ở tư thế gần nằm ngang, chúng tương ứng với chuyển động quay quanh các trục $x_B$, $y_B$ và $z_B$.
+Xét khung chữ X với bốn trục rôto đối xứng quanh trọng tâm. Chọn hệ tọa độ thân $B$ có trục $x_B$ hướng về mũi, $y_B$ sang phải và $z_B$ xuống dưới. Góc lăn (roll), góc chúc ngóc (pitch) và góc hướng (yaw) mô tả tư thế của thân. Gần trạng thái nằm ngang, biến thiên của ba góc lần lượt gắn với chuyển động quay quanh $x_B$, $y_B$ và $z_B$. Quy ước này được dùng xuyên suốt khi tính góc từ cảm biến và xác định dấu lệnh điều khiển.
 
-Nhìn từ trên xuống, các rôto được đánh số theo chiều kim đồng hồ: rôto 1 ở phía trước bên phải, rôto 2 ở phía sau bên phải, rôto 3 ở phía sau bên trái và rôto 4 ở phía trước bên trái. Rôto 1 và 3 quay ngược chiều kim đồng hồ (CCW); rôto 2 và 4 quay cùng chiều kim đồng hồ (CW). Đây là quy ước của mô hình, dùng để xác định dấu lực và mômen. Hình học bố trí rôto, chiều quay và các trục thân được minh họa trong \fref{fig:background-layout}.
+Nhìn từ trên xuống, đánh số rôto theo chiều kim đồng hồ, bắt đầu từ vị trí trước bên phải. Rôto 1, 2, 3 và 4 lần lượt nằm ở trước phải, sau phải, sau trái và trước trái. Chọn rôto 1 và 3 quay ngược chiều kim đồng hồ (CCW), rôto 2 và 4 quay cùng chiều kim đồng hồ (CW). Hai rôto đối diện quay cùng chiều, còn hai rôto kề nhau quay ngược chiều. Hình~\ref{fig:background-layout} thể hiện vị trí và chiều quay dùng để lập mô hình.
 % Cần bổ sung: đối chiếu cấu hình khung, số thứ tự và chiều quay động cơ với mô hình lắp ráp thực tế.
 
 \begin{figure}[H]
@@ -21,29 +21,37 @@ Nhìn từ trên xuống, các rôto được đánh số theo chiều kim đồ
 
 \subsection{Tổng lực đẩy và mômen do bốn rôto tạo ra}
 
-Lực đẩy của mỗi rôto có phương gần trùng với trục $z_B$ và chiều hướng lên trên thân, tức ngược chiều dương $z_B$. Thay đổi đồng thời lực đẩy của bốn rôto làm thay đổi tổng lực đẩy. Khi thân nghiêng, hướng tổng lực đẩy cũng nghiêng theo, tạo thêm thành phần lực theo phương ngang. Vì vậy, điều chỉnh tư thế đồng thời làm thay đổi các thành phần gia tốc tịnh tiến~\cite{bouabdallah2004design}.
+Gọi $f_i$ là độ lớn lực đẩy của rôto thứ $i$. Vectơ lực hướng lên trên thân, tương ứng chiều âm của $z_B$. Tăng đều bốn lực đẩy làm tăng tổng lực theo phương này. Khi thân nghiêng, vectơ tổng lực nghiêng theo, tạo thành phần lực ngang. Do đó, điều chỉnh roll và pitch còn làm thay đổi chuyển động tịnh tiến của máy bay.
 
-Chênh lệch lực đẩy giữa hai phía trái và phải tạo mômen roll; chênh lệch giữa phía trước và phía sau tạo mômen pitch. Với hệ trục đã quy ước, tăng lực đẩy phía trái so với phía phải tạo mômen roll dương, còn tăng lực đẩy phía trước so với phía sau tạo mômen pitch dương. Trong cấu hình chữ X, mỗi rôto đều có cánh tay đòn đối với cả hai trục nên việc hiệu chỉnh tư thế sử dụng sự phối hợp của bốn động cơ.
+Để tạo mômen roll dương, tăng lực đẩy phía trái và giảm phía phải. Để tạo mômen pitch dương, tăng lực đẩy phía trước và giảm phía sau. Mỗi rôto của cấu hình chữ X nằm lệch cả hai trục $x_B$ và $y_B$, nên một thay đổi lực đẩy riêng lẻ tác động đồng thời lên roll và pitch. Muốn tạo mômen quanh một trục mà giữ mômen quanh trục kia bằng không, các lực đẩy phải thay đổi theo nhóm phù hợp.
 
-Mômen yaw hình thành từ chênh lệch mômen phản lực giữa hai nhóm rôto quay ngược chiều. Ở chế độ quay gần xác lập, mômen truyền từ động cơ lên thân có chiều ngược với chiều dẫn động rôto. Do đó, rôto 1 và 3 tạo mômen yaw dương theo $z_B$; rôto 2 và 4 tạo mômen yaw âm. Khi các mômen phản lực của hai nhóm cân bằng nhau, tổng mômen yaw bằng không.
+Chiều quay rôto quyết định dấu mômen phản lực quanh $z_B$. Ở chế độ gần xác lập, thân chịu mômen ngược chiều dẫn động rôto. Với cách đánh số đã chọn, rôto 1 và 3 tạo mômen yaw dương, rôto 2 và 4 tạo mômen yaw âm. Tăng tác động của một nhóm đồng thời giảm nhóm còn lại cho phép điều chỉnh yaw.
 
-Cân bằng tư thế là bài toán duy trì hoặc đưa các góc quay về giá trị đặt bằng cách điều chỉnh mômen tác dụng lên thân. Điều kiện này khác với cân bằng lực khi bay treo. Với máy bay tự do ở tư thế nằm ngang, bỏ qua lực ngoài khác, tổng lực đẩy bằng trọng lực mới cho gia tốc tịnh tiến bằng không. Vì vậy, giữ roll và pitch gần không chưa đủ để duy trì độ cao hoặc vị trí. Đối với bộ điều khiển cân bằng, tổng lực đẩy và các mômen là những đại lượng đầu vào có vai trò khác nhau.
+Trong bài toán cân bằng, đại lượng cần điều chỉnh là tư thế và vận tốc quay. Ở trạng thái nằm ngang, máy bay tự do chỉ có gia tốc tịnh tiến bằng không khi tổng lực đẩy cân bằng trọng lực, với giả thiết các lực ngoài khác được bỏ qua. Như vậy, điều kiện giữ tư thế và điều kiện giữ độ cao phải được xét riêng trong mô hình. Phần điều khiển roll và pitch tập trung vào mômen, còn tổng lực đẩy được đưa vào như một đầu vào nền.
 
-Trong mô hình khí động học tĩnh giản lược, lực đẩy và độ lớn mômen cản khí động của mỗi rôto tỉ lệ với bình phương tốc độ quay~\cite{chovancova2014mathematical}:
+Trong miền làm việc gần tĩnh, dùng quan hệ bình phương tốc độ quay để mô tả lực đẩy và độ lớn mômen cản khí động của rôto~\cite{chovancova2014mathematical}. Khi đó
 \begin{equation}
 	f_i=c_T\Omega_i^2,\qquad Q_i=c_Q\Omega_i^2,
 	\qquad i=1,2,3,4.
 	\label{eq:background-rotor-force}
 \end{equation}
-Ở đây, $\Omega_i$ là tốc độ góc rôto, tính bằng rad/s; $f_i$ là độ lớn lực đẩy, tính bằng N; $Q_i$ là độ lớn mômen cản, tính bằng N$\cdot$m. Các hệ số $c_T>0$ và $c_Q>0$ phụ thuộc vào cụm động cơ--cánh quạt và điều kiện làm việc. Mô hình sử dụng chung hai hệ số cho bốn rôto khi xem các cụm động lực có đặc tính tương đương. Trong miền vận hành đang xét, các hệ số được coi là không đổi.
+Tốc độ góc $\Omega_i$ tính bằng rad/s, lực đẩy $f_i$ bằng N và mômen cản $Q_i$ bằng N$\cdot$m. Hệ số $c_T$ có đơn vị $\mathrm{N\,s^2/rad^2}$, còn $c_Q$ có đơn vị $\mathrm{N\,m\,s^2/rad^2}$. Để lập mô hình đối xứng, coi bốn cụm động lực có cùng $c_T$, $c_Q$ và giữ các hệ số này không đổi trong miền đang xét. Sai khác giữa các cụm sẽ xuất hiện dưới dạng sai lệch lực đẩy và mômen khi hệ thống vận hành.
 % Cần bổ sung: thông số hoặc dữ liệu đo để xác định c_T, c_Q cho cụm động cơ--cánh quạt sử dụng.
 
-Tổng lực đẩy có độ lớn:
+Ảnh hưởng của đường kính cánh có thể thấy rõ khi viết lực đẩy theo mật độ không khí và tốc độ quay. Với hệ số lực đẩy không thứ nguyên $C_T$, ta có
+\begin{equation}
+	f_i=C_T\rho n_i^2D^4,\qquad n_i=\frac{\Omega_i}{2\pi},\qquad
+	c_T=\frac{C_T\rho D^4}{4\pi^2}.
+	\label{eq:background-propeller-scaling}
+\end{equation}
+Trong biểu thức trên, $\rho$ tính bằng kg/m$^3$, đường kính $D$ bằng m và tốc độ quay $n_i$ bằng vòng/s. Khi giữ $n_i$, $\rho$ và $C_T$ cố định, lực đẩy tăng theo $D^4$. Tuy nhiên, $C_T$ còn thay đổi theo hình dạng cánh, số Reynolds và dòng khí tới~\cite{deters2014reynolds}. Mặt khác, cánh lớn hơn làm thay đổi tải động cơ, nên cùng một mức lệnh ESC có thể cho tốc độ quay khác. Vì thế, quan hệ theo đường kính được dùng để phân tích xu hướng, còn đặc tính lực đẩy của cụm động lực được xác định theo điều kiện vận hành của cụm đó.
+
+Cộng lực đẩy của bốn rôto thu được
 \begin{equation}
 	T=\sum_{i=1}^{4}f_i=c_T\sum_{i=1}^{4}\Omega_i^2.
 	\label{eq:background-total-thrust}
 \end{equation}
-Với cấu hình chữ X đã quy ước, gọi $l$ là khoảng cách từ trọng tâm đến trục rôto và $a=l/\sqrt{2}$ là độ lớn hình chiếu khoảng cách này lên mỗi trục $x_B$, $y_B$. Các tọa độ của rôto thứ $i$ trong hệ thân là $x_i,y_i$; vectơ lực đẩy là $[0,0,-f_i]^{\mathsf T}$. Tích có hướng giữa vectơ vị trí và lực cho các thành phần mômen $\tau_{x,i}=-y_i f_i$, $\tau_{y,i}=x_i f_i$. Vì thế, dấu mômen roll và pitch phụ thuộc vào vị trí rôto so với trọng tâm. Dấu của mômen yaw theo quy ước chiều quay trong \fref{fig:background-layout}.
+Đặt $l$ là khoảng cách từ trọng tâm đến trục rôto và $a=l/\sqrt{2}$ là độ lớn hình chiếu của khoảng cách này lên $x_B$ hoặc $y_B$. Với vị trí rôto $\mathbf r_i=[x_i,y_i,0]^{\mathsf T}$ và lực $\mathbf F_i=[0,0,-f_i]^{\mathsf T}$, mômen do lực đẩy bằng $\mathbf r_i\times\mathbf F_i$. Khai triển tích có hướng cho $\tau_{x,i}=-y_i f_i$ và $\tau_{y,i}=x_i f_i$. Cộng các thành phần này cùng mômen phản lực của từng rôto cho phép thiết lập quan hệ phân bổ.
 
 \begin{samepage}
 	Đặt $\mathbf f=[f_1,f_2,f_3,f_4]^{\mathsf T}$ và $\kappa=c_Q/c_T>0$. Quan hệ từ lực đẩy từng rôto đến tổng lực đẩy và mômen thân là
@@ -59,6 +67,6 @@ Với cấu hình chữ X đã quy ước, gọi $l$ là khoảng cách từ tr�
 		\label{eq:background-allocation-matrix}
 	\end{equation}
 \end{samepage}
-Trong đó, $f_i$ và $T$ có đơn vị N; $a$ và $\kappa$ có đơn vị m; các mômen có đơn vị N$\cdot$m. Hàng đầu của ma trận $\mathbf A$ cộng lực đẩy của bốn rôto; ba hàng còn lại xác định mômen do chênh lệch lực đẩy và mômen phản lực. Khi các cụm động cơ--cánh quạt có cùng đặc tính, tăng đều bốn lực đẩy làm tăng $T$ mà không tạo thêm mômen.
+Các đại lượng $f_i$, $T$ tính bằng N, còn $a$ và $\kappa$ tính bằng m, nên ba hàng mômen cho kết quả bằng N$\cdot$m. Hàng thứ nhất của $\mathbf A$ biểu diễn tổng lực đẩy. Hai hàng tiếp theo được suy ra từ vị trí đặt lực, hàng cuối được xác định theo chiều quay rôto. Tổng các hệ số ở mỗi hàng mômen bằng không, phù hợp với trường hợp bốn lực đẩy bằng nhau và thân không chịu mômen điều khiển.
 
-Các mômen $\tau_x$, $\tau_y$, $\tau_z$ xác định từ quan hệ trên là đầu vào của phương trình chuyển động quay ở Mục~\ref{sec:background-dynamics}.
+Ma trận $\mathbf A$ mô tả phần hình học của bài toán. Bước tiếp theo là xác định các mômen $\tau_x$, $\tau_y$, $\tau_z$ làm thay đổi vận tốc quay và tư thế như thế nào.

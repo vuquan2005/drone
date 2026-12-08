@@ -31,14 +31,116 @@ Ví dụ build cùng mã C trong `firmware/drone/Control/` thành thư viện d�
 chung, rồi truyền mẫu IMU giả lập ở 800 Hz và in bốn lệnh lực đẩy ở dạng Q15.
 
 Chạy từ gốc repository bằng CMake, trình biên dịch C và Python 3.10 trở lên.
+Thư viện dùng lại giữa các lần chạy tại `build/controller_bridge/`. Dữ liệu
+đo lưu trong `experiments/raw/mujoco/`. Git bỏ qua cả hai thư mục.
 
 ```sh
-cmake -S simulations/controller_bridge -B /tmp/drone-controller-bridge
-cmake --build /tmp/drone-controller-bridge
-python3 simulations/controller_bridge/example.py /tmp/drone-controller-bridge/libdrone_control.so
+cmake -S simulations/controller_bridge -B build/controller_bridge
+cmake --build build/controller_bridge
+python3 simulations/controller_bridge/example.py build/controller_bridge/libdrone_control.so
 ```
 
 `push_imu()` nhận gyro theo rad/s và gia tốc theo m/s² trong hệ thân FRD.
 Timestamp của mẫu và thời gian truyền vào `step()` dùng cùng đồng hồ µs.
 `get_motors()` trả bốn giá trị theo thứ tự M1–M4. Chia từng giá trị cho
 32768 để nhận lực đẩy chuẩn hóa.
+
+## Chạy vòng kín thử nghiệm và ghi CSV
+
+Từ gốc repository, chạy kịch bản bước roll với cửa sổ 2,5 s để quan sát
+đáp ứng trước khi mô hình chạm sàn.
+
+```sh
+make sim HEADLESS=1 REPLAY=path/to/roll-step.csv
+```
+
+`make sim` build thư viện và tự in đường dẫn phiên trong
+`experiments/raw/mujoco/`, nơi lưu `telemetry.csv` và `telemetry.json`.
+Bỏ `HEADLESS=1` để mở cửa sổ MuJoCo. Nhấn **P** để chạy hoặc tạm dừng,
+**R** để reset và tạm dừng. Cột `segment` tăng sau mỗi lần reset vì
+`t_sim_us` bắt đầu lại từ 0.
+
+Kịch bản dùng các cột `t_sim_us,enable,throttle,roll_radps,pitch_radps,yaw_radps`.
+Timestamp phải tăng nghiêm ngặt và `enable` là 0 hoặc 1. Mỗi hàng có hiệu lực
+từ chu kỳ đọc lệnh đầu tiên tại hoặc sau timestamp, rồi giữ đến hàng kế tiếp
+hoặc hết thời lượng. Trước hàng đầu tiên, đầu ra được tắt.
+
+### Gửi lệnh qua UDP
+
+Ở terminal thứ nhất, chạy runner nhận lệnh tại `127.0.0.1:9000`.
+
+```sh
+make sim
+```
+
+Nhấn **P** trong viewer để bắt đầu. Từ gốc repository ở terminal thứ hai,
+gửi lệnh cố định trong hai giây. Nếu đổi cổng, dùng cùng giá trị `--port`
+cho runner và sender. Với Make, truyền tùy chọn runner qua
+`SIM_ARGS`, ví dụ `make sim SIM_ARGS="--port 9001 --log-state"`.
+
+```sh
+uv run --locked --group simulation python -m simulations.mujoco.send_command \
+  --throttle 0.43 --rates 0.3 0 0 --duration 2
+```
+
+Tiến trình khác có thể gửi cùng định dạng JSON qua UDP.
+
+```json
+{ "enable": true, "throttle": 0.43, "rate_radps": [0.3, 0, 0] }
+```
+
+Throttle nằm trong [0, 1]. Ba tốc độ góc lần lượt là roll, pitch, yaw trong
+hệ FRD và nằm trong ±1,5 rad/s. Gửi định kỳ khoảng 50 Hz. Runner ngắt lực đẩy
+khi nhận `enable=false`, quá 250 ms kể từ gói hợp lệ cuối hoặc khi pause/reset.
+Dùng một sender tại một thời điểm.
+
+Với joystick Linux có thiết bị `/dev/input/js0`, chạy sender như sau. Chỉnh
+chỉ số các trục roll, pitch, yaw, trục throttle và nút theo thiết bị thực tế.
+Dùng `--invert` để đảo chiều và `--deadzone` để đặt vùng chết cho các trục
+tốc độ góc. Giữ nút enable để gửi lệnh điều khiển.
+
+```sh
+uv run --locked --group simulation python -m simulations.mujoco.send_command \
+  --joystick /dev/input/js0 --axes 3 4 0 --throttle-axis 1 \
+  --enable-button 0 --invert pitch throttle
+```
+
+### Đọc dữ liệu đáp ứng
+
+Sao chép lệnh ở dòng `Open:` mà `make sim` in ra để mở phiên đã lưu.
+Ví dụ, nếu đường dẫn phiên là `experiments/raw/mujoco/replay-20261208-183711-1234`:
+
+```sh
+make telemetry TELEMETRY_ARGS="--session experiments/raw/mujoco/replay-20261208-183711-1234"
+```
+
+Để mở lại một phiên cũ, chạy `make telemetry` rồi chọn **Open session…**
+và thư mục phiên trong `experiments/raw/mujoco/`. Viewer hiển thị đồ thị
+rate theo thời gian mô phỏng. Với `--csv`, đặt tên file là `telemetry.csv`
+nếu muốn mở thư mục chứa file bằng viewer.
+
+`telemetry.csv` ghi nhiều loại sự kiện trên cùng đồng hồ `t_sim_us`.
+Ô trống nghĩa là tín hiệu không có cập nhật ở dòng đó.
+
+| Dữ liệu                                                                              | Nhịp ghi                            |
+| ------------------------------------------------------------------------------------ | ----------------------------------- |
+| Nguồn lệnh, setpoint, tốc độ góc thật, gyro đã lọc, PID, residual và M1–M4 chuẩn hóa | Mỗi lần bộ điều khiển có đầu ra mới |
+| Motor về 0 và lý do ngắt ở cột `event`                                               | Khi đầu ra đang được giữ bị ngắt    |
+| Độ cao và số tiếp xúc                                                                | Cùng dòng PID nếu bật `--log-state` |
+
+Vật lý bước mỗi 250 µs. IMU mô phỏng vẫn cấp mẫu 800 Hz cho bộ điều khiển.
+CSV chỉ ghi lần cập nhật PID và sự kiện ngắt đầu ra, nên nếu chưa có lệnh
+hợp lệ thì file chỉ có tiêu đề. Runner gọi bridge mỗi 2.000 µs. Bridge dùng
+timestamp IMU để quyết định lúc cập nhật PID, nên tần số đầu ra thực tế
+thấp hơn nhịp gọi. `pid_sample_us` là timestamp mẫu đã dùng,
+`pid_dt_us` là khoảng thời gian PID dùng để tính và `t_sim_us` trên cùng
+dòng là thời điểm áp motor. Đồ thị rate trong viewer dùng `pid_sample_us`.
+Các lần ngắt tạo khoảng ngắt trên đồ thị và xuất hiện trong log của viewer.
+
+So sánh `setpoint_roll_radps` với `true_rate_roll_radps` (tốc độ góc
+thật tại `t_sim_us`) để xem đáp ứng. `gyro_filtered_roll_radps` là phản hồi
+mà PID dùng tại `pid_sample_us`. Runner hiện chạy rate mode. Dùng `height_m`
+và `contacts` từ `--log-state` để nhận biết phần đáp ứng có tiếp xúc sàn.
+`telemetry.json` ghi cấu hình chạy, điều kiện ban đầu và nội dung kịch bản
+replay nếu có. Mô hình thử nghiệm dùng lực đẩy tỷ lệ tuyến tính
+với Q15 và không có vòng giữ độ cao.

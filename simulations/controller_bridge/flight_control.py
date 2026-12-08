@@ -17,6 +17,18 @@ _Float2 = ctypes.c_float * 2
 _Motors = ctypes.c_int32 * 4
 
 
+class RateSample(ctypes.Structure):
+    _fields_ = [
+        ("sample_us", ctypes.c_uint32),
+        ("dt_us", ctypes.c_uint32),
+        ("setpoint_radps", _Float3),
+        ("gyro_radps", _Float3),
+        ("pid", _Float3),
+        ("residual", _Float3),
+        ("motors_q15", _Motors),
+    ]
+
+
 class FlightControl:
     def __init__(
         self,
@@ -46,8 +58,20 @@ class FlightControl:
             function = getattr(self._lib, f"drone_control_{name}")
             function.restype = result
             function.argtypes = args
+        self._get_rate_sample = getattr(self._lib, "drone_control_get_rate_sample", None)
+        if self._get_rate_sample is not None:
+            self._get_rate_sample.restype = i32
+            self._get_rate_sample.argtypes = [pointer, ctypes.POINTER(RateSample)]
+        self.config = {
+            "kp": tuple(kp),
+            "ki": tuple(ki),
+            "kd": tuple(kd),
+            "max_rate_radps": tuple(max_rate_radps),
+            "period_us": period_us,
+        }
         self._handle = self._lib.drone_control_create(
-            _Float3(*kp), _Float3(*ki), _Float3(*kd), _Float3(*max_rate_radps), period_us
+            *(_Float3(*self.config[key]) for key in ("kp", "ki", "kd", "max_rate_radps")),
+            period_us,
         )
         if not self._handle:
             raise ValueError("Could not initialize flight control")
@@ -99,6 +123,15 @@ class FlightControl:
         values = _Motors()
         if self._lib.drone_control_get_motors(self._state(), values):
             return tuple(values)
+        return None
+
+    def get_rate_sample(self):
+        """Return a snapshot of the latest valid PID output."""
+        if self._get_rate_sample is None:
+            raise RuntimeError("Rebuild controller_bridge to enable rate telemetry")
+        sample = RateSample()
+        if self._get_rate_sample(self._state(), ctypes.byref(sample)):
+            return sample
         return None
 
     def invalidate_imu(self):

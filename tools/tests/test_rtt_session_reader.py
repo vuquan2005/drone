@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rtt"))
+from mujoco_session import IMU_FIELDS, RATE_VALUES
 from records import ATTITUDE_CONTROL, ATTITUDE_CONTROL_COLUMNS, RATE
 from session_reader import read_session
 from telemetry import TelemetryState
@@ -15,6 +16,48 @@ from session_writer import IMU_RAW_COLUMNS, RATE_FIELDS, RC_COLUMNS
 
 
 class SessionReaderTests(unittest.TestCase):
+    def test_mujoco_session_uses_sample_time_and_breaks_rate_on_stop(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "telemetry.csv"
+            columns = (
+                "segment",
+                "t_sim_us",
+                "event",
+                "pid_sample_us",
+                "pid_dt_us",
+                *IMU_FIELDS,
+                *RATE_VALUES,
+            )
+            with path.open("w", newline="") as stream:
+                writer = csv.DictWriter(stream, columns)
+                writer.writeheader()
+                writer.writerow(
+                    {
+                        "segment": 1,
+                        "t_sim_us": 3750,
+                        **dict(zip(IMU_FIELDS, (0, 0, -9.81, 0.1, 0, 0))),
+                    }
+                )
+                writer.writerow(
+                    {
+                        "segment": 1,
+                        "t_sim_us": 4000,
+                        "pid_sample_us": 3750,
+                        "pid_dt_us": 2500,
+                        **dict(zip(RATE_VALUES, (0.3, 0, 0, 0.08, 0, 0, *([0] * 10)))),
+                    }
+                )
+                writer.writerow({"segment": 1, "t_sim_us": 6000, "event": "timeout"})
+                writer.writerow({"segment": 2, "t_sim_us": 0, **dict.fromkeys(IMU_FIELDS, 0)})
+            segments, logs = read_session(path.parent)
+
+        self.assertEqual(list(segments), [1, 2])
+        self.assertEqual(list(segments[1].series.points), [(0.00375, 0, 0, -9.81, 0.1, 0, 0)])
+        self.assertEqual(segments[1].rate_points[0][:5], (0.00375, 0.3, 0, 0, 0.08))
+        self.assertEqual(segments[1].rate_points[1][0], 0.006)
+        self.assertTrue(math.isnan(segments[1].rate_points[1][1]))
+        self.assertIn(b"timeout", logs[0])
+
     def test_control_streams_share_mcu_time_live_and_saved(self):
         rate_origin = 2**32 - 1000
         rate_rows = [

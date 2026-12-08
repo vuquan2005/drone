@@ -36,6 +36,7 @@
       <site name="axis_X_front" type="capsule" fromto="0 0 0 0.105 0 0" size="0.004" rgba="1 0.2 0.2 1" group="1"/>
       <site name="axis_Y_left" type="capsule" fromto="0 0 0 0 0.105 0" size="0.004" rgba="0.2 1 0.2 1" group="1"/>
       <site name="axis_Z_up" type="capsule" fromto="0 0 0 0 0 0.105" size="0.004" rgba="0.2 0.5 1 1" group="1"/>
+      <site name="imu" size="0.003" rgba="0 0 0 0"/>
       <site name="motor_1" pos="0.1589 -0.1589 0" size="0.004" rgba="1 0.7 0.1 1"/>
       <site name="motor_2" pos="-0.1589 -0.1589 0" size="0.004" rgba="1 0.7 0.1 1"/>
       <site name="motor_3" pos="-0.1589 0.1589 0" size="0.004" rgba="1 0.7 0.1 1"/>
@@ -53,6 +54,10 @@
       </frame>
     </body>
   </worldbody>
+  <sensor>
+    <gyro name="imu_gyro" site="imu"/>
+    <accelerometer name="imu_accel" site="imu"/>
+  </sensor>
   <actuator>
     <!-- Estimated thrust at 1900 us using the liftoff reference at 1450 us. -->
     <motor name="thrust_1" site="motor_1" gear="0 0 1 0 0 -0.015" ctrlrange="0 6.23"/>

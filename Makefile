@@ -4,6 +4,9 @@ PRE_COMMIT ?= pre-commit
 LATEXMK ?= latexmk
 UV ?= uv
 TELEMETRY_ARGS ?=
+SIM_ARGS ?=
+HEADLESS ?= 0
+REPLAY ?=
 FLASH_EXPORT_ARGS ?=
 THRUST_TEST_ARGS ?=
 CUBE ?= cube
@@ -15,13 +18,14 @@ ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 FORMAT_HOOKS := prettier black clang-format cmake-format format-latex
 LINT_HOOKS := markdownlint-cli2 cmake-lint lint-latex
 
-.PHONY: telemetry telemetry-export thrust-test help fw-build fw-flash fw-erase report cubemx clean format lint sync-papers sync-datasheets
+.PHONY: sim telemetry telemetry-export thrust-test help fw-build fw-flash fw-erase report cubemx clean format lint sync-papers sync-datasheets
 
 help:
 	@printf '%s\n' \
 	  'make fw-build [PRESET=Release] Configure and build firmware (default: Debug)' \
 	  'make fw-flash [PRESET=Release] Build, program, verify and reset via ST-LINK' \
 	  'make fw-erase                 Erase ALL Flash, including stored settings' \
+	  'make sim [HEADLESS=1] [REPLAY=...] [SIM_ARGS=...] Run the F450 simulation' \
 	  'make telemetry [TELEMETRY_ARGS=...] Open RTT plots, log and recording controls' \
 	  'make telemetry-export [FLASH_EXPORT_ARGS=...] Export or erase telemetry on external flash' \
 	  'make thrust-test [THRUST_TEST_ARGS=...] Display and log thrust measurements' \
@@ -75,6 +79,25 @@ sync-papers:
 
 sync-datasheets:
 	@$(PYTHON) tools/sync_reference_pdfs.py --collection datasheets
+
+sim: export HEADLESS := $(HEADLESS)
+sim: export REPLAY := $(REPLAY)
+sim:
+	@set -eu; cd "$(ROOT_DIR)"; \
+	case "$$HEADLESS" in 0|1) ;; *) echo 'HEADLESS must be 0 or 1' >&2; exit 1;; esac; \
+	set --; \
+	if [ "$$HEADLESS" = 1 ]; then set -- --headless; fi; \
+	if [ -n "$$REPLAY" ]; then \
+	  set -- "$$@" --replay "$$REPLAY" --duration-us 2500000; mode=replay; \
+	else \
+	  set -- "$$@" --duration-us 60000000; mode=udp; \
+	fi; \
+	cmake -S simulations/controller_bridge -B build/controller_bridge; \
+	cmake --build build/controller_bridge; \
+	session="experiments/raw/mujoco/$$mode-$$(date +%Y%m%d-%H%M%S)-$$$$"; \
+	printf 'Session: %s\nOpen: make telemetry TELEMETRY_ARGS="--session %s"\n' "$$session" "$$session"; \
+	exec "$(UV)" run --locked --group simulation python -m simulations.mujoco.run_f450 \
+	  build/controller_bridge/libdrone_control.so "$$@" --session-dir "$$session" $(SIM_ARGS)
 
 telemetry:
 	cd "$(ROOT_DIR)" && "$(UV)" run --locked --group rtt tools/rtt/view.py $(TELEMETRY_ARGS)

@@ -80,3 +80,29 @@ void drone_control_invalidate_imu(void *handle) {
 void drone_control_reset_controller(void *handle) {
     flight_control_reset_controller(handle);
 }
+
+typedef struct {
+    uint32_t sample_us;
+    uint32_t dt_us;
+    float setpoint_radps[3];
+    float gyro_radps[3];
+    float pid[3];
+    float residual[3];
+    int32_t motors_q15[4];
+} drone_control_rate_sample_t;
+
+int32_t drone_control_get_rate_sample(const void *handle,
+                                      drone_control_rate_sample_t *sample) {
+    const flight_control_t *state = handle;
+    const flight_rate_t *rate = &state->rate;
+    if (!flight_control_get_motors(state, sample->motors_q15))
+        return 0;
+    sample->sample_us = rate->previous_us;
+    sample->dt_us = rate->dt_us;
+    memcpy(sample->setpoint_radps, rate->setpoint_radps,
+           sizeof sample->setpoint_radps);
+    memcpy(sample->gyro_radps, rate->gyro_frd_radps, sizeof sample->gyro_radps);
+    memcpy(sample->pid, rate->output, sizeof sample->pid);
+    memcpy(sample->residual, rate->residual, sizeof sample->residual);
+    return 1;
+}

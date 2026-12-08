@@ -22,10 +22,21 @@ def axis_value(value, deadzone):
     return magnitude if value >= 0 else -magnitude
 
 
-def joystick_commands(device, axes, throttle_axis, enable_button, invert, deadzone, attitude):
+def joystick_commands(
+    device,
+    axes,
+    throttle_axis,
+    enable_button,
+    invert,
+    deadzone,
+    attitude,
+    edgetx_t20=False,
+    preview=False,
+):
     positions = {}
     buttons = {}
     while True:
+        changed = False
         while True:
             try:
                 event = os.read(device, JOYSTICK_EVENT.size)
@@ -37,11 +48,20 @@ def joystick_commands(device, axes, throttle_axis, enable_button, invert, deadzo
             kind &= 0x7F  # Include the initial state events from Linux joydev.
             if kind == 1:
                 buttons[index] = bool(value)
+                changed = True
             elif kind == 2:
                 positions[index] = value
-        if not buttons.get(enable_button) or not all(
-            axis in positions for axis in (*axes, throttle_axis)
-        ):
+                changed = True
+        if preview and changed:
+            print(json.dumps({"axes": positions, "buttons": buttons}, sort_keys=True), flush=True)
+        if edgetx_t20:
+            # DA-Drone routes SA and SC to CH5 and CH6 in Classic USB mode.
+            enabled = positions.get(4, 0) > 16383 and 5 in positions
+            use_attitude = positions.get(5, 0) >= -16383
+        else:
+            enabled = buttons.get(enable_button, False)
+            use_attitude = attitude
+        if not enabled or not all(axis in positions for axis in (*axes, throttle_axis)):
             yield DISABLED
             continue
         roll, pitch, yaw = (
@@ -51,7 +71,7 @@ def joystick_commands(device, axes, throttle_axis, enable_button, invert, deadzo
         throttle = axis_value(positions[throttle_axis], 0)
         if "throttle" in invert:
             throttle = -throttle
-        if attitude:
+        if use_attitude:
             tilt = (roll * MAX_TILT_RAD, pitch * MAX_TILT_RAD)
             rates = (0.0, 0.0, yaw * 1.5)
         else:
@@ -68,16 +88,24 @@ def main():
     source.add_argument("--joystick", metavar="DEVICE")
     parser.add_argument("--rates", type=float, nargs=3, default=(0.0, 0.0, 0.0))
     parser.add_argument("--attitude", action="store_true", help="Map joystick roll/pitch to angles")
+    parser.add_argument(
+        "--edgetx-t20", action="store_true", help="Use the DA-Drone Classic USB channel layout"
+    )
+    parser.add_argument(
+        "--preview", action="store_true", help="Print changed joystick commands without sending UDP"
+    )
     parser.add_argument("--tilt-deg", type=float, nargs=2, metavar=("ROLL", "PITCH"))
     parser.add_argument("--duration", type=float, default=3.0, help="Seconds in fixed command mode")
     parser.add_argument("--axes", type=int, nargs=3, default=(3, 4, 0), metavar="AXIS")
     parser.add_argument("--throttle-axis", type=int, default=1)
     parser.add_argument("--enable-button", type=int, default=0)
-    parser.add_argument(
-        "--invert", nargs="*", choices=("roll", "pitch", "yaw", "throttle"), default=[]
-    )
+    parser.add_argument("--invert", nargs="*", choices=("roll", "pitch", "yaw", "throttle"))
     parser.add_argument("--deadzone", type=float, default=0.05)
     args = parser.parse_args()
+    if (args.edgetx_t20 or args.preview) and not args.joystick:
+        parser.error("--edgetx-t20 and --preview require --joystick")
+    if args.edgetx_t20 and args.attitude:
+        parser.error("With --edgetx-t20, SC selects rate or attitude")
     if args.attitude and not args.joystick:
         parser.error("Use --tilt-deg for a fixed attitude command")
     if args.tilt_deg is not None and args.joystick:
@@ -89,7 +117,8 @@ def main():
     address = ("127.0.0.1", args.port)
 
     with ExitStack() as stack:
-        sock = stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
+        if not args.preview:
+            sock = stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
 
         def send(command):
             sock.sendto(json.dumps(asdict(command)).encode("utf-8"), address)
@@ -99,12 +128,14 @@ def main():
             stack.callback(os.close, device)
             commands = joystick_commands(
                 device,
-                args.axes,
-                args.throttle_axis,
+                (0, 1, 3) if args.edgetx_t20 else args.axes,
+                2 if args.edgetx_t20 else args.throttle_axis,
                 args.enable_button,
-                args.invert,
+                args.invert if args.invert is not None else ("pitch",) if args.edgetx_t20 else (),
                 args.deadzone,
                 args.attitude,
+                args.edgetx_t20,
+                args.preview,
             )
             deadline = float("inf")
         else:
@@ -115,14 +146,22 @@ def main():
                 parser.error(str(error))
             commands = repeat(command)
             deadline = monotonic() + args.duration
+        previous = None
         try:
             while monotonic() < deadline:
-                send(next(commands))
+                command = next(commands)
+                if args.preview:
+                    if command != previous:
+                        print(json.dumps(asdict(command)), flush=True)
+                        previous = command
+                else:
+                    send(command)
                 sleep(0.02)
         except KeyboardInterrupt:
             pass
         finally:
-            send(DISABLED)
+            if not args.preview:
+                send(DISABLED)
 
 
 if __name__ == "__main__":

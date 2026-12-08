@@ -1,0 +1,37 @@
+% !TEX root = ../../main.tex
+\section{Các yếu tố ảnh hưởng đến độ ổn định bay của Quadrotor}
+\label{sec:background-flight-stability}
+
+Trong phạm vi đồ án, độ ổn định bay được xét qua khả năng duy trì và phục hồi tư thế roll và pitch quanh trạng thái nằm ngang. Khả năng này phụ thuộc vào đặc tính cơ khí, mômen thực tế mà các rôto tạo ra và chất lượng tín hiệu phản hồi.
+
+\subsection{Phân bố khối lượng và nhiễu bên ngoài}
+
+Theo phương trình~\eqref{eq:background-small-angle-dynamics}, với cùng một mômen, trục có mômen quán tính lớn hơn sẽ có gia tốc góc nhỏ hơn. Vì vậy, cách bố trí pin, bo mạch và động cơ ảnh hưởng đến tốc độ hiệu chỉnh tư thế trên từng trục. Nếu trọng tâm lệch khỏi tâm hình học của khung, bốn lực đẩy bằng nhau có thể tạo mômen quanh trọng tâm. Bộ điều khiển khi đó phải duy trì chênh lệch lực đẩy ngay cả ở tư thế nằm ngang, làm giảm dự trữ mômen theo một chiều.
+
+Gió giật có thể tạo mômen nhiễu khi lực khí động tổng hợp không đi qua trọng tâm. Các mômen này được biểu diễn bởi $\symbf\tau_d$ trong phương trình~\eqref{eq:background-rotational-dynamics}. Mức lệch tư thế và thời gian hồi phục phụ thuộc vào mômen hiệu chỉnh còn khả dụng và tốc độ đáp ứng của vòng điều khiển.
+
+\subsection{Đặc tính và độ cân bằng của cánh quạt}
+
+Ở cùng tốc độ quay và mật độ không khí, đường kính, bước cánh và hình dạng cánh ảnh hưởng đến lực đẩy của từng rôto. Theo phương trình~\eqref{eq:background-propeller-scaling}, nếu giữ hệ số lực đẩy và tốc độ quay cố định thì lực đẩy tỉ lệ với lũy thừa bậc bốn của đường kính. Khi thay cánh trên cùng động cơ, tải khí động thay đổi, nên tốc độ quay ở cùng mức lệnh ESC cũng có thể thay đổi.
+
+Cánh biến dạng hoặc khác đặc tính so với các cánh còn lại có thể làm lực đẩy giữa các rôto không đều ngay cả khi chúng quay cùng tốc độ. Chênh lệch lực đẩy tạo mômen ngoài ý muốn và bộ điều khiển phải bù để giữ tư thế. Nếu khối lượng cánh phân bố lệch quanh trục quay, lực tuần hoàn truyền qua khung gây rung. Rung truyền tới cảm biến quán tính có thể làm tín hiệu phản hồi dao động và khiến lệnh hiệu chỉnh biến thiên theo.
+
+\subsection{Tốc độ quay và đáp ứng của cụm động lực}
+
+Với cùng một cụm động cơ--cánh quạt trong miền gần tĩnh, lực đẩy tăng xấp xỉ theo bình phương tốc độ quay, $f_i=c_T\Omega_i^2$, như trong phương trình~\eqref{eq:background-rotor-force}. Để hiệu chỉnh roll hoặc pitch, bộ điều khiển tạo chênh lệch tốc độ giữa các nhóm rôto, từ đó tạo chênh lệch lực đẩy và mômen đưa thân về tư thế đặt. Khả năng giữ tư thế phụ thuộc vào mức chênh lệch lực đẩy còn tạo được và thời gian cần để đạt mức đó.
+
+Tốc độ động cơ và lực đẩy cần thời gian để thay đổi sau một lệnh mới. Để xét ảnh hưởng này, xấp xỉ đáp ứng mômen trên trục $j$ bằng khâu bậc nhất với hằng số thời gian tương đương $\tau_m$~\cite{faessler2017thrust}. Kết hợp với mô hình gần nằm ngang trong phương trình~\eqref{eq:background-small-angle-dynamics}, ta có
+\begin{equation}
+	\tau_m\dot\tau_j+\tau_j=\tau_j^*,\qquad
+	G_{\alpha,a}(s)=\frac{1}{J_j s^2(1+\tau_m s)}.
+	\label{eq:background-actuator-lag}
+\end{equation}
+Mômen yêu cầu $\tau_j^*$ và mômen tạo ra $\tau_j$ tính bằng N$\cdot$m, còn $\tau_m>0$ tính bằng s. Hàm truyền $G_{\alpha,a}(s)$ được suy ra khi các cụm động lực có đáp ứng tương đương, bỏ qua nhiễu và xét điều kiện đầu bằng không. Khâu chấp hành làm pha giảm thêm $\arctan(\omega\tau_m)$ tại tần số góc $\omega$, tính bằng rad/s. Độ trễ pha này giới hạn tốc độ đáp ứng có thể đạt được khi chọn hệ số điều khiển.
+
+Khi tốc độ quay nền gần mức thấp nhất, các rôto còn ít khả năng giảm lực đẩy. Khi tốc độ quay nền gần mức cao nhất, chúng còn ít khả năng tăng lực đẩy. Trong cả hai trường hợp, nếu phải giữ tổng lực đẩy, chênh lệch lực đẩy giữa hai phía bị giới hạn và mômen hiệu chỉnh thực tế có thể nhỏ hơn yêu cầu.
+
+\subsection{Chất lượng phản hồi và thiết lập bộ điều khiển}
+
+Sai lệch của con quay hồi chuyển làm sai ước lượng vận tốc góc. Gia tốc kế đo cả tác động của chuyển động tịnh tiến và rung, nên phương trọng lực suy ra từ số đo có thể bị lệch. Sai lệch trong các tín hiệu phản hồi này làm bộ điều khiển tính mômen hiệu chỉnh dựa trên tư thế hoặc vận tốc góc ước lượng sai.
+
+Chu kỳ lấy mẫu, thời gian xử lý và độ trễ của bộ lọc ảnh hưởng đến thời điểm bộ điều khiển phản ứng với sai lệch. Nếu chỉnh bộ điều khiển để phản ứng quá nhanh so với độ trễ và khả năng tạo mômen của hệ thống, đáp ứng có thể dao động hoặc vượt quá tư thế đặt. Nếu phản ứng quá chậm, quadrotor sẽ mất nhiều thời gian hơn để trở về tư thế đặt sau nhiễu.

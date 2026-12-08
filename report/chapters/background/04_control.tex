@@ -31,7 +31,7 @@ Với các hệ số PID dương, tiêu chuẩn Routh--Hurwitz cho điều kiệ
 
 Một cách tổ chức khác xuất phát từ quan hệ góc là tích phân của vận tốc góc. Trước tiên, dùng sai lệch góc để xác định thân nên quay nhanh bao nhiêu về phía tư thế đặt. Sau đó, dùng sai lệch giữa vận tốc mong muốn và vận tốc đo để tạo mômen. Cách tách này tạo vòng tư thế bên ngoài và vòng vận tốc góc bên trong. Khi giữ cân bằng nằm ngang, chọn cả góc roll và pitch đặt bằng không.
 
-Chọn bộ điều khiển tỉ lệ P cho vòng ngoài. Góc ước lượng $\hat\phi$, $\hat\theta$ lấy từ bộ ước lượng tư thế, còn vận tốc $\hat p$, $\hat q$ lấy từ con quay sau bù sai lệch và lọc. Vòng ngoài tạo $p_d$, $q_d$, vòng trong dùng PID để tạo mômen yêu cầu. Hình~\ref{fig:background-cascade-control} mô tả đường đi của các tín hiệu.
+Chọn bộ điều khiển tỉ lệ P cho vòng ngoài. Góc ước lượng $\hat\phi$, $\hat\theta$ lấy từ bộ ước lượng tư thế, còn vận tốc $\hat p$, $\hat q$ lấy từ con quay sau bù sai lệch và lọc. Vòng ngoài tạo $p_d$, $q_d$, vòng trong dùng PID để tạo mômen yêu cầu.
 
 \begin{figure}[H]
 	\centering
@@ -39,6 +39,8 @@ Chọn bộ điều khiển tỉ lệ P cho vòng ngoài. Góc ước lượng $
 	\caption{Sơ đồ nguyên lý cấu trúc điều khiển xếp tầng được khảo sát cho roll và pitch.}
 	\label{fig:background-cascade-control}
 \end{figure}
+
+Hình~\ref{fig:background-cascade-control} mô tả đường đi của các tín hiệu.
 
 \begin{samepage}
 	Gọi $\phi_d$, $\theta_d$ là các góc đặt và $p_d$, $q_d$ là vận tốc góc đặt. Luật điều khiển P ở vòng ngoài có dạng
@@ -56,7 +58,7 @@ Hàm $\operatorname{sat}_{[a,b]}(v)=\min\{b,\max\{a,v\}\}$ giữ $v$ trong đo�
 
 Để vòng tư thế có thể xem vận tốc đặt gần bằng vận tốc thực, vòng trong phải bám đủ nhanh so với biến thiên yêu cầu từ vòng ngoài. Nếu vòng ngoài tăng tác động trong khi vòng trong còn chậm, thân sẽ tiếp tục nhận yêu cầu quay lớn ngay cả khi đang tiến gần góc đặt. Vì vậy, các hệ số được xét theo thứ tự từ vòng trong ra vòng ngoài, đồng thời tính đến lọc và độ trễ động cơ.
 
-Tổng lực đẩy $T$ được đưa vào khâu phân bổ cùng hai mômen roll và pitch. Trong phép khảo sát hai trục, đặt mômen yaw yêu cầu $\tau_z^*=0$. Giá trị $T$ quyết định lực đẩy nền và khoảng còn lại để tạo chênh lệch lực giữa các rôto, như phân tích ở Mục~\ref{sec:background-allocation}.
+Tổng lực đẩy $T$ xác định mức lực đẩy nền và giới hạn chênh lệch lực đẩy giữa các rôto, như đã trình bày ở Mục~\ref{sec:background-flight-stability}. Trong phép khảo sát hai trục, đặt mômen yaw yêu cầu $\tau_z^*=0$.
 
 \subsubsection{Vòng trong điều khiển vận tốc góc bằng PID}
 
@@ -107,4 +109,3 @@ Với $\hat\nu_j\approx\dot{\hat\alpha}$, biểu thức này có dạng PD tư t
 	\label{eq:background-discrete-rate-pid}
 \end{equation}
 Chu kỳ $T_s$ xuất hiện ở cả nhánh tích phân lẫn vi phân, nên thay chu kỳ làm thay đổi kết quả tính nếu hệ số hoặc thời gian mẫu được xử lý thiếu nhất quán. Khi triển khai trên STM32, khoảng từ lúc đo đến lúc cập nhật lệnh còn chứa thời gian truyền dữ liệu, tính toán và lọc. Các thành phần này được xét cùng đáp ứng cơ cấu chấp hành để chọn tốc độ vòng điều khiển.
-Nếu mômen yêu cầu ra ngoài miền thực hiện được, quy luật tích phân được kết hợp với kết quả phân bổ ở Mục~\ref{sec:background-allocation}.

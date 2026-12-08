@@ -68,12 +68,17 @@ Hàm $\operatorname{atan2}$ sử dụng dấu của hai đối số để xác �
 
 Trong biểu thức~\eqref{eq:background-gravity-components}, góc yaw đã bị triệt tiêu. Quay thân quanh phương trọng lực giữ nguyên hướng tham chiếu này, nên gia tốc kế chỉ ràng buộc độ nghiêng. Với IMU sáu trục, yaw được theo dõi tương đối bằng con quay và vẫn chịu trôi theo thời gian.
 
-\subsection{Phối hợp hai nguồn đo bằng bộ lọc Mahony}
+\subsection{Lý do phối hợp hai nguồn đo}
+\label{subsec:background-sensor-fusion}
+
+Tích phân vận tốc góc từ con quay cho phép theo sát chuyển động trong thời gian ngắn, nhưng sai lệch còn dư của con quay tích lũy thành sai số góc. Gia tốc kế cung cấp tham chiếu phương trọng lực để hiệu chỉnh roll và pitch khi gia tốc tịnh tiến nhỏ. Khi thân tăng tốc hoặc rung, phương suy ra từ gia tốc kế có thể lệch khỏi phương trọng lực. Lọc thông thấp riêng tín hiệu con quay vẫn để lại sai lệch gần như hằng, còn lọc riêng gia tốc kế vẫn có thể giữ lại thành phần gia tốc tịnh tiến kéo dài.
+
+Vì vậy, bộ lọc bổ sung dùng con quay để cập nhật tư thế ở mỗi mẫu và dùng hướng suy ra từ gia tốc kế để hiệu chỉnh dần khi phép đo này đủ tin cậy. Luật hiệu chỉnh theo phương trọng lực cho phép xét trực tiếp mức tác động của tín hiệu gia tốc kế lên ước lượng tư thế và độ lệch con quay~\cite{kok2017inertial}.
+
+\subsection{Bộ lọc Mahony và cách cập nhật tư thế}
 \label{subsec:background-mahony}
 
-Hai nguồn đo bổ sung cho nhau ở các khoảng thời gian khác nhau. Tích phân con quay theo sát chuyển động trong thời gian ngắn, còn phương trọng lực giúp sửa sai lệch góc tích lũy khi điều kiện gần tĩnh được thỏa mãn. Có thể thực hiện sự phối hợp bằng bộ lọc bổ sung hoặc bộ lọc Kalman mở rộng (EKF). EKF cập nhật cả hiệp phương sai của trạng thái, còn bộ lọc bổ sung sử dụng luật hiệu chỉnh gọn hơn~\cite{kok2017inertial}. Với bài toán cân bằng đang xét, dùng dạng hiệu chỉnh theo phương trọng lực để có thể phân tích trực tiếp tác dụng của từng hệ số.
-
-Phương pháp được sử dụng là bộ lọc bổ sung phi tuyến Mahony dạng tường minh~\cite{mahony2008nonlinear}. Thuật toán giữ một tư thế ước lượng, dự đoán hướng trọng lực từ tư thế đó rồi so sánh với hướng đo. Sai lệch giữa hai hướng tạo phản hồi để sửa tốc độ dùng khi tích phân và ước lượng sai lệch con quay. Các bước dưới đây biểu diễn phương pháp này theo hệ trục và dấu đã chọn cho mô hình.
+Bộ lọc bổ sung phi tuyến Mahony dạng tường minh~\cite{mahony2008nonlinear} duy trì một tư thế ước lượng và dùng tư thế đó để dự đoán hướng xuống trong hệ trục thân $B$. Hướng xuống suy ra từ gia tốc kế cũng được biểu diễn trong $B$ và theo cùng quy ước dấu. Nhờ đó, chênh lệch giữa hai hướng phản ánh sai lệch độ nghiêng khi gia tốc kế là tham chiếu tin cậy. Bộ lọc dùng chênh lệch này để hiệu chỉnh vận tốc góc trước khi tích phân và cập nhật ước lượng độ lệch con quay.
 
 \subsubsection{Biểu diễn tư thế bằng quaternion}
 
@@ -143,7 +148,7 @@ Trọng số $w_a$ trong khoảng từ không đến một điều chỉnh mức
 	\end{aligned}
 	\label{eq:background-mahony-observer}
 \end{equation}
-Hệ số $k_P>0$ quyết định mức sửa tư thế tức thời. Hệ số $k_I\geq0$ quyết định mức cập nhật sai lệch con quay, với $k_I=0$ tương ứng giữ nguyên giá trị ước lượng phần dư. Tổng sai lệch được bù bằng $\widehat{\mathbf b}_{\omega,0}+\hat{\mathbf b}_r$. Cách tách này cho phép dùng kết quả hiệu chỉnh khi đứng yên làm giá trị ban đầu, rồi theo dõi phần thay đổi trong quá trình hoạt động. Sơ đồ tính được thể hiện trên \fref{fig:background-mahony-filter}.
+Hệ số $k_P>0$ quyết định mức sửa tư thế tức thời. Hệ số $k_I\geq0$ quyết định mức cập nhật sai lệch con quay, với $k_I=0$ tương ứng giữ nguyên giá trị ước lượng phần dư. Tổng sai lệch được bù bằng $\widehat{\mathbf b}_{\omega,0}+\hat{\mathbf b}_r$. Cách tách này cho phép dùng kết quả hiệu chỉnh khi đứng yên làm giá trị ban đầu, rồi theo dõi phần thay đổi trong quá trình hoạt động.
 
 \begin{figure}[H]
 	\centering
@@ -151,6 +156,8 @@ Hệ số $k_P>0$ quyết định mức sửa tư thế tức thời. Hệ số 
 	\caption{Các bước tính của bộ lọc Mahony sáu trục theo quy ước hệ trục đã chọn.}
 	\label{fig:background-mahony-filter}
 \end{figure}
+
+Sơ đồ tính được thể hiện trên \fref{fig:background-mahony-filter}.
 
 \subsubsection{Cập nhật rời rạc và xác định góc nghiêng}
 

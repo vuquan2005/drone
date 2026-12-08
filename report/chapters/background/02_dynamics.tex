@@ -106,13 +106,3 @@ Các ký hiệu $\Phi(s)$, $\Theta(s)$, $\mathcal T_x(s)$, $\mathcal T_y(s)$ l�
 	\label{eq:background-rate-transfer-functions}
 \end{equation}
 Từ mômen đến vận tốc góc có một khâu tích phân, còn từ mômen đến góc có hai khâu tích phân. Như vậy, khi sai lệch góc vừa về không, thân vẫn có thể còn vận tốc quay và tiếp tục vượt qua tư thế đặt. Phản hồi vận tốc góc cung cấp thông tin để tạo mômen hãm trước khi xuất hiện sai lệch theo chiều ngược lại.
-
-\subsection{Ảnh hưởng của đáp ứng động cơ và cánh quạt}
-
-Tốc độ động cơ và lực đẩy cần thời gian để thay đổi sau một lệnh mới. Để xét ảnh hưởng này mà vẫn giữ mô hình gọn, xấp xỉ đáp ứng mômen trên một trục bằng khâu bậc nhất. Mô hình động lực học lực đẩy rôto là một cách tiếp cận đã được sử dụng trong thiết kế điều khiển vận tốc góc~\cite{faessler2017thrust}. Với hằng số thời gian tương đương $\tau_m$, ta viết
-\begin{equation}
-	\tau_m\dot\tau_j+\tau_j=\tau_j^*,\qquad
-	G_{\alpha,a}(s)=\frac{1}{J_j s^2(1+\tau_m s)}.
-	\label{eq:background-actuator-lag}
-\end{equation}
-Mômen yêu cầu $\tau_j^*$ và mômen tạo ra $\tau_j$ tính bằng N$\cdot$m, còn $\tau_m>0$ tính bằng s. Hàm truyền $G_{\alpha,a}(s)$ được suy ra khi các cụm động lực có đáp ứng tương đương, bỏ qua nhiễu và xét điều kiện đầu bằng không. Khâu chấp hành tạo thêm góc pha $-\arctan(\omega\tau_m)$ tại tần số góc $\omega$, tính bằng rad/s. Khi yêu cầu đáp ứng nhanh hơn, thành phần trễ này làm giảm khả năng tăng hệ số điều khiển. Vì thế, mô hình thân rắn dùng để phân tích ban đầu, còn việc chọn tốc độ đáp ứng phải xét cả cơ cấu chấp hành.

@@ -19,6 +19,7 @@ TILT_COLUMNS = (
     "tilt_rate_y_radps",
 )
 STATE_COLUMNS = ("height_m", "contacts")
+TRUE_ATTITUDE_COLUMNS = tuple(f"true_q_flu_to_world_{axis}" for axis in "wxyz")
 COLUMNS = (
     "t_sim_us",
     "segment",
@@ -37,6 +38,7 @@ COLUMNS = (
     *RESIDUAL_COLUMNS,
     *MOTOR_COLUMNS,
     *TILT_COLUMNS,
+    *TRUE_ATTITUDE_COLUMNS,
 )
 
 

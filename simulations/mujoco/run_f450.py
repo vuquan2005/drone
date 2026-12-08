@@ -15,7 +15,12 @@ from simulations.controller_bridge.flight_control import FlightControl, StepResu
 from simulations.mujoco.commands import ReplayCommands, UdpCommands
 from simulations.mujoco.flight_overlay import set_initial_camera, update_flight_overlay
 
-from simulations.mujoco.telemetry_log import MOTOR_COLUMNS, TILT_COLUMNS, TelemetryLog
+from simulations.mujoco.telemetry_log import (
+    MOTOR_COLUMNS,
+    TILT_COLUMNS,
+    TRUE_ATTITUDE_COLUMNS,
+    TelemetryLog,
+)
 
 STEP_US = 250
 FRD = np.array([1, -1, -1])
@@ -76,7 +81,10 @@ class Simulation:
         if result in (StepResult.INPUT_UNAVAILABLE, StepResult.ERROR):
             return self.stop(result.name.lower())
         tilt = self.control.get_tilt_sample(t_us) if command.tilt_rad is not None else None
-        fields = dict(zip(TILT_COLUMNS, tilt)) if tilt is not None else {}
+        fields = {}
+        if tilt is not None:
+            fields.update(zip(TILT_COLUMNS, tilt))
+            fields.update(zip(TRUE_ATTITUDE_COLUMNS, self.data.xquat[self.body_id]))
         if result != StepResult.OUTPUT_READY:
             return fields
         sample = self.control.get_rate_sample()

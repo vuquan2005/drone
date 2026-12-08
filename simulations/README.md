@@ -216,6 +216,11 @@ nếu muốn mở thư mục chứa file bằng viewer.
 `telemetry.csv` ghi nhiều loại sự kiện trên cùng đồng hồ `t_sim_us`.
 Ô trống nghĩa là tín hiệu không có cập nhật ở dòng đó.
 
+`true_q_flu_to_world_{w,x,y,z}` ghi quaternion thật của thân F450 trong
+MuJoCo, cùng dòng và cùng `t_sim_us` với `tilt_q_{w,x,y,z}`. Quaternion
+ước lượng biểu diễn thân FRD sang NED. Để so độ nghiêng, chiếu hướng xuống
+của mỗi hệ thế giới về hệ thân rồi đổi vector MuJoCo từ FLU sang FRD.
+
 | Dữ liệu                                                                              | Nhịp ghi                              |
 | ------------------------------------------------------------------------------------ | ------------------------------------- |
 | Nguồn lệnh, setpoint, tốc độ góc thật, gyro đã lọc, PID, residual và M1–M4 chuẩn hóa | Mỗi lần bộ điều khiển có đầu ra mới   |

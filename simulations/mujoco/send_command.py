@@ -9,6 +9,7 @@ import math
 import os
 import socket
 import struct
+import sys
 from time import monotonic, sleep
 
 from simulations.mujoco.commands import Command, DISABLED, MAX_TILT_RAD
@@ -102,6 +103,8 @@ def main():
     parser.add_argument("--invert", nargs="*", choices=("roll", "pitch", "yaw", "throttle"))
     parser.add_argument("--deadzone", type=float, default=0.05)
     args = parser.parse_args()
+    if args.joystick and sys.platform != "linux":
+        parser.error("--joystick requires Linux joydev; use virtual_joystick on this platform")
     if (args.edgetx_t20 or args.preview) and not args.joystick:
         parser.error("--edgetx-t20 and --preview require --joystick")
     if args.edgetx_t20 and args.attitude:

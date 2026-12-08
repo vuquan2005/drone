@@ -13,6 +13,11 @@ add_library(
     ${control}/Src/rate_controller.c
     ${control}/Src/mixer.c)
 target_compile_features(drone_control PRIVATE c_std_11)
-target_compile_options(drone_control PRIVATE -Wall -Wextra -Werror)
+if(MSVC)
+    target_compile_options(drone_control PRIVATE /W4)
+else()
+    target_compile_options(drone_control PRIVATE -Wall -Wextra -Werror)
+    target_link_libraries(drone_control PRIVATE m)
+endif()
 target_include_directories(drone_control PRIVATE ${control}/Inc)
-target_link_libraries(drone_control PRIVATE m)
+set_target_properties(drone_control PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)

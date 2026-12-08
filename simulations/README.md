@@ -102,6 +102,10 @@ hệ FRD và nằm trong ±1,5 rad/s. Gửi định kỳ khoảng 50 Hz. Runner 
 khi nhận `enable=false`, quá 250 ms kể từ gói hợp lệ cuối hoặc khi pause/reset.
 Dùng một sender tại một thời điểm.
 
+Chế độ gửi lệnh cố định của sender dùng được trên Linux và Windows.
+Tùy chọn `--joystick` đọc thiết bị joydev của Linux. Trên Windows, dùng
+hai cần ảo bên dưới để điều khiển tương tác.
+
 Với joystick Linux có thiết bị `/dev/input/js0`, chạy sender như sau. Chỉnh
 chỉ số các trục roll, pitch, yaw, trục throttle và nút theo thiết bị thực tế.
 Dùng `--invert` để đảo chiều và `--deadzone` để đặt vùng chết cho các trục
@@ -111,6 +115,35 @@ tốc độ góc. Giữ nút enable để gửi lệnh điều khiển.
 uv run --locked --group simulation python -m simulations.mujoco.send_command \
   --joystick /dev/input/js0 --axes 3 4 0 --throttle-axis 1 \
   --enable-button 0 --invert pitch throttle
+```
+
+### Hai cần ảo trên Linux và Windows
+
+Mở runner ở chế độ UDP, rồi nhấn **P** trong MuJoCo. Trên Linux, dùng
+`make sim` để mở runner và `make sim-joy` ở terminal thứ hai để mở hai cần ảo.
+Cũng có thể mở cửa sổ hai cần trực tiếp bằng lệnh sau trên Linux hoặc Windows.
+Python cần có Tkinter. Dùng `uv run --locked python -m tkinter` để kiểm tra.
+
+```sh
+uv run --locked python -m simulations.mujoco.virtual_joystick
+```
+
+Bấm **Output off** để bật đầu ra. Kéo cần trái để chỉnh ga và yaw, kéo cần
+phải để chỉnh roll và pitch. Dùng phím mũi tên để chỉnh roll/pitch trong
+khi kéo cần trái. Ga giữ nguyên khi thả chuột, còn roll, pitch và yaw về
+giữa khi thả cần tương ứng. Bấm **Output on** hoặc chuyển sang cửa sổ khác
+sẽ ngắt đầu ra và đưa ga về 0. Bấm **Rate/Attitude** để đổi chế độ.
+Nếu runner dùng cổng khác, thêm `--port` với cùng số cổng khi mở hai cần.
+
+Để chạy cả MuJoCo trên Windows, dùng PowerShell với CMake và Visual Studio
+Build Tools có bộ công cụ C/C++. Các lệnh sau dùng generator Visual Studio
+và build cấu hình Release.
+
+```powershell
+cmake -S simulations/controller_bridge -B build/controller_bridge
+cmake --build build/controller_bridge --config Release
+$session = "experiments/raw/mujoco/joy-$(Get-Date -Format yyyyMMdd-HHmmss)-$PID"
+uv run --locked --group simulation python -m simulations.mujoco.run_f450 build/controller_bridge/Release/drone_control.dll --session-dir $session --duration-us 60000000
 ```
 
 ### Jumper T20 với EdgeTX

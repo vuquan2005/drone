@@ -5,6 +5,7 @@ LATEXMK ?= latexmk
 UV ?= uv
 TELEMETRY_ARGS ?=
 SIM_ARGS ?=
+SIM_JOY_ARGS ?=
 HEADLESS ?= 0
 REPLAY ?=
 FLASH_EXPORT_ARGS ?=
@@ -18,7 +19,7 @@ ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 FORMAT_HOOKS := prettier black clang-format cmake-format format-latex
 LINT_HOOKS := markdownlint-cli2 cmake-lint lint-latex
 
-.PHONY: sim telemetry telemetry-export thrust-test help fw-build fw-flash fw-erase report cubemx clean format lint sync-papers sync-datasheets
+.PHONY: sim sim-joy telemetry telemetry-export thrust-test help fw-build fw-flash fw-erase report cubemx clean format lint sync-papers sync-datasheets
 
 help:
 	@printf '%s\n' \
@@ -26,6 +27,7 @@ help:
 	  'make fw-flash [PRESET=Release] Build, program, verify and reset via ST-LINK' \
 	  'make fw-erase                 Erase ALL Flash, including stored settings' \
 	  'make sim [HEADLESS=1] [REPLAY=...] [SIM_ARGS=...] Run the F450 simulation' \
+	  'make sim-joy [SIM_JOY_ARGS=...] Open the virtual joystick window' \
 	  'make telemetry [TELEMETRY_ARGS=...] Open RTT plots, log and recording controls' \
 	  'make telemetry-export [FLASH_EXPORT_ARGS=...] Export or erase telemetry on external flash' \
 	  'make thrust-test [THRUST_TEST_ARGS=...] Display and log thrust measurements' \
@@ -98,6 +100,9 @@ sim:
 	printf 'Session: %s\nOpen: make telemetry TELEMETRY_ARGS="--session %s"\n' "$$session" "$$session"; \
 	exec "$(UV)" run --locked --group simulation python -m simulations.mujoco.run_f450 \
 	  build/controller_bridge/libdrone_control.so "$$@" --session-dir "$$session" $(SIM_ARGS)
+
+sim-joy:
+	cd "$(ROOT_DIR)" && "$(UV)" run --locked python -m simulations.mujoco.virtual_joystick $(SIM_JOY_ARGS)
 
 telemetry:
 	cd "$(ROOT_DIR)" && "$(UV)" run --locked --group rtt tools/rtt/view.py $(TELEMETRY_ARGS)

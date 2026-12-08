@@ -9,9 +9,16 @@ uv run --locked --group simulation python simulations/mujoco/view_f450.py
 ```
 
 Viewer mở ở trạng thái tạm dừng. Nhấn **P** để chạy hoặc tạm dừng và **R** để
-đưa mô hình về tư thế ban đầu. Chọn camera **F450 top** để xem từ trên với đầu
-drone ở phía trên màn hình. Chọn **F450 tracking** trong danh sách camera
-để nhìn chếch xuống từ chính giữa phía sau. Camera di chuyển và xoay cùng drone.
+đưa mô hình về tư thế ban đầu. Cả viewer độc lập và `make sim` mở bằng
+**F450 tracking**. Camera nhìn chếch xuống từ phía sau, di chuyển và xoay
+cùng drone. Chọn **F450 top** để xem từ trên với đầu drone ở phía trên
+màn hình, hoặc **Free** để quan sát độ nghiêng của thân so với sàn.
+
+Góc trên bên phải hiển thị thời gian mô phỏng, vị trí và vận tốc XYZ trong
+hệ thế giới, tốc độ, góc roll/pitch/yaw, tốc độ góc theo trục thân FLU và số
+điểm tiếp xúc. Bảng dùng trạng thái thật của mô hình và có trong cả viewer
+độc lập lẫn `make sim`. Để đặt cỡ chữ của viewer và bảng về **100%**, chọn
+**Option → Font → 100%**.
 
 - **Hướng trục FLU.** Đỏ là +X hướng về trước, xanh lá là +Y sang trái, xanh
   dương là +Z hướng lên. Xem góc xiên để phân biệt trục Z với hai trục còn lại.

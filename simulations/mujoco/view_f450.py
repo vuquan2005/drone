@@ -8,6 +8,11 @@ from time import sleep
 import mujoco
 from mujoco import viewer
 
+if __package__:
+    from .flight_overlay import set_initial_camera, update_flight_overlay
+else:
+    from flight_overlay import set_initial_camera, update_flight_overlay
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -24,12 +29,7 @@ def main() -> None:
     print("P: run or pause | R: reset and pause", flush=True)
 
     with viewer.launch_passive(model, data, key_callback=keys.put) as window:
-        with window.lock():
-            window.cam.lookat[:] = data.qpos[:3]
-            window.cam.lookat[2] *= 0.5
-            window.cam.distance = 1.7
-            window.cam.azimuth = 135
-            window.cam.elevation = -40
+        set_initial_camera(window, model, data)
 
         while window.is_running():
             while not keys.empty():
@@ -44,6 +44,7 @@ def main() -> None:
             if running:
                 mujoco.mj_step(model, data, nstep=steps_per_frame)
 
+            update_flight_overlay(window, data, running)
             window.sync()
             sleep(refresh_period)
 

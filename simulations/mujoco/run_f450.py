@@ -13,6 +13,7 @@ import numpy as np
 
 from simulations.controller_bridge.flight_control import FlightControl, StepResult
 from simulations.mujoco.commands import ReplayCommands, UdpCommands
+from simulations.mujoco.flight_overlay import set_initial_camera, update_flight_overlay
 
 from simulations.mujoco.telemetry_log import MOTOR_COLUMNS, TILT_COLUMNS, TelemetryLog
 
@@ -141,6 +142,9 @@ def run(sim, window, keys, limit):
             for _ in range(sim.tick, min(limit, target)):
                 sim.advance()
             if sim.tick >= limit:
+                if window is not None:
+                    update_flight_overlay(window, sim.data, False)
+                    window.sync()
                 break
             if realtime:
                 sleep(max(0.0, epoch + sim.tick * STEP_US / 1_000_000 - monotonic()))
@@ -150,6 +154,7 @@ def run(sim, window, keys, limit):
                 sim.commands.clear()
             sleep(1 / 60)
         if window is not None:
+            update_flight_overlay(window, sim.data, running)
             window.sync()
 
 
@@ -215,12 +220,7 @@ def main():
             window = stack.enter_context(
                 viewer.launch_passive(sim.model, sim.data, key_callback=keys.put)
             )
-            with window.lock():
-                window.cam.lookat[:] = sim.data.qpos[:3]
-                window.cam.lookat[2] *= 0.5
-                window.cam.distance = 1.7
-                window.cam.azimuth = 135
-                window.cam.elevation = -40
+            set_initial_camera(window, sim.model, sim.data)
             print("P: run or pause | R: reset and pause", flush=True)
         try:
             run(sim, window, keys, args.duration_us // STEP_US)

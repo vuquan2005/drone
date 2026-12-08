@@ -1,5 +1,6 @@
 """Open the F450 scene paused for inspection."""
 
+import argparse
 from pathlib import Path
 from queue import SimpleQueue
 from time import sleep
@@ -9,8 +10,10 @@ from mujoco import viewer
 
 
 def main() -> None:
-    model_path = Path(__file__).resolve().parent / "models" / "f450.xml"
-    model = mujoco.MjModel.from_xml_path(str(model_path))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", type=Path, default=Path(__file__).parent / "models" / "f450.xml")
+    args = parser.parse_args()
+    model = mujoco.MjModel.from_xml_path(str(args.model))
     data = mujoco.MjData(model)
     mujoco.mj_forward(model, data)
 

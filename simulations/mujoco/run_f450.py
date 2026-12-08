@@ -18,12 +18,12 @@ from simulations.mujoco.telemetry_log import MOTOR_COLUMNS, TILT_COLUMNS, Teleme
 
 STEP_US = 250
 FRD = np.array([1, -1, -1])
+DEFAULT_MODEL = Path(__file__).parent / "models" / "f450.xml"
 
 
 class Simulation:
-    def __init__(self, control, commands, log):
-        path = Path(__file__).parent / "models" / "f450.xml"
-        self.model = mujoco.MjModel.from_xml_path(str(path))
+    def __init__(self, control, commands, log, model_path=DEFAULT_MODEL):
+        self.model = mujoco.MjModel.from_xml_path(str(model_path))
         self.model.opt.timestep = STEP_US / 1_000_000
         self.data = mujoco.MjData(self.model)
         self.control = control
@@ -156,6 +156,7 @@ def run(sim, window, keys, limit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("library", type=Path)
+    parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     output = parser.add_mutually_exclusive_group(required=True)
     output.add_argument("--session-dir", type=Path)
     output.add_argument("--csv", type=Path)
@@ -185,11 +186,13 @@ def main():
             csv_path = args.session_dir / "telemetry.csv"
         stream = stack.enter_context(csv_path.open("x", newline="", encoding="utf-8"))
         log = TelemetryLog(stream, args.log_state)
-        sim = Simulation(control, commands, log)
+        sim = Simulation(control, commands, log, args.model)
         config = {
             "schema_version": 1,
             "source": "mujoco",
-            "model": "f450.xml",
+            "model": args.model.name,
+            "center_of_mass_flu_m": sim.model.body_ipos[sim.body_id].tolist(),
+            "motor_max_thrust_n": sim.max_thrust.tolist(),
             "physics_step_us": STEP_US,
             "imu_period_us": 5 * STEP_US,
             "bridge_call_period_us": 8 * STEP_US,

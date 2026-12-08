@@ -201,3 +201,16 @@ và `contacts` từ `--log-state` để nhận biết phần đáp ứng có ti�
 `telemetry.json` ghi cấu hình chạy, điều kiện ban đầu và nội dung kịch bản
 replay nếu có. Mô hình thử nghiệm dùng lực đẩy tỷ lệ tuyến tính
 với Q15 và không có vòng giữ độ cao.
+
+### Chạy đối chứng với F450 lệch trọng tâm và lực đẩy
+
+Dùng cùng file replay cho hai lần chạy. Lần đối chứng dùng mô hình mặc
+định. Lần thử sai lệch chọn `f450-asymmetric.xml`.
+
+```sh
+make sim HEADLESS=1 REPLAY=path/to/roll-step.csv SIM_ARGS="--log-state"
+make sim HEADLESS=1 REPLAY=path/to/roll-step.csv SIM_ARGS="--log-state --model simulations/mujoco/models/f450-asymmetric.xml"
+```
+
+Viewer độc lập cũng nhận `--model`. Runner ghi tên MJCF, trọng tâm trong
+hệ thân FLU và giới hạn lực đẩy theo thứ tự M1–M4 vào `telemetry.json`.

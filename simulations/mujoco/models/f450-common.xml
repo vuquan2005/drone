@@ -1,0 +1,40 @@
+<mujocoinclude>
+      <geom class="cad_visual" type="mesh" mesh="base_bottom_mesh" rgba="0.19 0.21 0.24 1"/>
+      <geom class="cad_visual" type="mesh" mesh="base_top_mesh" rgba="0.26 0.28 0.31 1"/>
+      <geom class="cad_visual" type="mesh" mesh="arm_mesh" rgba="0.8 0.12 0.09 1"/>
+      <geom class="cad_visual" type="mesh" mesh="arm_mesh" quat="0.70710678 0 0 -0.70710678" rgba="0.83 0.84 0.8 1"/>
+      <geom class="cad_visual" type="mesh" mesh="arm_mesh" quat="0 0 0 1" rgba="0.83 0.84 0.8 1"/>
+      <geom class="cad_visual" type="mesh" mesh="arm_mesh" quat="0.70710678 0 0 0.70710678" rgba="0.8 0.12 0.09 1"/>
+      <geom name="center" class="collision" type="box" pos="0 0 0.001" size="0.091 0.059 0.020"/>
+      <geom name="front_right" class="collision" type="capsule" size="0.012" fromto="0 0 0 0.1589 -0.1589 0"/>
+      <geom name="rear_right" class="collision" type="capsule" size="0.012" fromto="0 0 0 -0.1589 -0.1589 0"/>
+      <geom name="rear_left" class="collision" type="capsule" size="0.012" fromto="0 0 0 -0.1589 0.1589 0"/>
+      <geom name="front_left" class="collision" type="capsule" size="0.012" fromto="0 0 0 0.1589 0.1589 0"/>
+      <!-- Approximate the lowest point of each CAD arm foot. -->
+      <geom name="foot_front_right" class="collision" type="sphere" pos="0.1518 -0.1553 -0.0269" size="0.007"/>
+      <geom name="foot_rear_right" class="collision" type="sphere" pos="-0.1553 -0.1518 -0.0269" size="0.007"/>
+      <geom name="foot_rear_left" class="collision" type="sphere" pos="-0.1518 0.1553 -0.0269" size="0.007"/>
+      <geom name="foot_front_left" class="collision" type="sphere" pos="0.1553 0.1518 -0.0269" size="0.007"/>
+      <camera name="F450 top" pos="0 0 3" xyaxes="0 -1 0 1 0 0"/>
+      <camera name="F450 tracking" mode="fixed" pos="-1.7 0 0.85" xyaxes="0 -1 0 0.85 0 1.7"/>
+      <!-- Visual-only FLU axes. -->
+      <site name="axis_X_front" type="capsule" fromto="0 0 0 0.105 0 0" size="0.004" rgba="1 0.2 0.2 1" group="1"/>
+      <site name="axis_Y_left" type="capsule" fromto="0 0 0 0 0.105 0" size="0.004" rgba="0.2 1 0.2 1" group="1"/>
+      <site name="axis_Z_up" type="capsule" fromto="0 0 0 0 0 0.105" size="0.004" rgba="0.2 0.5 1 1" group="1"/>
+      <site name="imu" size="0.003" rgba="0 0 0 0"/>
+      <site name="motor_1" pos="0.1589 -0.1589 0" size="0.004" rgba="1 0.7 0.1 1"/>
+      <site name="motor_2" pos="-0.1589 -0.1589 0" size="0.004" rgba="1 0.7 0.1 1"/>
+      <site name="motor_3" pos="-0.1589 0.1589 0" size="0.004" rgba="1 0.7 0.1 1"/>
+      <site name="motor_4" pos="0.1589 0.1589 0" size="0.004" rgba="1 0.7 0.1 1"/>
+      <!-- Motor bottoms sit at Z = 20 mm, on the CAD mounting pads. -->
+      <frame pos="-0.1589 -0.1589 0.068">
+        <replicate count="2" offset="0.3178 0 0">
+          <replicate count="2" offset="0 0.3178 0">
+            <geom class="cad_visual" type="cylinder" pos="0 0 -0.034" size="0.014 0.014" rgba="0.25 0.27 0.3 1"/>
+            <geom class="cad_visual" type="cylinder" pos="0 0 -0.012" size="0.004 0.009" rgba="0.65 0.68 0.72 1"/>
+            <geom class="cad_visual" type="cylinder" size="0.1143 0.001" rgba="0.15 0.85 0.30 0.18"/>
+            <geom class="collision" type="cylinder" size="0.1143 0.001"/>
+          </replicate>
+        </replicate>
+      </frame>
+</mujocoinclude>

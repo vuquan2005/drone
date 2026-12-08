@@ -117,15 +117,15 @@ uv run --locked --group simulation python -m simulations.mujoco.send_command \
   --joystick /dev/input/js0 --edgetx-t20 --preview
 ```
 
-`--edgetx-t20` đọc CH1–CH4 theo thứ tự roll, pitch, throttle, yaw. SA
-(CH5) chỉ bật đầu ra ở mức HIGH. SC (CH6) chọn rate ở LOW và attitude
+`--edgetx-t20` đọc CH1–CH4 theo thứ tự roll, pitch, throttle, yaw.
+Sender gửi lệnh ngay khi nhận đủ CH1–CH4 và CH6, ở mọi vị trí của SA.
+SC (CH6) chọn rate ở LOW và attitude
 ở MID/HIGH, kể cả khi mô phỏng đang chạy. Chế độ này mặc định đảo riêng
 pitch để khớp cách firmware chuyển lệnh sang FRD. Nếu cấu hình radio đã
 đảo kênh khác với model mẫu, truyền `--invert` cùng danh sách trục cần
 đảo. Truyền `--invert` với danh sách trống để bỏ đảo trục.
 
-Preview hiện giá trị trục thô ngay cả khi SA đang tắt. Trục `4` là SA
-và trục `5` là SC. Trong preview, gạt SA lên mức HIGH và kiểm tra throttle về gần 0 khi
+Preview hiện giá trị trục thô. Trục `5` là SC. Trong preview, kiểm tra throttle về gần 0 khi
 hạ hết cần ga. Đẩy cần pitch về trước phải cho góc hoặc tốc độ pitch
 âm. Gạt SC để kiểm tra `tilt_rad` xuất hiện trong attitude mode. Khi
 đã kiểm tra xong, chạy lại lệnh trên bỏ `--preview` để gửi vào `make sim`.

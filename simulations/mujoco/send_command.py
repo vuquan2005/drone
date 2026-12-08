@@ -55,8 +55,8 @@ def joystick_commands(
         if preview and changed:
             print(json.dumps({"axes": positions, "buttons": buttons}, sort_keys=True), flush=True)
         if edgetx_t20:
-            # DA-Drone routes SA and SC to CH5 and CH6 in Classic USB mode.
-            enabled = positions.get(4, 0) > 16383 and 5 in positions
+            # DA-Drone routes SC to CH6 in Classic USB mode.
+            enabled = 5 in positions
             use_attitude = positions.get(5, 0) >= -16383
         else:
             enabled = buttons.get(enable_button, False)

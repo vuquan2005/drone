@@ -40,6 +40,7 @@ class FlightControl:
         kd=(0.00250, 0.00254, 0.00250),
         max_rate_radps=(1.5, 1.5, 1.5),
         period_us=2000,
+        mahony=None,
     ):
         self._lib = ctypes.CDLL(str(Path(library).resolve()))
         pointer = ctypes.c_void_p
@@ -74,10 +75,17 @@ class FlightControl:
             "max_rate_radps": tuple(max_rate_radps),
             "period_us": period_us,
         }
-        self._handle = self._lib.drone_control_create(
+        create_args = (
             *(_Float3(*self.config[key]) for key in ("kp", "ki", "kd", "max_rate_radps")),
             period_us,
         )
+        if mahony is None:
+            self._handle = self._lib.drone_control_create(*create_args)
+        else:
+            create_with_mahony = self._lib.drone_control_create_with_mahony
+            create_with_mahony.restype = pointer
+            create_with_mahony.argtypes = [_Float3, _Float3, _Float3, _Float3, u32, f32, f32, f32]
+            self._handle = create_with_mahony(*create_args, *mahony)
         if not self._handle:
             raise ValueError("Could not initialize flight control")
 

@@ -259,3 +259,32 @@ make sim HEADLESS=1 REPLAY=path/to/roll-step.csv SIM_ARGS="--log-state --model s
 
 Viewer độc lập cũng nhận `--model`. Runner ghi tên MJCF, trọng tâm trong
 hệ thân FLU và giới hạn lực đẩy theo thứ tự M1–M4 vào `telemetry.json`.
+
+### So sánh cấu hình Mahony trên cùng dữ liệu IMU
+
+[Kịch bản pitch 25 giây](mujoco/replays/pitch-disturbance.csv) giữ pitch đặt
+0° ở ga 80,66% từ giây 7 đến 12, rồi đổi pitch gần +20° → −20° → 0°.
+Chạy một lần headless để lưu luồng gyro/accel FRD ở 800 Hz và tư thế thật,
+sau đó phát lại cùng luồng IMU cho từng cấu hình Mahony.
+
+```sh
+cmake -S simulations/controller_bridge -B build/controller_bridge
+cmake --build build/controller_bridge
+uv run --locked --group simulation --group rtt python -m simulations.mujoco.compare_mahony \
+  build/controller_bridge/libdrone_control.so build/mahony-comparison
+```
+
+Thư mục đầu ra phải chưa tồn tại. `imu.csv` và `telemetry.csv` lưu đầu vào
+và tư thế tham chiếu. `config-*.csv` lưu góc thật, góc ước lượng và sai số
+roll/pitch theo độ. `mahony-error.png` vẽ sai số theo thời gian mô phỏng.
+Ba cấu hình mặc định là `2 0 0.10`, `1 0 0.10` và `2 0 0.05`. Mỗi bộ
+gồm Kp (s⁻¹), Ki (s⁻²) và nửa độ rộng cửa sổ accel theo g.
+
+Dùng `--input` để so cấu hình mới trên dữ liệu đã lưu. Mỗi `--config` thêm
+một cấu hình vào lần so sánh.
+
+```sh
+uv run --locked --group simulation --group rtt python -m simulations.mujoco.compare_mahony \
+  build/controller_bridge/libdrone_control.so build/mahony-retune \
+  --input build/mahony-comparison --config 2 0 0.10 --config 2 0.005 0.05
+```

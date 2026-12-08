@@ -4,9 +4,11 @@
 
 /* The host ABI exchanges scalar values and arrays, and owns the opaque state.
  */
-void *drone_control_create(const float kp[3], const float ki[3],
-                           const float kd[3], const float max_rate_radps[3],
-                           uint32_t period_us) {
+void *drone_control_create_with_mahony(const float kp[3], const float ki[3],
+                                       const float kd[3],
+                                       const float max_rate_radps[3],
+                                       uint32_t period_us, float mahony_kp,
+                                       float mahony_ki, float accel_window_g) {
     flight_control_t *state = malloc(sizeof *state);
     if (!state)
         return NULL;
@@ -17,10 +19,11 @@ void *drone_control_create(const float kp[3], const float ki[3],
         .imu_timeout_us = 20000,
         .gyro_lpf_hz = 80.0f,
         .accel_lpf_hz = 30.0f,
-        .mahony_kp_per_s = 2.0f,
+        .mahony_kp_per_s = mahony_kp,
+        .mahony_ki_per_s2 = mahony_ki,
         .attitude_kp_per_s = 4.14f,
-        .gravity_min_mps2 = 0.9f * 9.80665f,
-        .gravity_max_mps2 = 1.1f * 9.80665f,
+        .gravity_min_mps2 = (1.0f - accel_window_g) * 9.80665f,
+        .gravity_max_mps2 = (1.0f + accel_window_g) * 9.80665f,
     };
     flight_rate_config_t rate = {.period_us = period_us};
     for (unsigned i = 0; i < RATE_AXIS_COUNT; ++i) {
@@ -40,6 +43,13 @@ void *drone_control_create(const float kp[3], const float ki[3],
         return NULL;
     }
     return state;
+}
+
+void *drone_control_create(const float kp[3], const float ki[3],
+                           const float kd[3], const float max_rate_radps[3],
+                           uint32_t period_us) {
+    return drone_control_create_with_mahony(kp, ki, kd, max_rate_radps,
+                                            period_us, 2.0f, 0.0f, 0.10f);
 }
 
 void drone_control_destroy(void *handle) {

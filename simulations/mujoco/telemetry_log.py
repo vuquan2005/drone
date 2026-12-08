@@ -9,6 +9,15 @@ FILTERED_COLUMNS = tuple(f"gyro_filtered_{axis}_radps" for axis in AXES)
 PID_COLUMNS = tuple(f"pid_{axis}" for axis in AXES)
 RESIDUAL_COLUMNS = tuple(f"residual_{axis}" for axis in AXES)
 MOTOR_COLUMNS = tuple(f"motor_{index}_thrust_norm" for index in range(1, 5))
+TILT_COLUMNS = (
+    *(f"tilt_q_{axis}" for axis in "wxyz"),
+    "tilt_target_roll_rad",
+    "tilt_target_pitch_rad",
+    "tilt_error_x",
+    "tilt_error_y",
+    "tilt_rate_x_radps",
+    "tilt_rate_y_radps",
+)
 STATE_COLUMNS = ("height_m", "contacts")
 COLUMNS = (
     "t_sim_us",
@@ -27,6 +36,7 @@ COLUMNS = (
     *PID_COLUMNS,
     *RESIDUAL_COLUMNS,
     *MOTOR_COLUMNS,
+    *TILT_COLUMNS,
 )
 
 

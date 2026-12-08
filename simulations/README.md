@@ -166,22 +166,26 @@ make telemetry TELEMETRY_ARGS="--session experiments/raw/mujoco/replay-20261208-
 ```
 
 Để mở lại một phiên cũ, chạy `make telemetry` rồi chọn **Open session…**
-và thư mục phiên trong `experiments/raw/mujoco/`. Viewer hiển thị đồ thị
-rate theo thời gian mô phỏng. Với `--csv`, đặt tên file là `telemetry.csv`
+và thư mục phiên trong `experiments/raw/mujoco/`. Tab **Attitude Control**
+hiển thị góc đặt, góc ước lượng, sai số nghiêng và tốc độ góc yêu cầu.
+Tab **Control Response** đặt các tín hiệu này cạnh đáp ứng rate và lệnh motor
+trên cùng trục thời gian mô phỏng. Phiên cũ chỉ có góc đặt trong các đồ thị
+attitude. Với `--csv`, đặt tên file là `telemetry.csv`
 nếu muốn mở thư mục chứa file bằng viewer.
 
 `telemetry.csv` ghi nhiều loại sự kiện trên cùng đồng hồ `t_sim_us`.
 Ô trống nghĩa là tín hiệu không có cập nhật ở dòng đó.
 
-| Dữ liệu                                                                              | Nhịp ghi                            |
-| ------------------------------------------------------------------------------------ | ----------------------------------- |
-| Nguồn lệnh, setpoint, tốc độ góc thật, gyro đã lọc, PID, residual và M1–M4 chuẩn hóa | Mỗi lần bộ điều khiển có đầu ra mới |
-| Motor về 0 và lý do ngắt ở cột `event`                                               | Khi đầu ra đang được giữ bị ngắt    |
-| Độ cao và số tiếp xúc                                                                | Cùng dòng PID nếu bật `--log-state` |
+| Dữ liệu                                                                              | Nhịp ghi                              |
+| ------------------------------------------------------------------------------------ | ------------------------------------- |
+| Nguồn lệnh, setpoint, tốc độ góc thật, gyro đã lọc, PID, residual và M1–M4 chuẩn hóa | Mỗi lần bộ điều khiển có đầu ra mới   |
+| Góc đặt, quaternion ước lượng, sai số nghiêng và tốc độ góc yêu cầu                  | Mỗi mẫu vòng attitude hợp lệ (100 Hz) |
+| Motor về 0 và lý do ngắt ở cột `event`                                               | Khi đầu ra đang được giữ bị ngắt      |
+| Độ cao và số tiếp xúc                                                                | Cùng dòng PID nếu bật `--log-state`   |
 
 Vật lý bước mỗi 250 µs. IMU mô phỏng vẫn cấp mẫu 800 Hz cho bộ điều khiển.
-CSV chỉ ghi lần cập nhật PID và sự kiện ngắt đầu ra, nên nếu chưa có lệnh
-hợp lệ thì file chỉ có tiêu đề. Runner gọi bridge mỗi 2.000 µs. Bridge dùng
+CSV ghi lần cập nhật PID, mẫu vòng attitude và sự kiện ngắt đầu ra. Nếu
+chưa có lệnh hợp lệ thì file chỉ có tiêu đề. Runner gọi bridge mỗi 2.000 µs. Bridge dùng
 timestamp IMU để quyết định lúc cập nhật PID, nên tần số đầu ra thực tế
 thấp hơn nhịp gọi. `pid_sample_us` là timestamp mẫu đã dùng,
 `pid_dt_us` là khoảng thời gian PID dùng để tính và `t_sim_us` trên cùng

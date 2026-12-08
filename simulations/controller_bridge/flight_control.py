@@ -14,6 +14,7 @@ class StepResult(IntEnum):
 
 _Float3 = ctypes.c_float * 3
 _Float2 = ctypes.c_float * 2
+_TiltValues = ctypes.c_float * 10
 _Motors = ctypes.c_int32 * 4
 
 
@@ -62,6 +63,10 @@ class FlightControl:
         if self._get_rate_sample is not None:
             self._get_rate_sample.restype = i32
             self._get_rate_sample.argtypes = [pointer, ctypes.POINTER(RateSample)]
+        self._get_tilt_sample = getattr(self._lib, "drone_control_get_tilt_sample", None)
+        if self._get_tilt_sample is not None:
+            self._get_tilt_sample.restype = i32
+            self._get_tilt_sample.argtypes = [pointer, u32, _TiltValues]
         self.config = {
             "kp": tuple(kp),
             "ki": tuple(ki),
@@ -132,6 +137,15 @@ class FlightControl:
         sample = RateSample()
         if self._get_rate_sample(self._state(), ctypes.byref(sample)):
             return sample
+        return None
+
+    def get_tilt_sample(self, now_us):
+        """Return the outer-loop sample produced at this control tick."""
+        if self._get_tilt_sample is None:
+            raise RuntimeError("Rebuild controller_bridge to enable attitude telemetry")
+        values = _TiltValues()
+        if self._get_tilt_sample(self._state(), now_us, values):
+            return tuple(values)
         return None
 
     def invalidate_imu(self):

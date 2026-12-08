@@ -14,7 +14,7 @@ import numpy as np
 from simulations.controller_bridge.flight_control import FlightControl, StepResult
 from simulations.mujoco.commands import ReplayCommands, UdpCommands
 
-from simulations.mujoco.telemetry_log import MOTOR_COLUMNS, TelemetryLog
+from simulations.mujoco.telemetry_log import MOTOR_COLUMNS, TILT_COLUMNS, TelemetryLog
 
 STEP_US = 250
 FRD = np.array([1, -1, -1])
@@ -74,8 +74,10 @@ class Simulation:
             return self.stop(reason)
         if result in (StepResult.INPUT_UNAVAILABLE, StepResult.ERROR):
             return self.stop(result.name.lower())
+        tilt = self.control.get_tilt_sample(t_us) if command.tilt_rad is not None else None
+        fields = dict(zip(TILT_COLUMNS, tilt)) if tilt is not None else {}
         if result != StepResult.OUTPUT_READY:
-            return {}
+            return fields
         sample = self.control.get_rate_sample()
         if sample is None:
             raise RuntimeError("Controller reported output without a rate sample")
@@ -91,7 +93,8 @@ class Simulation:
             1,
         )
         true_rate = self.body_velocity[:3] * FRD
-        return self.log.rate_fields(sample, command, source, motors, true_rate, self.data)
+        fields.update(self.log.rate_fields(sample, command, source, motors, true_rate, self.data))
+        return fields
 
     def advance(self):
         t_us = self.tick * STEP_US

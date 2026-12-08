@@ -431,11 +431,24 @@ class AttitudeControlPanel(QtWidgets.QWidget):
             )
             self.plots.append(plot)
         self.time_axis = TimeAxisGroup(self.plots)
+        self.time_label = "Control MCU time"
         self.status.setText("Waiting for attitude control (SC MIDDLE/HIGH)")
 
     def update_control(self, state, now=None):
         sample = state.latest_attitude_control
-        if sample is None:
+        config = getattr(state, "config", None) or {}
+        simulation = config.get("source") == "mujoco"
+        time_label = "Simulation time" if simulation else "Control MCU time"
+        if time_label != self.time_label:
+            self.time_label = time_label
+            for plot in self.plots[2:]:
+                plot.setLabel("bottom", time_label, units="s")
+        if simulation and state.attitude_control_points:
+            detail = (
+                "outer-loop samples" if config.get("attitude_feedback") else "angle targets only"
+            )
+            self.status.setText(f"MuJoCo · {detail}")
+        elif sample is None:
             self.status.setText(
                 "No saved attitude control"
                 if now is None
@@ -475,6 +488,7 @@ class ControlResponsePanel(QtWidgets.QWidget):
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         controls = QtWidgets.QHBoxLayout()
+        self.time_label = "MCU time"
         self.cursor_time = QtWidgets.QLabel("Move cursor over a plot to read MCU time")
         controls.addWidget(self.cursor_time, 1)
         self.fit_button = QtWidgets.QPushButton("Fit data")
@@ -599,7 +613,7 @@ class ControlResponsePanel(QtWidgets.QWidget):
         title = "Control Response" if plot is None else plot.titleLabel.text
         first, last = self.time_axis.views[0].viewRange()[0]
         segment = f"Segment {self.displayed_segment}  ·  "
-        context = f"{segment}MCU time {first:.3f} to {last:.3f} s"
+        context = f"{segment}{self.time_label} {first:.3f} to {last:.3f} s"
 
         scale = 3
         margin = 12
@@ -654,7 +668,7 @@ class ControlResponsePanel(QtWidgets.QWidget):
     def clear_cursor(self):
         for marker in self.markers:
             marker.hide()
-        self.cursor_time.setText("Move cursor over a plot to read MCU time")
+        self.cursor_time.setText(f"Move cursor over a plot to read {self.time_label.lower()}")
 
     def move_cursor(self, position):
         if self.data_bounds is not None:
@@ -666,12 +680,19 @@ class ControlResponsePanel(QtWidgets.QWidget):
                         for marker in self.markers:
                             marker.setValue(seconds)
                             marker.show()
-                        self.cursor_time.setText(f"MCU time {seconds:+.3f} s")
+                        self.cursor_time.setText(f"{self.time_label} {seconds:+.3f} s")
                         return
                     break
         self.clear_cursor()
 
     def update_response(self, state, now=None, *, saved_segment=None):
+        config = getattr(state, "config", None) or {}
+        simulation = config.get("source") == "mujoco"
+        time_label = "Simulation time" if simulation else "MCU time"
+        if time_label != self.time_label:
+            self.time_label = time_label
+            for plot in self.plots:
+                plot.setLabel("bottom", time_label, units="s")
         was_live = self.live
         self.live = now is not None
         self.follow_time.setVisible(self.live)
@@ -690,8 +711,13 @@ class ControlResponsePanel(QtWidgets.QWidget):
             self.export_button.setEnabled(self.data_bounds is not None)
             self.time_axis.show_bounds(self.data_bounds, follow=self.live)
         cursor = self.markers[0]
-        if now is None or self.data_bounds is None or (
-            cursor.isVisible() and not self.data_bounds[0] <= cursor.value() <= self.data_bounds[1]
+        if (
+            now is None
+            or self.data_bounds is None
+            or (
+                cursor.isVisible()
+                and not self.data_bounds[0] <= cursor.value() <= self.data_bounds[1]
+            )
         ):
             self.clear_cursor()
 
@@ -708,6 +734,13 @@ class ControlResponsePanel(QtWidgets.QWidget):
         attitude_status = stream_status(
             state.attitude_control_received_at, 0.25, "no data (live in SC MIDDLE/HIGH)"
         )
+        if simulation:
+            rate_status = "saved" if state.latest_rate is not None else "no data"
+            attitude_status = "no data"
+            if state.attitude_control_points:
+                attitude_status = (
+                    "saved" if config.get("attitude_feedback") else "angle targets only"
+                )
         paused = "    View paused" if self.live and not self.follow_time.isChecked() else ""
         self.status.setText(f"Attitude control · {attitude_status}    Rate · {rate_status}{paused}")
 

@@ -5,7 +5,7 @@ import csv
 import math
 
 from records import RATE_FIELDS
-from telemetry import TelemetryState
+from telemetry import TelemetryState, attitude_degrees
 
 IMU_FIELDS = (
     *(f"imu_a{axis}_mps2" for axis in "xyz"),
@@ -15,6 +15,16 @@ RATE_VALUES = tuple(
     name.replace("gyro_", "gyro_filtered_", 1) if name.startswith("gyro_") else name
     for name in RATE_FIELDS[4:]
 )
+TILT_FIELDS = (
+    *(f"tilt_q_{axis}" for axis in "wxyz"),
+    "tilt_target_roll_rad",
+    "tilt_target_pitch_rad",
+    "tilt_error_x",
+    "tilt_error_y",
+    "tilt_rate_x_radps",
+    "tilt_rate_y_radps",
+)
+LEGACY_TILT_FIELDS = ("setpoint_roll_rad", "setpoint_pitch_rad")
 REQUIRED_FIELDS = {
     "segment",
     "t_sim_us",
@@ -43,6 +53,9 @@ def read_mujoco_session(path):
         imu_columns = set(IMU_FIELDS).intersection(reader.fieldnames)
         if imu_columns and len(imu_columns) != len(IMU_FIELDS):
             raise ValueError(f"{path.name}: incomplete MuJoCo IMU header")
+        tilt_columns = set(TILT_FIELDS).intersection(reader.fieldnames)
+        if tilt_columns and len(tilt_columns) != len(TILT_FIELDS):
+            raise ValueError(f"{path.name}: incomplete MuJoCo attitude header")
         for line_number, row in enumerate(reader, 2):
             if line_number > 1_000_001:
                 raise ValueError("Session exceeds the 1,000,000-row viewing limit")
@@ -59,7 +72,8 @@ def read_mujoco_session(path):
                     state.rc_snapshots = []
                     state.series.points = deque()
                     state.rate_points = deque()
-                    state.config = {"source": "mujoco"}
+                    state.attitude_control_points = deque()
+                    state.config = {"source": "mujoco", "attitude_feedback": bool(tilt_columns)}
                     segments[segment] = state
                 state = segments[segment]
                 if imu_columns and any(row[name] for name in IMU_FIELDS):
@@ -76,6 +90,25 @@ def read_mujoco_session(path):
                     sequence = 0 if state.latest_rate is None else state.latest_rate[0] + 1
                     state.latest_rate = (sequence, sample_us, dt_us, 3, *axes)
                     state.rate_points.append((sample_us / 1e6, *axes))
+                points = state.attitude_control_points
+                t = stamp / 1e6
+                if tilt_columns and any(row[name] for name in TILT_FIELDS):
+                    values = _values(row, TILT_FIELDS)
+                    roll, pitch, _ = attitude_degrees(values[:4])
+                    target_roll, target_pitch = map(math.degrees, values[4:6])
+                    if points and abs(roll - points[-1][2]) > 180:
+                        points.append((t, *(math.nan,) * 8))
+                    points.append((t, target_roll, roll, target_pitch, pitch, *values[6:]))
+                elif (
+                    not tilt_columns
+                    and row.get("command_mode") == "attitude"
+                    and all(row.get(name) for name in LEGACY_TILT_FIELDS)
+                ):
+                    roll, pitch = map(math.degrees, _values(row, LEGACY_TILT_FIELDS))
+                    points.append((t, roll, math.nan, pitch, *(math.nan,) * 5))
+                elif points and (row["event"] or row.get("command_mode") == "rate"):
+                    if not math.isnan(points[-1][1]):
+                        points.append((t, *(math.nan,) * 8))
                 if row["event"]:
                     event_time = stamp / 1e6
                     state.rate_points.append((event_time, *(math.nan,) * 16))

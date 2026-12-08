@@ -106,3 +106,16 @@ int32_t drone_control_get_rate_sample(const void *handle,
     memcpy(sample->residual, rate->residual, sizeof sample->residual);
     return 1;
 }
+
+int32_t drone_control_get_tilt_sample(const void *handle, uint32_t now_us,
+                                      float values[10]) {
+    const flight_control_t *state = handle;
+    const flight_control_tilt_sample_t *tilt = &state->tilt;
+    if (!state->have_tilt || !tilt->valid || tilt->t_control_us != now_us)
+        return 0;
+    memcpy(values, tilt->body_to_ned, sizeof tilt->body_to_ned);
+    memcpy(values + 4, tilt->target_rad, sizeof tilt->target_rad);
+    memcpy(values + 6, tilt->result.tilt_error, sizeof tilt->result.tilt_error);
+    memcpy(values + 8, tilt->result.rate_radps, sizeof tilt->result.rate_radps);
+    return 1;
+}

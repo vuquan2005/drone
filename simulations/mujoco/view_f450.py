@@ -23,9 +23,10 @@ def main() -> None:
     with viewer.launch_passive(model, data, key_callback=keys.put) as window:
         with window.lock():
             window.cam.lookat[:] = data.qpos[:3]
-            window.cam.distance = 1.15
+            window.cam.lookat[2] *= 0.5
+            window.cam.distance = 1.7
             window.cam.azimuth = 135
-            window.cam.elevation = -33
+            window.cam.elevation = -40
 
         while window.is_running():
             while not keys.empty():

@@ -10,7 +10,8 @@ uv run --locked --group simulation python simulations/mujoco/view_f450.py
 
 Viewer mở ở trạng thái tạm dừng. Nhấn **P** để chạy hoặc tạm dừng và **R** để
 đưa mô hình về tư thế ban đầu. Chọn camera **F450 top** để xem từ trên với đầu
-drone ở phía trên màn hình.
+drone ở phía trên màn hình. Chọn **F450 tracking** trong danh sách camera
+để nhìn chếch xuống từ chính giữa phía sau. Camera di chuyển và xoay cùng drone.
 
 - **Hướng trục FLU.** Đỏ là +X hướng về trước, xanh lá là +Y sang trái, xanh
   dương là +Z hướng lên. Xem góc xiên để phân biệt trục Z với hai trục còn lại.

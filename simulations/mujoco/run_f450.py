@@ -211,9 +211,10 @@ def main():
             )
             with window.lock():
                 window.cam.lookat[:] = sim.data.qpos[:3]
-                window.cam.distance = 1.15
+                window.cam.lookat[2] *= 0.5
+                window.cam.distance = 1.7
                 window.cam.azimuth = 135
-                window.cam.elevation = -33
+                window.cam.elevation = -40
             print("P: run or pause | R: reset and pause", flush=True)
         try:
             run(sim, window, keys, args.duration_us // STEP_US)

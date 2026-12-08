@@ -288,3 +288,44 @@ uv run --locked --group simulation --group rtt python -m simulations.mujoco.comp
   build/controller_bridge/libdrone_control.so build/mahony-retune \
   --input build/mahony-comparison --config 2 0 0.10 --config 2 0.005 0.05
 ```
+
+Để thử với nhiễu đo được, truyền `--stationary-imu` là đường dẫn tới
+`imu_raw_*.csv` của một đoạn đứng yên 800 Hz, có `config.jsonl` cùng thư
+mục. Công cụ đổi raw counts sang FRD, áp dụng hiệu chuẩn và trừ trung bình
+từng trục để loại trọng lực tĩnh và bias gyro còn dư khỏi chuỗi nhiễu.
+Chuỗi giữ nguyên thứ tự mẫu và lặp lại nếu ngắn hơn replay. Mọi cấu hình
+nhận cùng chuỗi `imu-noisy.csv`. Tùy chọn này áp dụng cho phép so sánh
+Mahony sau khi thu dữ liệu mô phỏng.
+
+```sh
+imu=experiments/processed/telemetry-selection/lpf-offline/telemetry_20261203_133805/imu_raw_20261203_133805.csv
+uv run --locked --group simulation --group rtt python -m simulations.mujoco.compare_mahony \
+  build/controller_bridge/libdrone_control.so build/mahony-noisy \
+  --input build/mahony-comparison --stationary-imu "$imu" \
+  --config 2 0 0.10 --config 2 0 0.075 --config 2 0 0.05 --config 0.20 0.005 0.075
+```
+
+Dùng `--replay` để thu dữ liệu từ một CSV lệnh khác, chẳng hạn kịch bản
+đổi roll trong khi giữ pitch đặt bằng 0°.
+
+### Chạy F450 vòng kín với nhiễu IMU đo được
+
+`run_f450` mặc định cộng chuỗi nhiễu BMI160 đã lưu vào gyro và accel trước
+khi firmware lọc và ước lượng. [Mẫu mặc định](mujoco/bmi160-stationary-noise.npz)
+gồm 16.288 mẫu ở 800 Hz, lấy từ phiên đứng yên `telemetry_20261203_133805`,
+đã đổi sang FRD, hiệu chuẩn và trừ trung bình từng trục. Tệp lưu mã SHA-256
+của CSV gốc và file hiệu chuẩn để đối chiếu nguồn dữ liệu.
+
+Chuỗi bắt đầu lại ở mẫu đầu tiên mỗi khi reset mô phỏng. `telemetry.json`
+ghi đường dẫn nguồn, số mẫu và cấu hình Mahony được truyền qua
+`--mahony KP KI WINDOW_G`.
+
+```sh
+make sim HEADLESS=1 REPLAY=simulations/mujoco/replays/pitch-disturbance.csv \
+  SIM_ARGS="--duration-us 25000000 --log-state --model simulations/mujoco/models/f450-asymmetric.xml --mahony 2 0 0.075"
+```
+
+Dùng `--ideal-imu` để chạy đối chứng với IMU lý tưởng, hoặc
+`--stationary-imu <imu_raw.csv>` để thay mẫu mặc định. Bỏ `--mahony`
+để dùng gain và cửa sổ mặc định của bridge. Công cụ `compare_mahony` vẫn
+thu đầu vào lý tưởng để có thể áp dụng cùng một chuỗi nhiễu khi phát lại.

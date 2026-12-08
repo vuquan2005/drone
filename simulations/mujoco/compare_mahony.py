@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+from itertools import pairwise
 import json
 import math
 import os
@@ -11,6 +12,7 @@ import numpy as np
 
 from simulations.controller_bridge.flight_control import FlightControl, StepResult
 from simulations.mujoco.commands import ReplayCommands
+from simulations.mujoco.imu_noise import read_stationary_noise
 from simulations.mujoco.run_f450 import STEP_US, Simulation
 from simulations.mujoco.telemetry_log import TRUE_ATTITUDE_COLUMNS, TelemetryLog
 
@@ -150,10 +152,18 @@ def main():
     parser.add_argument(
         "--input", type=Path, help="reuse imu.csv and telemetry.csv from an earlier capture"
     )
+    parser.add_argument("--replay", type=Path, help="command CSV to use for a new capture")
+    parser.add_argument(
+        "--stationary-imu",
+        type=Path,
+        help="add zero-mean noise from a stationary imu_raw CSV with sibling config.jsonl",
+    )
     parser.add_argument(
         "--config", nargs=3, action="append", type=float, metavar=("KP", "KI", "WINDOW_G")
     )
     args = parser.parse_args()
+    if args.input and args.replay:
+        parser.error("--replay applies only to a new capture")
     configs = args.config or DEFAULT_CONFIGS
     if any(
         not all(map(math.isfinite, (kp, ki, window))) or kp < 0 or ki < 0 or not 0 < window < 1
@@ -162,11 +172,37 @@ def main():
         parser.error(
             "Kp and Ki must be finite and nonnegative, and WINDOW_G must be between 0 and 1"
         )
+    noise = read_stationary_noise(args.stationary_imu) if args.stationary_imu else None
     args.output.mkdir(parents=True)
     source = args.input or args.output
     if args.input is None:
-        capture(args.library, source, REPLAY, MODEL_DIR / "f450-asymmetric.xml", 25_000_000)
+        capture(
+            args.library,
+            source,
+            args.replay or REPLAY,
+            MODEL_DIR / "f450-asymmetric.xml",
+            25_000_000,
+        )
     imu, truth = read_capture(source)
+    noise_metadata = None
+    if noise is not None:
+        if any(b - a != 1250 for a, b in pairwise(imu)):
+            raise ValueError("Stationary noise requires an 800 Hz simulation IMU capture")
+        imu = {
+            t_us: tuple(values + noise[i % len(noise)])
+            for i, (t_us, values) in enumerate(imu.items())
+        }
+        with (args.output / "imu-noisy.csv").open("x", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(IMU_COLUMNS)
+            writer.writerows((t_us, *values) for t_us, values in imu.items())
+        noise_metadata = {
+            "source": str(args.stationary_imu.resolve()),
+            "samples": len(noise),
+            "sample_period_us": 1250,
+            "mean_removed_per_axis": True,
+            "repeated": len(imu) > len(noise),
+        }
     columns = (
         "t_sim_us",
         "roll_true_deg",
@@ -190,6 +226,7 @@ def main():
         json.dumps(
             {
                 "source": str(source.resolve()),
+                "stationary_noise": noise_metadata,
                 "configs": [
                     {"csv": f"config-{i}.csv", "kp": kp, "ki": ki, "accel_window_g": window}
                     for i, (kp, ki, window) in enumerate(configs, 1)

@@ -3,6 +3,7 @@
 import argparse
 from contextlib import ExitStack
 import json
+import math
 from pathlib import Path
 from queue import Empty, SimpleQueue
 import socket
@@ -14,6 +15,11 @@ import numpy as np
 from simulations.controller_bridge.flight_control import FlightControl, StepResult
 from simulations.mujoco.commands import ReplayCommands, UdpCommands
 from simulations.mujoco.flight_overlay import set_initial_camera, update_flight_overlay
+from simulations.mujoco.imu_noise import (
+    DEFAULT_IMU_NOISE,
+    read_default_noise,
+    read_stationary_noise,
+)
 
 from simulations.mujoco.telemetry_log import (
     MOTOR_COLUMNS,
@@ -28,13 +34,14 @@ DEFAULT_MODEL = Path(__file__).parent / "models" / "f450.xml"
 
 
 class Simulation:
-    def __init__(self, control, commands, log, model_path=DEFAULT_MODEL):
+    def __init__(self, control, commands, log, model_path=DEFAULT_MODEL, *, imu_noise=None):
         self.model = mujoco.MjModel.from_xml_path(str(model_path))
         self.model.opt.timestep = STEP_US / 1_000_000
         self.data = mujoco.MjData(self.model)
         self.control = control
         self.commands = commands
         self.log = log
+        self.imu_noise = imu_noise
         self.body_id = self.model.body("frame").id
         self.body_velocity = np.empty(6)
         self.motor_ids = [self.model.actuator(f"thrust_{i}").id for i in range(1, 5)]
@@ -115,6 +122,10 @@ class Simulation:
         if imu_due:
             gyro = self.data.sensor("imu_gyro").data * FRD
             accel = self.data.sensor("imu_accel").data * FRD
+            if self.imu_noise is not None:
+                sample = self.imu_noise[(self.tick // 5) % len(self.imu_noise)]
+                gyro += sample[:3]
+                accel += sample[3:]
             self.control.push_imu(t_us, gyro, accel)
         if control_due:
             self.log.write(t_us, self.segment, self.update_control(t_us))
@@ -175,6 +186,14 @@ def main():
     output.add_argument("--csv", type=Path)
     parser.add_argument("--log-state", action="store_true")
     parser.add_argument("--replay", type=Path)
+    noise_args = parser.add_mutually_exclusive_group()
+    noise_args.add_argument(
+        "--stationary-imu",
+        type=Path,
+        help="override the built-in noise with a stationary imu_raw CSV",
+    )
+    noise_args.add_argument("--ideal-imu", action="store_true", help="disable measured IMU noise")
+    parser.add_argument("--mahony", nargs=3, type=float, metavar=("KP", "KI", "WINDOW_G"))
     parser.add_argument("--port", type=int, default=9000)
     parser.add_argument("--duration-us", type=int, default=10_000_000)
     parser.add_argument("--headless", action="store_true")
@@ -183,9 +202,19 @@ def main():
         parser.error("--duration-us must be a positive multiple of 250 within uint32")
     if not 1 <= args.port <= 65535:
         parser.error("--port must be in [1, 65535]")
+    if args.mahony is not None:
+        kp, ki, window_g = args.mahony
+        if not all(map(math.isfinite, args.mahony)) or min(kp, ki) < 0 or not 0 < window_g < 1:
+            parser.error("--mahony requires nonnegative KP and KI and 0 < WINDOW_G < 1")
+    if args.ideal_imu:
+        imu_noise = None
+    elif args.stationary_imu is not None:
+        imu_noise = read_stationary_noise(args.stationary_imu)
+    else:
+        imu_noise = read_default_noise()
     keys = SimpleQueue()
     with ExitStack() as stack:
-        control = stack.enter_context(FlightControl(args.library))
+        control = stack.enter_context(FlightControl(args.library, mahony=args.mahony))
         if args.replay:
             commands = ReplayCommands(args.replay)
         else:
@@ -199,7 +228,7 @@ def main():
             csv_path = args.session_dir / "telemetry.csv"
         stream = stack.enter_context(csv_path.open("x", newline="", encoding="utf-8"))
         log = TelemetryLog(stream, args.log_state)
-        sim = Simulation(control, commands, log, args.model)
+        sim = Simulation(control, commands, log, args.model, imu_noise=imu_noise)
         config = {
             "schema_version": 1,
             "source": "mujoco",
@@ -214,6 +243,20 @@ def main():
             "initial_qpos": sim.data.qpos.tolist(),
             "initial_qvel": sim.data.qvel.tolist(),
         }
+        if args.mahony is not None:
+            config["mahony"] = {"kp": kp, "ki": ki, "accel_window_g": window_g}
+        if imu_noise is not None:
+            noise_source = args.stationary_imu or DEFAULT_IMU_NOISE
+            config["stationary_noise"] = {
+                "source": str(noise_source.resolve()),
+                "samples": len(imu_noise),
+                "sample_period_us": 5 * STEP_US,
+                "mean_removed_per_axis": True,
+                "start_index": 0,
+                "repeat": True,
+            }
+        else:
+            config["stationary_noise"] = None
         if args.replay:
             config["replay"] = args.replay.read_text(encoding="utf-8")
         else:

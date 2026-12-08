@@ -1,0 +1,48 @@
+"""Open the F450 scene paused for inspection."""
+
+from pathlib import Path
+from queue import SimpleQueue
+from time import sleep
+
+import mujoco
+from mujoco import viewer
+
+
+def main() -> None:
+    model_path = Path(__file__).resolve().parent / "models" / "f450.xml"
+    model = mujoco.MjModel.from_xml_path(str(model_path))
+    data = mujoco.MjData(model)
+    mujoco.mj_forward(model, data)
+
+    keys: SimpleQueue[int] = SimpleQueue()
+    running = False
+    refresh_period = 1 / 60
+    steps_per_frame = round(refresh_period / model.opt.timestep)
+    print("P: run or pause | R: reset and pause", flush=True)
+
+    with viewer.launch_passive(model, data, key_callback=keys.put) as window:
+        with window.lock():
+            window.cam.lookat[:] = data.qpos[:3]
+            window.cam.distance = 1.15
+            window.cam.azimuth = 135
+            window.cam.elevation = -33
+
+        while window.is_running():
+            while not keys.empty():
+                key = keys.get_nowait()
+                if key == ord("P"):
+                    running = not running
+                elif key == ord("R"):
+                    running = False
+                    mujoco.mj_resetData(model, data)
+                    mujoco.mj_forward(model, data)
+
+            if running:
+                mujoco.mj_step(model, data, nstep=steps_per_frame)
+
+            window.sync()
+            sleep(refresh_period)
+
+
+if __name__ == "__main__":
+    main()

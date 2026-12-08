@@ -5,11 +5,22 @@ MuJoCo Viewer trên máy có môi trường đồ họa.
 
 ```sh
 uv sync --locked --group simulation --inexact
-uv run --locked --group simulation python -m mujoco.viewer --mjcf=simulations/mujoco/models/f450.xml
+uv run --locked --group simulation python simulations/mujoco/view_f450.py
 ```
 
-Viewer khởi tạo lực đẩy ở 0 N. Dừng mô phỏng để xem tư thế ban đầu hoặc
-chỉnh lực trong mục **Control**.
+Viewer mở ở trạng thái tạm dừng. Nhấn **P** để chạy hoặc tạm dừng và **R** để
+đưa mô hình về tư thế ban đầu. Chọn camera **F450 top** để xem từ trên với đầu
+drone ở phía trên màn hình.
+
+- **Hướng trục FLU.** Đỏ là +X hướng về trước, xanh lá là +Y sang trái, xanh
+  dương là +Z hướng lên. Xem góc xiên để phân biệt trục Z với hai trục còn lại.
+- **Thứ tự motor.** Chọn **Rendering → Label → Site** để hiện tên các điểm.
+  Nhìn từ trên, M1 ở trước phải, M2 sau phải, M3 sau trái và M4 trước trái.
+- **Nhóm hiển thị.** Trong **Group enable**, **Geom 1** là khung, motor và
+  đĩa cánh. **Geom 3** là hình va chạm của thân, tay và đĩa cánh.
+  **Geom 0** là sàn, **Site 0** là điểm motor và **Site 1** là dấu trục.
+- **Va chạm.** Bật **Contact Point** trong **Rendering** và cho mô phỏng chạy
+  để xem điểm tiếp xúc khi drone rơi xuống sàn. Bật/tắt nhóm chỉ đổi hiển thị.
 
 Xem [thông số mô hình F450](mujoco/models/f450-parameters.md) để đối chiếu
 các giá trị MJCF, nguồn dữ liệu và giả định.

@@ -1,20 +1,20 @@
 <mujoco model="F450 asymmetric">
-  <compiler inertiafromgeom="false" meshdir="meshes"/>
-  <option timestep="0.001" gravity="0 0 -9.81"/>
-  <include file="environment.xml"/>
-  <worldbody>
-    <body name="frame" pos="0 0 0.5">
-      <freejoint/>
-      <inertial pos="0.01 0.007 0" mass="1.09" diaginertia="0.00923 0.00977 0.01890"/>
-      <include file="f450-common.xml"/>
-    </body>
-  </worldbody>
-  <actuator>
-    <!-- Estimated thrust at 1900 us using the liftoff reference at 1450 us. -->
-    <!-- Divide nominal yaw gear by each thrust scale to match yaw torque per normalized command. -->
-    <motor name="thrust_1" site="motor_1" gear="0 0 1 0 0 -0.015789473684" ctrlrange="0 5.9185"/>
-    <motor name="thrust_2" site="motor_2" gear="0 0 1 0 0 0.015306122449" ctrlrange="0 6.1054"/>
-    <motor name="thrust_3" site="motor_3" gear="0 0 1 0 0 -0.014285714286" ctrlrange="0 6.5415"/>
-    <motor name="thrust_4" site="motor_4" gear="0 0 1 0 0 0.014705882353" ctrlrange="0 6.3546"/>
-  </actuator>
+    <compiler inertiafromgeom="false" meshdir="meshes"/>
+    <option timestep="0.001" gravity="0 0 -9.81"/>
+    <include file="environment.xml"/>
+    <worldbody>
+        <body name="frame" pos="0 0 0.5">
+            <freejoint/>
+            <inertial pos="0.01 0.007 0" mass="1.09" diaginertia="0.00923 0.00977 0.01890"/>
+            <include file="f450-common.xml"/>
+        </body>
+    </worldbody>
+    <actuator>
+        <!-- Estimated thrust at 1900 us using the liftoff reference at 1450 us. -->
+        <!-- Divide nominal yaw gear by each thrust scale to match yaw torque per normalized command. -->
+        <motor name="thrust_1" site="motor_1" gear="0 0 1 0 0 -0.015789473684" ctrlrange="0 5.9185"/>
+        <motor name="thrust_2" site="motor_2" gear="0 0 1 0 0 0.015306122449" ctrlrange="0 6.1054"/>
+        <motor name="thrust_3" site="motor_3" gear="0 0 1 0 0 -0.014285714286" ctrlrange="0 6.5415"/>
+        <motor name="thrust_4" site="motor_4" gear="0 0 1 0 0 0.014705882353" ctrlrange="0 6.3546"/>
+    </actuator>
 </mujoco>

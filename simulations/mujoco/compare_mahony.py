@@ -19,7 +19,7 @@ from simulations.mujoco.telemetry_log import TRUE_ATTITUDE_COLUMNS, TelemetryLog
 MODEL_DIR = Path(__file__).parent / "models"
 REPLAY = Path(__file__).parent / "replays" / "pitch-disturbance.csv"
 IMU_COLUMNS = ("t_sim_us", *(f"gyro_{a}_radps" for a in "xyz"), *(f"accel_{a}_mps2" for a in "xyz"))
-DEFAULT_CONFIGS = ((2.0, 0.0, 0.10), (1.0, 0.0, 0.10), (2.0, 0.0, 0.05))
+DEFAULT_CONFIGS = ((0.25, 0.0, 0.10), (1.0, 0.0, 0.10), (2.0, 0.0, 0.05))
 
 
 class CaptureControl(FlightControl):

@@ -277,7 +277,7 @@ uv run --locked --group simulation --group rtt python -m simulations.mujoco.comp
 Thư mục đầu ra phải chưa tồn tại. `imu.csv` và `telemetry.csv` lưu đầu vào
 và tư thế tham chiếu. `config-*.csv` lưu góc thật, góc ước lượng và sai số
 roll/pitch theo độ. `mahony-error.png` vẽ sai số theo thời gian mô phỏng.
-Ba cấu hình mặc định là `2 0 0.10`, `1 0 0.10` và `2 0 0.05`. Mỗi bộ
+Ba cấu hình mặc định là `0.25 0 0.10`, `1 0 0.10` và `2 0 0.05`. Mỗi bộ
 gồm Kp (s⁻¹), Ki (s⁻²) và nửa độ rộng cửa sổ accel theo g.
 
 Dùng `--input` để so cấu hình mới trên dữ liệu đã lưu. Mỗi `--config` thêm
@@ -322,10 +322,28 @@ ghi đường dẫn nguồn, số mẫu và cấu hình Mahony được truyền
 
 ```sh
 make sim HEADLESS=1 REPLAY=simulations/mujoco/replays/pitch-disturbance.csv \
-  SIM_ARGS="--duration-us 25000000 --log-state --model simulations/mujoco/models/f450-asymmetric.xml --mahony 2 0 0.075"
+  SIM_ARGS="--duration-us 25000000 --log-state --model simulations/mujoco/models/f450-asymmetric.xml"
 ```
 
 Dùng `--ideal-imu` để chạy đối chứng với IMU lý tưởng, hoặc
 `--stationary-imu <imu_raw.csv>` để thay mẫu mặc định. Bỏ `--mahony`
 để dùng gain và cửa sổ mặc định của bridge. Công cụ `compare_mahony` vẫn
 thu đầu vào lý tưởng để có thể áp dụng cùng một chuỗi nhiễu khi phát lại.
+
+### Kiểm tra sai số roll ở ga gần hover
+
+[Replay roll gần hover](mujoco/replays/roll-near-hover.csv) cho F450 leo
+lấy độ cao, hạ ga về 41,85% ở giây 5, đặt roll +12° từ giây 8 đến 9,
+rồi trả về 0° tới giây 17. So sánh góc roll thật và ước lượng ở giây
+14–17. Dùng `contacts` để kiểm tra đoạn đánh giá có tiếp xúc sàn hay không.
+
+```sh
+make sim HEADLESS=1 REPLAY=simulations/mujoco/replays/roll-near-hover.csv \
+  SIM_ARGS="--duration-us 17500000 --log-state --model simulations/mujoco/models/f450-asymmetric.xml"
+```
+
+Để so với gain cao, chạy lại cùng lệnh và thêm `--mahony 2 0 0.10` vào
+`SIM_ARGS`. Hai phiên dùng
+cùng chuỗi nhiễu mặc định. Giữ cả góc thật và góc ước lượng trong phần
+đánh giá, vì vòng điều khiển có thể giữ góc ước lượng gần 0° khi thân
+thật vẫn nghiêng.

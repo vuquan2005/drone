@@ -49,7 +49,7 @@ void *drone_control_create(const float kp[3], const float ki[3],
                            const float kd[3], const float max_rate_radps[3],
                            uint32_t period_us) {
     return drone_control_create_with_mahony(kp, ki, kd, max_rate_radps,
-                                            period_us, 2.0f, 0.0f, 0.10f);
+                                            period_us, 0.25f, 0.0f, 0.10f);
 }
 
 void drone_control_destroy(void *handle) {

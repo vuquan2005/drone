@@ -37,6 +37,8 @@ typedef struct {
     float gyro_lpf_hz, accel_lpf_hz;
     float mahony_kp_per_s, mahony_ki_per_s2, attitude_kp_per_s;
     float gravity_min_mps2, gravity_max_mps2;
+    float recovery_kp_per_s, recovery_gyro_limit_radps;
+    uint32_t recovery_quiet_us;
 } flight_control_config_t;
 
 typedef struct {
@@ -58,7 +60,9 @@ typedef struct {
     uint32_t imu_us, attitude_sample_us, estimate_us, attitude_updates;
     uint32_t tilt_attitude_updates, intervals;
     uint32_t imu_samples_per_estimate, estimates_per_tilt;
+    uint32_t recovery_quiet_elapsed_us;
     bool imu_available, imu_pending, attitude_valid, have_tilt;
+    bool recovery_allowed, recovery_quiet;
 } flight_control_t;
 
 /** Initialize estimation and scheduling. Configure rate separately before use.
@@ -69,6 +73,12 @@ bool flight_control_init(flight_control_t *state,
 /** Copy rate configuration and clear previous rate output and tilt target. */
 bool flight_control_configure_rate(flight_control_t *state,
                                    const flight_rate_config_t *config);
+
+/** Allow faster tilt convergence while disarmed. Call after safety changes.
+ * Disabling recovery immediately clears the quiet period. A zero configured
+ * quiet time disables recovery.
+ */
+void flight_control_allow_recovery(flight_control_t *state, bool allowed);
 
 /** Consume a calibrated body-FRD sample with a wrapping microsecond timestamp.
  */

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 project(drone_simulations C)
 
-set(control ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/drone/Control)
+set(control ${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/drone/Control)
 add_library(
     drone_control SHARED
     control_abi.c

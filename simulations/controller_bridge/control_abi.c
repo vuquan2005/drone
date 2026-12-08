@@ -29,7 +29,7 @@ void *drone_control_create(const float kp[3], const float ki[3],
             .kp = kp[i],
             .ki = ki[i],
             .kd = kd[i],
-            .integral_limit = 0.10f,
+            .integral_limit = 0.15f,
             .output_limit = 1.0f,
             .d_filter_tau_s = 0.008f,
         };

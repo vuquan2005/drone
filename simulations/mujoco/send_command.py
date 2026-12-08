@@ -11,7 +11,7 @@ import socket
 import struct
 from time import monotonic, sleep
 
-from simulations.mujoco.commands import Command, DISABLED
+from simulations.mujoco.commands import Command, DISABLED, MAX_TILT_RAD
 
 JOYSTICK_EVENT = struct.Struct("=IhBB")
 
@@ -22,7 +22,7 @@ def axis_value(value, deadzone):
     return magnitude if value >= 0 else -magnitude
 
 
-def joystick_commands(device, axes, throttle_axis, enable_button, invert, deadzone):
+def joystick_commands(device, axes, throttle_axis, enable_button, invert, deadzone, attitude):
     positions = {}
     buttons = {}
     while True:
@@ -44,14 +44,20 @@ def joystick_commands(device, axes, throttle_axis, enable_button, invert, deadzo
         ):
             yield DISABLED
             continue
-        rates = tuple(
-            (-1 if name in invert else 1) * axis_value(positions[axis], deadzone) * 1.5
+        roll, pitch, yaw = (
+            (-1 if name in invert else 1) * axis_value(positions[axis], deadzone)
             for name, axis in zip(("roll", "pitch", "yaw"), axes)
         )
         throttle = axis_value(positions[throttle_axis], 0)
         if "throttle" in invert:
             throttle = -throttle
-        yield Command(True, (throttle + 1) / 2, rates)
+        if attitude:
+            tilt = (roll * MAX_TILT_RAD, pitch * MAX_TILT_RAD)
+            rates = (0.0, 0.0, yaw * 1.5)
+        else:
+            tilt = None
+            rates = (roll * 1.5, pitch * 1.5, yaw * 1.5)
+        yield Command(True, (throttle + 1) / 2, rates, tilt)
 
 
 def main():
@@ -61,6 +67,8 @@ def main():
     source.add_argument("--throttle", type=float)
     source.add_argument("--joystick", metavar="DEVICE")
     parser.add_argument("--rates", type=float, nargs=3, default=(0.0, 0.0, 0.0))
+    parser.add_argument("--attitude", action="store_true", help="Map joystick roll/pitch to angles")
+    parser.add_argument("--tilt-deg", type=float, nargs=2, metavar=("ROLL", "PITCH"))
     parser.add_argument("--duration", type=float, default=3.0, help="Seconds in fixed command mode")
     parser.add_argument("--axes", type=int, nargs=3, default=(3, 4, 0), metavar="AXIS")
     parser.add_argument("--throttle-axis", type=int, default=1)
@@ -70,6 +78,10 @@ def main():
     )
     parser.add_argument("--deadzone", type=float, default=0.05)
     args = parser.parse_args()
+    if args.attitude and not args.joystick:
+        parser.error("Use --tilt-deg for a fixed attitude command")
+    if args.tilt_deg is not None and args.joystick:
+        parser.error("Use --attitude for joystick attitude commands")
     if not 1 <= args.port <= 65535 or not 0 <= args.deadzone < 1:
         parser.error("Invalid port or deadzone")
     if not math.isfinite(args.duration) or args.duration <= 0:
@@ -92,11 +104,13 @@ def main():
                 args.enable_button,
                 args.invert,
                 args.deadzone,
+                args.attitude,
             )
             deadline = float("inf")
         else:
             try:
-                command = Command(True, args.throttle, tuple(args.rates))
+                tilt = None if args.tilt_deg is None else tuple(map(math.radians, args.tilt_deg))
+                command = Command(True, args.throttle, tuple(args.rates), tilt)
             except ValueError as error:
                 parser.error(str(error))
             commands = repeat(command)

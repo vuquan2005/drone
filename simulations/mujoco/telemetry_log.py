@@ -15,7 +15,10 @@ COLUMNS = (
     "segment",
     "event",
     "command_source",
+    "command_mode",
     "throttle",
+    "setpoint_roll_rad",
+    "setpoint_pitch_rad",
     *SETPOINT_COLUMNS,
     "pid_sample_us",
     "pid_dt_us",
@@ -37,10 +40,11 @@ class TelemetryLog:
         if fields:
             self.writer.writerow({"t_sim_us": t_us, "segment": segment, **fields})
 
-    def rate_fields(self, sample, throttle, source, motors, true_rate, data):
+    def rate_fields(self, sample, command, source, motors, true_rate, data):
         fields = {
             "command_source": source,
-            "throttle": throttle,
+            "command_mode": "rate" if command.tilt_rad is None else "attitude",
+            "throttle": command.throttle,
             "pid_sample_us": sample.sample_us,
             "pid_dt_us": sample.dt_us,
             **dict(zip(SETPOINT_COLUMNS, sample.setpoint_radps)),
@@ -50,6 +54,8 @@ class TelemetryLog:
             **dict(zip(RESIDUAL_COLUMNS, sample.residual)),
             **dict(zip(MOTOR_COLUMNS, motors)),
         }
+        if command.tilt_rad is not None:
+            fields["setpoint_roll_rad"], fields["setpoint_pitch_rad"] = command.tilt_rad
         if self.log_state:
             fields.update(zip(STATE_COLUMNS, (data.qpos[2], data.ncon)))
         return fields

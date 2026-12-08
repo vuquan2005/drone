@@ -62,7 +62,12 @@ class Simulation:
     def update_control(self, t_us):
         command, source = self.commands.read(t_us)
         result = self.control.step(
-            t_us, throttle=command.throttle, rate_radps=command.rate_radps, valid=command.enable
+            t_us,
+            throttle=command.throttle,
+            rate_radps=command.rate_radps,
+            tilt_rad=command.tilt_rad or (0.0, 0.0),
+            attitude_mode=command.tilt_rad is not None,
+            valid=command.enable,
         )
         if not command.enable:
             reason = source if source in ("timeout", "no_command") else "disabled"
@@ -86,7 +91,7 @@ class Simulation:
             1,
         )
         true_rate = self.body_velocity[:3] * FRD
-        return self.log.rate_fields(sample, command.throttle, source, motors, true_rate, self.data)
+        return self.log.rate_fields(sample, command, source, motors, true_rate, self.data)
 
     def advance(self):
         t_us = self.tick * STEP_US

@@ -105,6 +105,32 @@ uv run --locked --group simulation python -m simulations.mujoco.send_command \
   --enable-button 0 --invert pitch throttle
 ```
 
+### Điều khiển attitude
+
+Thêm `--attitude` vào lệnh joystick ở trên để ánh xạ roll/pitch sang góc
+đặt ±20°. Yaw vẫn là tốc độ góc và throttle vẫn do người gửi đặt. Để thử
+một góc cố định, chạy `make sim`, nhấn **P**, rồi gửi lệnh từ terminal khác.
+
+```sh
+uv run --locked --group simulation python -m simulations.mujoco.send_command \
+  --throttle 0.43 --tilt-deg 10 0 --duration 2
+```
+
+Gói UDP attitude thêm `"tilt_rad": [0.174533, 0]` và đặt hai phần tử
+roll/pitch của `rate_radps` bằng 0. Góc và tốc độ góc theo hệ thân FRD.
+Kịch bản attitude dùng góc theo radian.
+
+```csv
+t_sim_us,enable,throttle,roll_rad,pitch_rad,yaw_radps
+0,1,0.43,0,0,0
+800000,1,0.43,0.174533,0,0
+```
+
+Nếu cả hai ô góc trống, hàng dùng các cột tốc độ góc như kịch bản rate.
+Vòng attitude chạy ở 100 Hz và cần ước lượng tư thế hợp lệ. Vì mô hình
+khởi tạo ở độ cao 0,5 m, trong lúc rơi tự do bộ ước lượng có thể phải
+chờ đến khi mô hình ổn định trên sàn để khởi tạo bằng gia tốc trọng trường.
+
 ### Đọc dữ liệu đáp ứng
 
 Sao chép lệnh ở dòng `Open:` mà `make sim` in ra để mở phiên đã lưu.
@@ -139,7 +165,9 @@ Các lần ngắt tạo khoảng ngắt trên đồ thị và xuất hiện tron
 
 So sánh `setpoint_roll_radps` với `true_rate_roll_radps` (tốc độ góc
 thật tại `t_sim_us`) để xem đáp ứng. `gyro_filtered_roll_radps` là phản hồi
-mà PID dùng tại `pid_sample_us`. Runner hiện chạy rate mode. Dùng `height_m`
+mà PID dùng tại `pid_sample_us`. Cột `command_mode` cho biết chế độ và
+`setpoint_roll_rad`, `setpoint_pitch_rad` ghi góc đặt trong attitude mode.
+Dùng `height_m`
 và `contacts` từ `--log-state` để nhận biết phần đáp ứng có tiếp xúc sàn.
 `telemetry.json` ghi cấu hình chạy, điều kiện ban đầu và nội dung kịch bản
 replay nếu có. Mô hình thử nghiệm dùng lực đẩy tỷ lệ tuyến tính

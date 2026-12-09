@@ -86,6 +86,8 @@ target_sources(
             Control/Src/rate_controller.c
             Control/Src/imu_lowpass.c
             Control/Src/mahony.c
+            Control/Src/flight_control.c
+            Control/Src/flight_rate.c
             Control/Src/gyro_bias.c
             Control/Src/accel_calibration.c
             BSP/Src/bsp_battery_adc.c

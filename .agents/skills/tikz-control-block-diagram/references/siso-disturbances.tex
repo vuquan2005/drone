@@ -1,0 +1,43 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\small,
+    x=1.18cm,
+    y=1.08cm,
+    block/.style={draw, thick, minimum width=1.35cm, minimum height=0.82cm},
+    sum/.style={draw, thick, circle, minimum size=0.56cm, inner sep=0pt},
+    signal/.style={thick, -{Latex[length=2mm]}},
+    sign/.style={font=\scriptsize, inner sep=1pt}
+]
+    \node[sum] (error) at (0,0) {};
+    \node[block] (controller) at (2,0) {$C(s)$};
+    \node[sum] (input) at (4.25,0) {};
+    \node[block] (plant) at (6.65,0) {$G(s)$};
+    \node[block] (sensor) at (6.65,-1.9) {$H(s)$};
+    \node[sum] (measurement) at (4.25,-1.9) {};
+    \coordinate (branch) at (8.1,0);
+    \coordinate (feedback) at (8.1,-1.9);
+    \coordinate (return) at (0,-1.9);
+
+    \draw[signal] (-1.45,0) -- node[above] {$R$} (error.west);
+    \draw[signal] (error.east) -- node[above] {$E$} (controller.west);
+    \draw[signal] (controller.east) -- node[above] {$U$} (input.west);
+    \draw[signal] (input.east) -- node[above] {$U+D$} (plant.west);
+    \draw[signal] (plant.east) -- (branch) -- node[above] {$Y$} (9.45,0);
+    \draw[signal] (branch) -- (feedback) -- (sensor.east);
+    \fill (branch) circle (1.5pt);
+    \draw[signal] (sensor.west) -- node[above, pos=0.38] {$H(s)Y$} (measurement.east);
+    \draw[signal] (measurement.west) -- node[above] {$Y_m$} (return) -- (error.south);
+    \draw[signal] (4.25,1.05) -- node[right] {$D$} (input.north);
+    \draw[signal] (4.25,-2.95) -- node[right] {$N$} (measurement.south);
+
+    \node[sign, above left, yshift=3pt] at (error.west) {$+$};
+    \node[sign, below right, xshift=4pt] at (error.south) {$-$};
+    \node[sign, above left, yshift=3pt] at (input.west) {$+$};
+    \node[sign, above right, xshift=4pt] at (input.north) {$+$};
+    \node[sign, above right, yshift=3pt] at (measurement.east) {$+$};
+    \node[sign, below right, xshift=4pt] at (measurement.south) {$+$};
+\end{tikzpicture}
+\end{document}

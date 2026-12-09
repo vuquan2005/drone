@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import struct
 
+from mujoco_session import read_mujoco_session
 from records import (
     ATTITUDE,
     ATTITUDE_COLUMNS,
@@ -65,6 +66,9 @@ def read_session(directory):
     row budget prevents accidentally exhausting host memory.
     """
     directory = Path(directory)
+    simulation_csv = directory / "telemetry.csv"
+    if simulation_csv.is_file():
+        return read_mujoco_session(simulation_csv)
     segments = {}
     rate_history = {}
     rows_read = 0

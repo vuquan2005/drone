@@ -5,12 +5,10 @@
 #include "app_rate.h"
 #include "app_safety.h"
 #include "app_telemetry.h"
-#include "attitude_controller.h"
 #include "bsp_board.h"
 #include "bsp_time.h"
+#include "flight_control.h"
 #include "imu_calibration_store.h"
-#include "imu_lowpass.h"
-#include "mahony.h"
 #include "main.h"
 #include <stddef.h>
 
@@ -19,13 +17,16 @@
 #define MAHONY_ACCEL_LPF_HZ 30.0f
 #define MAHONY_HZ 200U
 #define ATTITUDE_CONTROL_HZ 100U
-#define MAHONY_KP_PER_S 2.0f
+#define MAHONY_KP_PER_S 0.25f
+#define MAHONY_RECOVERY_KP_PER_S 2.5f
+#define MAHONY_RECOVERY_GYRO_LIMIT_RADPS 0.2617994f /* 15 deg/s */
+#define MAHONY_RECOVERY_QUIET_US 250000U
 #define MAHONY_KI_PER_S2 0.0f
 #define ATTITUDE_KP_PER_S 4.14f
 #define ATTITUDE_MAX_ANGLE_RAD (20.0f * 0.01745329252f)
 #define GRAVITY_MIN_MPS2 (0.9f * 9.80665f)
 #define GRAVITY_MAX_MPS2 (1.1f * 9.80665f)
-#define RATE_INTEGRAL_LIMIT 0.10f
+#define RATE_INTEGRAL_LIMIT 0.15f
 #define RATE_D_FILTER_TAU_S 0.008f
 #define RATE_OUTPUT_LIMIT 1.0f
 #define RATE_ROLL_MAX_RADPS 2.0f
@@ -41,29 +42,11 @@ _Static_assert(MAHONY_HZ >= ATTITUDE_CONTROL_HZ &&
                "Attitude control requires an integer Mahony decimation factor");
 
 static app_imu_t imu;
-static imu_lowpass_t imu_lowpass;
-static uint32_t imu_lowpass_sample_us;
-static struct {
-    mahony_t filter;
-    float gyro_delta_rad[3];
-    uint32_t sample_us;
-    uint32_t estimate_us;
-    uint32_t updates;
-    unsigned intervals;
-    bool valid;
-} attitude;
-static struct {
-    attitude_control_result_t result;
-    uint32_t attitude_updates;
-    bool have_update;
-    bool valid;
-} tilt_target;
+static flight_control_t control;
 static app_command_t command;
-static app_rate_t rate;
 static app_rate_config_t base_rate_config;
 static bool imu_initialized;
 static bool imu_calibration_from_flash;
-static bool imu_available;
 static bool pwm_ready;
 static bool rate_failed;
 static app_safety_t safety;
@@ -76,8 +59,7 @@ static uint32_t last_control_ms;
 #endif
 #if APP_TELEMETRY_ENABLED
 static uint32_t last_stats_ms;
-static app_attitude_control_sample_t attitude_control_sample;
-static bool attitude_control_pending;
+static uint32_t last_tilt_sequence;
 #endif
 
 static bool imu_failed(bsp_imu_result_t status) {
@@ -148,7 +130,7 @@ app_config_t app_get_config(void) {
         .mode = APP_CONFIG_FLIGHT,
         .imu = &imu,
         .calibration_from_flash = imu_calibration_from_flash,
-        .rate = rate.configured ? &rate.config : NULL,
+        .rate = control.rate.configured ? &control.rate.config : NULL,
         .imu_timeout_us = IMU_TIMEOUT_US,
         .mahony_hz = MAHONY_HZ,
         .attitude_hz = ATTITUDE_CONTROL_HZ,
@@ -164,7 +146,6 @@ app_config_t app_get_config(void) {
 bool app_configure_rate(const app_rate_config_t *config) {
     /* Reconfiguration revokes motor permission immediately. */
     safety = (app_safety_t){0};
-    tilt_target.have_update = false;
     if (pwm_ready) {
         const norm_q15_t zero[APP_MOTOR_COUNT] = {0};
         if (!app_motor_set_all(zero)) {
@@ -172,135 +153,38 @@ bool app_configure_rate(const app_rate_config_t *config) {
             app_motor_stop();
         }
     }
-    if (!app_rate_configure(&rate, config))
+    if (!flight_control_configure_rate(&control, config))
         return false;
-    base_rate_config = rate.config;
+    base_rate_config = control.rate.config;
     return true;
 }
 
 bool app_get_rate_result(mixer_result_t *result) {
     if (result == NULL)
         return false;
-    *result = rate.mixer;
-    return rate.valid;
-}
-
-static void update_attitude(const app_imu_sample_t *sample) {
-    const uint32_t elapsed_us = sample->t_read_us - attitude.estimate_us;
-    const bool initialize = !attitude.valid || elapsed_us > IMU_TIMEOUT_US;
-    if (!initialize) {
-        const uint32_t interval_us = sample->t_read_us - attitude.sample_us;
-        if (interval_us == 0U)
-            return;
-        /* Retain the rotation from each sample interval when decimating. */
-        const float interval_s = interval_us * 1e-6f;
-        for (unsigned axis = 0; axis < 3U; ++axis) {
-            attitude.gyro_delta_rad[axis] +=
-                sample->gyro_radps[axis] * interval_s;
-        }
-        attitude.sample_us = sample->t_read_us;
-        if (++attitude.intervals < BSP_IMU_ODR_HZ / MAHONY_HZ)
-            return;
-    }
-
-    const float *accel = imu_lowpass.accel_mps2;
-    const float accel_sq =
-        accel[0] * accel[0] + accel[1] * accel[1] + accel[2] * accel[2];
-    /* Reject gravity feedback outside approximately 0.9 to 1.1 g. */
-    const bool gravity_usable =
-        accel_sq >= GRAVITY_MIN_MPS2 * GRAVITY_MIN_MPS2 &&
-        accel_sq <= GRAVITY_MAX_MPS2 * GRAVITY_MAX_MPS2;
-    if (initialize) {
-        tilt_target.have_update = false;
-        attitude.valid = gravity_usable && mahony_init(&attitude.filter, accel);
-    } else {
-        const float dt_s = elapsed_us * 1e-6f;
-        const float inverse_dt = 1.0f / dt_s;
-        float mean_gyro_radps[3];
-        for (unsigned axis = 0; axis < 3U; ++axis) {
-            mean_gyro_radps[axis] = attitude.gyro_delta_rad[axis] * inverse_dt;
-        }
-        attitude.valid = mahony_update(&attitude.filter, mean_gyro_radps,
-                                       gravity_usable ? accel : NULL, dt_s,
-                                       MAHONY_KP_PER_S, MAHONY_KI_PER_S2);
-    }
-    attitude.intervals = 0U;
-    for (unsigned axis = 0; axis < 3U; ++axis) {
-        attitude.gyro_delta_rad[axis] = 0.0f;
-    }
-    attitude.sample_us = sample->t_read_us;
-    attitude.estimate_us = sample->t_read_us;
-    if (attitude.valid)
-        attitude.updates++;
+    *result = control.rate.mixer;
+    return control.rate.valid;
 }
 
 static void process_imu(void) {
     const bsp_imu_result_t status = app_imu_poll(&imu);
     log_imu_transition(status);
-    if (imu_failed(status)) {
-        imu_available = false;
-        attitude.valid = false;
-        imu_lowpass.initialized = false;
-    }
+    if (imu_failed(status))
+        flight_control_invalidate_imu(&control);
     if (status == BSP_IMU_OK) {
-        const uint32_t interval_us =
-            imu.sample.t_read_us - imu_lowpass_sample_us;
-        if (interval_us > IMU_TIMEOUT_US)
-            imu_lowpass.initialized = false;
-        if (!imu_lowpass.initialized || interval_us != 0U) {
-            imu_lowpass_update(&imu_lowpass, imu.sample.gyro_radps,
-                               imu.sample.accel_mps2, interval_us * 1e-6f);
-            imu_lowpass_sample_us = imu.sample.t_read_us;
-        }
-        imu_available = true;
-        update_attitude(&imu.sample);
+        const flight_control_imu_sample_t sample = {
+            .t_read_us = imu.sample.t_read_us,
+            .gyro_radps = {imu.sample.gyro_radps[0], imu.sample.gyro_radps[1],
+                           imu.sample.gyro_radps[2]},
+            .accel_mps2 = {imu.sample.accel_mps2[0], imu.sample.accel_mps2[1],
+                           imu.sample.accel_mps2[2]},
+        };
+        flight_control_push_imu(&control, &sample);
     }
 }
 
 static bool imu_healthy(void) {
-    return imu_available && (uint32_t)(bsp_time_now_us() -
-                                       imu.sample.t_read_us) <= IMU_TIMEOUT_US;
-}
-
-static bool attitude_is_fresh(void) {
-    return attitude.valid && (uint32_t)(bsp_time_now_us() -
-                                        attitude.estimate_us) <= IMU_TIMEOUT_US;
-}
-
-static bool process_tilt_target(void) {
-    if (!attitude_is_fresh()) {
-        tilt_target.have_update = false;
-        return false;
-    }
-    if (!tilt_target.have_update ||
-        (uint32_t)(attitude.updates - tilt_target.attitude_updates) >=
-            MAHONY_HZ / ATTITUDE_CONTROL_HZ) {
-        const float angle_per_q15 = ATTITUDE_MAX_ANGLE_RAD / NORM_Q15_ONE;
-        const float roll_rad = command.roll * angle_per_q15;
-        const float pitch_rad = command.pitch * angle_per_q15;
-#if APP_TELEMETRY_ENABLED
-        const uint32_t t_control_us = bsp_time_now_us();
-#endif
-        tilt_target.valid =
-            attitude_controller_step(attitude.filter.q, roll_rad, pitch_rad,
-                                     ATTITUDE_KP_PER_S, &tilt_target.result);
-        tilt_target.attitude_updates = attitude.updates;
-        tilt_target.have_update = true;
-#if APP_TELEMETRY_ENABLED
-        const float *q = attitude.filter.q;
-        const attitude_control_result_t *result = &tilt_target.result;
-        attitude_control_sample = (app_attitude_control_sample_t){
-            .t_control_us = t_control_us,
-            .t_estimate_us = attitude.estimate_us,
-            .body_to_ned = {q[0], q[1], q[2], q[3]},
-            .target_rad = {roll_rad, pitch_rad},
-            .tilt_error = {result->tilt_error[0], result->tilt_error[1]},
-            .rate_radps = {result->rate_radps[0], result->rate_radps[1]},
-            .valid = tilt_target.valid};
-        attitude_control_pending = true;
-#endif
-    }
-    return tilt_target.valid;
+    return flight_control_imu_healthy(&control, bsp_time_now_us());
 }
 
 app_arm_state_t app_get_arm_state(void) {
@@ -308,35 +192,34 @@ app_arm_state_t app_get_arm_state(void) {
 }
 
 static void process_rate(void) {
-    rate_failed = false;
-    /* Sensor freshness is independent of the controller's consumed timestamp.
-     */
-    if (!command.valid || !imu_healthy()) {
-        tilt_target.have_update = false;
-        app_rate_reset(&rate);
-        return;
-    }
-    if (!rate.configured)
-        return;
     const bool use_attitude =
         command.flight_mode_switch != APP_COMMAND_SWITCH_LOW;
-    if (use_attitude && !process_tilt_target()) {
-        rate_failed = true;
-        app_rate_reset(&rate);
-        return;
+    flight_control_setpoint_t setpoint = {
+        .valid = command.valid,
+        .mode = use_attitude ? FLIGHT_CONTROL_MODE_ATTITUDE
+                             : FLIGHT_CONTROL_MODE_RATE,
+    };
+    if (command.valid) {
+        if (use_attitude) {
+            const float angle_per_q15 = ATTITUDE_MAX_ANGLE_RAD / NORM_Q15_ONE;
+            setpoint.tilt_rad[0] = command.roll * angle_per_q15;
+            setpoint.tilt_rad[1] = command.pitch * angle_per_q15;
+        }
+        if (flight_control_rate_due(&control)) {
+            const float *max_rate = control.rate.config.max_rate_radps;
+            setpoint.throttle = (float)command.throttle / NORM_Q15_ONE;
+            setpoint.rate_radps[2] =
+                ((float)command.yaw / NORM_Q15_ONE) * max_rate[2];
+            if (!use_attitude) {
+                setpoint.rate_radps[0] =
+                    ((float)command.roll / NORM_Q15_ONE) * max_rate[0];
+                setpoint.rate_radps[1] =
+                    ((float)command.pitch / NORM_Q15_ONE) * max_rate[1];
+            }
+        }
     }
-    if (!imu.sample_valid)
-        return;
-    if (rate.have_time && (uint32_t)(imu.sample.t_read_us - rate.previous_us) <
-                              rate.config.period_us) {
-        return;
-    }
-    /* Use the latest sample once; never replay missed controller iterations. */
-    const bool had_time = rate.have_time;
-    const bool calculated = app_rate_step_with_tilt(
-        &rate, &command, use_attitude ? tilt_target.result.rate_radps : NULL,
-        imu_lowpass.gyro_radps, imu.sample.t_read_us);
-    rate_failed = !calculated && (had_time || !rate.have_time);
+    rate_failed = flight_control_step(&control, bsp_time_now_us(), &setpoint) ==
+                  FLIGHT_CONTROL_ERROR;
 }
 
 #if APP_LOG_ENABLED(APP_LOG_LEVEL_WARN)
@@ -389,8 +272,9 @@ static void apply_rate_trim(void) {
     const float kp_scale[RATE_AXIS_COUNT] = {roll_pitch_scale, roll_pitch_scale,
                                              yaw_scale};
     for (unsigned i = 0; i < RATE_AXIS_COUNT; ++i) {
-        rate.config.axis[i].kp = base_rate_config.axis[i].kp * kp_scale[i];
-        rate.config.max_rate_radps[i] =
+        control.rate.config.axis[i].kp =
+            base_rate_config.axis[i].kp * kp_scale[i];
+        control.rate.config.max_rate_radps[i] =
             base_rate_config.max_rate_radps[i] * rate_scale;
     }
 }
@@ -398,26 +282,23 @@ static void apply_rate_trim(void) {
 static void process_motor(void) {
     const app_arm_state_t previous = safety.state;
     const uint32_t now_ms = HAL_GetTick();
-    const app_safety_reason_t reason =
-        app_safety_update(&safety, &command, imu_healthy(),
-                          rate.configured && !rate_failed, pwm_ready, now_ms);
+    const app_safety_reason_t reason = app_safety_update(
+        &safety, &command, imu_healthy(),
+        control.rate.configured && !rate_failed, pwm_ready, now_ms);
     if (previous != safety.state &&
         (previous == APP_ARMED || safety.state == APP_ARMED)) {
         if (safety.state == APP_ARMED)
             apply_rate_trim();
-        app_rate_reset(&rate);
+        flight_control_reset_controller(&control);
     }
     norm_q15_t output[APP_MOTOR_COUNT] = {0};
-    if (safety.state == APP_ARMED && command.throttle > APP_ARM_THROTTLE_MAX &&
-        rate.valid) {
+    if (safety.state == APP_ARMED && command.throttle > APP_ARM_THROTTLE_MAX) {
         /* Bench approximation: normalized thrust -> ESC command is linear.
          * PWM channels PB6..PB9 map to the confirmed M1..M4 wiring. */
-        for (unsigned i = 0; i < APP_MOTOR_COUNT; ++i)
-            output[i] = rate.mixer.motor[i];
-    } else if (safety.state == APP_ARMED &&
-               command.throttle <= APP_ARM_THROTTLE_MAX) {
+        (void)flight_control_get_motors(&control, output);
+    } else if (safety.state == APP_ARMED) {
         /* Mixer can raise collective at zero throttle; bypass it at idle. */
-        app_rate_reset(&rate);
+        flight_control_reset_controller(&control);
     }
     const bool pwm_failed = pwm_ready && !app_motor_set_all(output);
     if (pwm_failed) {
@@ -425,35 +306,50 @@ static void process_motor(void) {
         app_motor_stop();
         app_safety_update(&safety, &command, imu_healthy(), false, false,
                           now_ms);
-        app_rate_reset(&rate);
+        flight_control_reset_controller(&control);
         APP_LOG_ERROR(
             "arm",
             "failsafe reason=pwm_failure outputs disabled until app_init");
     }
     log_arm_result(previous, reason, pwm_failed);
+    flight_control_allow_recovery(&control, safety.state == APP_DISARMED);
 }
 
 #if APP_TELEMETRY_ENABLED || APP_LOG_ENABLED(APP_LOG_LEVEL_WARN)
 static void process_diagnostics(void) {
 #if APP_TELEMETRY_ENABLED
-    if (attitude_control_pending) {
-        /* Encode after the motor update to keep RTT off the output path. */
-        attitude_control_pending = false;
-        (void)app_telemetry_write_attitude_control(&attitude_control_sample);
+    const flight_control_tilt_sample_t *tilt = &control.tilt;
+    if (tilt->sequence != last_tilt_sequence) {
+        last_tilt_sequence = tilt->sequence;
+        const app_attitude_control_sample_t sample = {
+            .t_control_us = tilt->t_control_us,
+            .t_estimate_us = tilt->t_estimate_us,
+            .body_to_ned = {tilt->body_to_ned[0], tilt->body_to_ned[1],
+                            tilt->body_to_ned[2], tilt->body_to_ned[3]},
+            .target_rad = {tilt->target_rad[0], tilt->target_rad[1]},
+            .tilt_error = {tilt->result.tilt_error[0],
+                           tilt->result.tilt_error[1]},
+            .rate_radps = {tilt->result.rate_radps[0],
+                           tilt->result.rate_radps[1]},
+            .valid = tilt->valid,
+        };
+        (void)app_telemetry_write_attitude_control(&sample);
     }
 #endif
     const uint32_t now = HAL_GetTick();
     if ((uint32_t)(now - last_control_ms) >= 50U) {
         last_control_ms = now;
 #if APP_TELEMETRY_ENABLED
-        if (rate.configured)
-            (void)app_telemetry_write_rate(&rate);
+        if (control.rate.configured)
+            (void)app_telemetry_write_rate(&control.rate);
 #endif
-        const bool fresh = attitude_is_fresh();
+        float q[4];
+        uint32_t estimate_us;
+        const bool fresh = flight_control_get_attitude(
+            &control, bsp_time_now_us(), q, &estimate_us);
 #if APP_TELEMETRY_ENABLED
         if (fresh) {
-            (void)app_telemetry_write_attitude(attitude.filter.q,
-                                               attitude.estimate_us);
+            (void)app_telemetry_write_attitude(q, estimate_us);
         }
 #endif
 #if APP_LOG_ENABLED(APP_LOG_LEVEL_WARN)
@@ -492,25 +388,29 @@ bool app_get_status(app_status_t *status) {
 }
 
 bool app_get_attitude(float body_to_ned[4]) {
-    if (body_to_ned == NULL || !attitude_is_fresh()) {
-        return false;
-    }
-    for (size_t i = 0; i < 4; ++i) {
-        body_to_ned[i] = attitude.filter.q[i];
-    }
-    return true;
+    return flight_control_get_attitude(&control, bsp_time_now_us(), body_to_ned,
+                                       NULL);
 }
 
 void app_init(void) {
-    imu_lowpass_init(&imu_lowpass, BSP_IMU_ODR_HZ, RATE_GYRO_LPF_HZ,
-                     MAHONY_ACCEL_LPF_HZ);
-    imu_lowpass_sample_us = 0U;
-    attitude.valid = false;
-    attitude.updates = 0U;
-    tilt_target.have_update = false;
+    const flight_control_config_t config = {
+        .imu_hz = BSP_IMU_ODR_HZ,
+        .mahony_hz = MAHONY_HZ,
+        .attitude_hz = ATTITUDE_CONTROL_HZ,
+        .imu_timeout_us = IMU_TIMEOUT_US,
+        .gyro_lpf_hz = RATE_GYRO_LPF_HZ,
+        .accel_lpf_hz = MAHONY_ACCEL_LPF_HZ,
+        .mahony_kp_per_s = MAHONY_KP_PER_S,
+        .mahony_ki_per_s2 = MAHONY_KI_PER_S2,
+        .recovery_kp_per_s = MAHONY_RECOVERY_KP_PER_S,
+        .recovery_gyro_limit_radps = MAHONY_RECOVERY_GYRO_LIMIT_RADPS,
+        .recovery_quiet_us = MAHONY_RECOVERY_QUIET_US,
+        .attitude_kp_per_s = ATTITUDE_KP_PER_S,
+        .gravity_min_mps2 = GRAVITY_MIN_MPS2,
+        .gravity_max_mps2 = GRAVITY_MAX_MPS2,
+    };
+    (void)flight_control_init(&control, &config);
     command = (app_command_t){0};
-    rate = (app_rate_t){0};
-    imu_available = false;
     pwm_ready = false;
     safety = (app_safety_t){0};
 #if APP_LOG_ENABLED(APP_LOG_LEVEL_WARN)
@@ -553,14 +453,12 @@ void app_init(void) {
 #endif
 #if APP_TELEMETRY_ENABLED
     last_stats_ms = last_control_ms;
-    attitude_control_pending = false;
+    last_tilt_sequence = 0;
 #endif
 }
 
 void app_process(const app_command_t *input) {
     command = input != NULL && input->valid ? *input : (app_command_t){0};
-    if (command.flight_mode_switch == APP_COMMAND_SWITCH_LOW)
-        tilt_target.have_update = false;
     process_imu();
     process_rate();
     process_motor();

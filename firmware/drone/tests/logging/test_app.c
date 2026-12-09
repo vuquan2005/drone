@@ -300,9 +300,9 @@ static void test_attitude_control(const app_rate_config_t *rate_config) {
     assert((uint8_t)trace[5] == 12U && get_u32(trace + 8U) == 2U);
     assert(app_get_rate_result(&result));
     /* A 4.14/s tilt gain and the test's P-only rate loop give these Q15
-     * outputs for the combined +25 degree roll and -25 degree pitch target. */
-    assert(abs(result.achieved.roll - 5445) <= 5);
-    assert(abs(result.achieved.pitch + 6008) <= 5);
+     * outputs for the combined +20 degree roll and -20 degree pitch target. */
+    assert(abs(result.achieved.roll - 4493) <= 5);
+    assert(abs(result.achieved.pitch + 4781) <= 5);
     pilot.flight_mode_switch = APP_COMMAND_SWITCH_LOW;
     advance_time_us(IMU_SAMPLE_PERIOD_US);
     app_process(&pilot);

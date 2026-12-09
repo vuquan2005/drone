@@ -6,8 +6,7 @@
 
 \begin{figure}[H]
 	\centering
-	\resizebox{\linewidth}{!}{%
-		\input{figures/ch03/rate_control}}
+	\input{figures/ch03/rate_control}
 	\caption{Chế độ điều khiển vận tốc góc. Vòng PID được biểu diễn cho một trục.}
 	\label{fig:design-control-rate}
 \end{figure}
@@ -16,7 +15,7 @@ Trong chế độ vận tốc góc, firmware quy đổi lệnh RC thành vận t
 \[
 	u=\operatorname{sat}\bigl(K_P e+I-K_D\,\operatorname{LPF}(\dot\omega_f)\bigr).
 \]
-Hàm bão hòa $\operatorname{sat}(x)=\min\bigl(u_{\max},\max(-u_{\max},x)\bigr)$ kẹp tổng P, I và D vào đoạn $[-u_{\max},u_{\max}]$ trước khi phân bổ Quad X. Giá trị $u_{\max}$ là giới hạn lệnh chuẩn hóa của trục đang xét. Nhánh D lấy đạo hàm của gyro đã lọc để tránh xung do đổi lệnh đặt. Bộ lọc thông thấp nhánh D làm giảm nhiễu do phép lấy sai phân và tạo tín hiệu $d_f$. Tại kỳ $k$, bước tích phân $K_I e\,\Delta t$ bị chặn nếu làm sâu thêm bão hòa đầu ra PID hoặc cùng dấu với phần lệnh phân bổ còn thiếu ở kỳ trước, $(u-u_{\mathrm{th}})_{k-1}$.
+Hàm bão hòa $\operatorname{sat}(x)=\min\bigl(u_{\max},\max(-u_{\max},x)\bigr)$ kẹp tổng P, I và D vào đoạn $[-u_{\max},u_{\max}]$ trước khi phân bổ Quad X. Giá trị $u_{\max}$ là giới hạn lệnh chuẩn hóa của trục đang xét. Nhánh D xấp xỉ đạo hàm của gyro đã lọc bằng sai phân $\Delta\omega_f/\Delta t$ giữa hai mẫu để tránh xung do đổi lệnh đặt. Bộ lọc thông thấp nhánh D làm giảm nhiễu do phép lấy sai phân và tạo tín hiệu $d_f$. Tại kỳ $k$, bước tích phân $K_I e\,\Delta t$ bị chặn nếu làm sâu thêm bão hòa đầu ra PID hoặc cùng dấu với phần lệnh phân bổ còn thiếu ở kỳ trước, $(u-u_{\mathrm{th}})_{k-1}$.
 
 \subsection{Phân bổ Quad X}
 
@@ -27,7 +26,7 @@ Hàm bão hòa $\operatorname{sat}(x)=\min\bigl(u_{\max},\max(-u_{\max},x)\bigr)
 	\;\longrightarrow\;
 	\text{Dịch mức ga}
 \]
-Trình tự trên áp dụng khi tổ hợp lệnh vượt miền khả thi. Bộ phân bổ suy ra $\mathbf u_{\mathrm{th}}$ từ bốn lệnh sau phân bổ để phản hồi về PID. Khâu ESC dùng các lệnh này để tạo PWM.
+Trình tự trên áp dụng khi tổ hợp lệnh vượt miền khả thi. Bộ phân bổ suy ra $\mathbf u_{\mathrm{th}}$ từ bốn lệnh sau phân bổ để phản hồi về PID. Khâu ánh xạ ESC đổi vectơ lệnh động cơ $\mathbf m=(m_1,m_2,m_3,m_4)$ thành bốn độ rộng xung PWM.
 
 Theo thứ tự rôto của Chương 2, firmware đưa M1--M4 lần lượt ra PB8, PB9, PB6 và PB7, tương ứng đầu nối ESC2, ESC1, ESC4 và ESC3 trong \fref{fig:design-actuator-block-schematic}.
 

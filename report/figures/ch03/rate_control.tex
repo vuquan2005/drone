@@ -8,13 +8,13 @@
 	sgn/.style={font=\scriptsize},
 	]
 	\node[sum] (rate-error) {};
-	\node[block, right=9mm of rate-error] (pid) {PID vận tốc góc\\và bão hòa};
-	\node[block, right=11mm of pid] (allocation) {Phân bổ\\Quad X};
-	\node[block, right=6mm of allocation] (esc) {Ánh xạ\\ESC};
+	\node[block, right=9mm of rate-error] (pid) {PID vận tốc góc\\$\operatorname{sat}(\cdot)$};
+	\node[block, right=11mm of pid] (allocation) {Quad X};
+	\node[block, right=12mm of allocation] (esc) {Ánh xạ ESC};
 	\draw[sig] ([xshift=-18mm]rate-error.west) -- node[above] {$\omega_d$} (rate-error.west);
 	\draw[sig] (rate-error.east) -- node[above] {$e$} (pid.west);
 	\draw[sig] (pid.east) -- node[above] {$u$} (allocation.west);
-	\draw[vsig] (allocation.east) -- (esc.west);
+	\draw[vsig] (allocation.east) -- node[above] {$\mathbf m$} (esc.west);
 	\draw[vsig] (esc.east) -- node[above] {PWM} ++(11mm,0);
 	\coordinate (throttle-input) at ([xshift=-18mm,yshift=11mm]rate-error.west);
 	\coordinate (throttle-port) at ([yshift=2.5mm]allocation.west);
@@ -25,8 +25,8 @@
 	\node[sgn] at ([xshift=1.5mm]rate-error.west) {$+$};
 	\node[sgn] at ([yshift=1.5mm]rate-error.south) {$-$};
 
-	\node[block, below=20mm of pid, xshift=23mm] (d-filter) {Lọc thông thấp\\nhánh D};
-	\node[block, left=6mm of d-filter] (derivative) {Đạo hàm\\$\Delta\omega_f/\Delta t$};
+	\node[block, below=20mm of pid, xshift=23mm] (d-filter) {Lọc nhánh D};
+	\node[block, left=6mm of d-filter] (derivative) {$\dfrac{\Delta\omega_f}{\Delta t}$};
 	\coordinate (gyro-branch) at (rate-error |- derivative.west);
 	\draw[thick] ([xshift=-18mm]gyro-branch) -- node[above] {$\omega_f$} (gyro-branch);
 	\draw[sig] (gyro-branch) -- (rate-error.south);

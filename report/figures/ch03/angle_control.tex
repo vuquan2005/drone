@@ -7,33 +7,42 @@
 	vsig/.style={line width=1.3pt, -{Latex[length=2.5mm]}},
 	sgn/.style={font=\scriptsize},
 	]
-	\node[block] (tilt) {Tính sai lệch\\nghiêng};
-	\node[block, right=12mm of tilt] (angle) {Nhân $K_{P,\mathrm{góc}}$\\và giới hạn tốc độ};
-	\node[sum, right=9mm of angle] (rate-error) {};
+	\node[sum] (rate-error) {};
+	\node[block, above=24mm of rate-error] (tilt) {Sai lệch\\nghiêng};
+	\node[block, right=13mm of tilt] (angle) {$K_{P,\mathrm{góc}}$\\và giới hạn};
+	\coordinate (rate-input) at ([xshift=-22mm]rate-error.west);
 	\node[block, right=8mm of rate-error] (pid) {PID vận tốc góc\\và bão hòa};
-	\node[block, right=9mm of pid] (allocation) {Phân bổ\\Quad X};
-	\node[block, right=5mm of allocation] (esc) {Ánh xạ\\ESC};
-	\draw[vsig] ([xshift=-15mm]tilt.west) -- node[above] {$\boldsymbol{(\phi_d,\theta_d)}$} (tilt.west);
+	\node[block, right=10mm of pid] (allocation) {Phân bổ\\Quad X};
+	\node[block, right=4mm of allocation] (esc) {Ánh xạ\\ESC};
+	\draw[vsig] ([xshift=-10mm]rate-input |- tilt.west) -- node[above] {$\boldsymbol{(\phi_d,\theta_d)}$} (tilt.west);
 	\draw[vsig] (tilt.east) -- node[above] {$\mathbf e_{\mathrm{tilt},xy}$} (angle.west);
-	\draw[sig] (angle.east) -- node[above] {$\omega_d$} (rate-error.west);
+	\draw[sig] (angle.east) -- node[above] {$\omega_d$} ++(15mm,0);
+	\draw[sig] (rate-input) -- node[above] {$\omega_d$} (rate-error.west);
 	\draw[sig] (rate-error.east) -- node[above] {$e$} (pid.west);
 	\draw[sig] (pid.east) -- node[above] {$u$} (allocation.west);
 	\draw[vsig] (allocation.east) -- (esc.west);
-	\draw[vsig] (esc.east) -- node[above] {PWM} ++(11mm,0);
-	\draw[sig] ([yshift=7mm]allocation.north) node[above] {Ga} -- (allocation.north);
+	\draw[vsig] (esc.east) -- node[above] {PWM} ++(10mm,0);
+	\coordinate (throttle-input) at ([yshift=11mm]rate-input);
+	\coordinate (throttle-port) at ([yshift=2.5mm]allocation.west);
+	\coordinate (throttle-turn) at ([xshift=-3mm]throttle-port);
+	\draw[sig] (throttle-input)
+	-- node[above, near start] {Ga} (throttle-input -| throttle-turn)
+	-- (throttle-turn) -- (throttle-port);
 	\node[sgn] at ([xshift=1.5mm]rate-error.west) {$+$};
 	\node[sgn] at ([yshift=1.5mm]rate-error.south) {$-$};
 
-	\node[block, below=36mm of tilt] (mahony) {Ước lượng\\Mahony};
-	\node[block] (imu-filter) at (rate-error |- mahony) {Lọc gia tốc\\và gyro};
-	\node[block, right=6mm of imu-filter] (calibration) {Hiệu chuẩn\\và đổi trục};
-	\node[block, right=6mm of calibration] (imu) {IMU};
-	\draw[vsig] (imu.west) -- (calibration.east);
-	\draw[vsig] (calibration.west) -- (imu-filter.east);
-	\draw[vsig] (imu-filter.west) -- (mahony.east);
-	\draw[vsig] (mahony.north) -- node[left] {$\mathbf q$} (tilt.south);
+	\node[block, below=39mm of rate-error] (imu-filter) {Lọc IMU};
+	\node[block, left=15mm of imu-filter] (mahony) {Mahony};
+	\node[block, right=15mm of imu-filter] (calibration) {Hiệu chuẩn\\và đổi trục};
+	\node[block, right=15mm of calibration] (imu) {IMU};
+	\draw[vsig] (imu.west) -- node[above] {$\mathbf a_m,\boldsymbol\omega_m$} (calibration.east);
+	\draw[vsig] (calibration.west) -- node[above] {$\mathbf a_B,\boldsymbol\omega_B$} (imu-filter.east);
+	\draw[vsig] (imu-filter.west) -- node[above] {$\mathbf a_f,\boldsymbol\omega_f$} (mahony.east);
+	\coordinate (attitude-turn) at ([yshift=-5mm]tilt.south);
+	\draw[vsig] (mahony.north) -- node[left] {$\mathbf q$}
+	(mahony.north |- attitude-turn) -| (tilt.south);
 
-	\node[block, below=20mm of pid, xshift=23mm] (d-filter) {Lọc thông thấp\\nhánh D};
+	\node[block, below=19mm of pid, xshift=23mm] (d-filter) {Lọc nhánh D};
 	\node[block, left=6mm of d-filter] (derivative) {Đạo hàm\\$\Delta\omega_f/\Delta t$};
 	\coordinate (gyro-branch) at (rate-error |- derivative.west);
 	\draw[sig] (imu-filter.north) -- node[left, pos=.3] {$\omega_f$} (rate-error.south);

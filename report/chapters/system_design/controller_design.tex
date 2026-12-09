@@ -2,12 +2,10 @@
 \section{Thiết kế bộ điều khiển cân bằng}
 \label{sec:design-controller}
 
-
 \begin{figure}[H]
 	\centering
-	\resizebox{\linewidth}{!}{%
-		\input{figures/ch03/angle_control}}
-	\caption{Chế độ điều khiển góc. Khâu tính sai lệch nghiêng dùng cả góc roll và pitch đặt từ RC. Vòng PID được minh họa cho một trục roll hoặc pitch. Các lệnh của ba trục được đưa vào khâu phân bổ Quad X.}
+	\input{figures/ch03/angle_control}
+	\caption{Chế độ điều khiển góc. Khâu tính sai lệch nghiêng dùng cả góc roll và pitch đặt từ RC. Lệnh $\omega_d$ từ hàng trên đi vào vòng PID ở hàng giữa, minh họa cho một trục roll hoặc pitch. Các lệnh của ba trục được đưa vào khâu phân bổ Quad X.}
 	\label{fig:design-control-angle}
 \end{figure}
 
@@ -21,7 +19,7 @@
 
 \subsection{Vòng tư thế}
 
-Trong chế độ góc, lệnh RC được quy đổi thành góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Chỉ số $d$ ở hai góc chỉ giá trị đặt. Các mẫu gia tốc và vận tốc góc từ IMU được hiệu chuẩn, đổi về hệ trục thân và lọc thông thấp. Mahony dùng gyro để cập nhật tư thế và dùng gia tốc kế để hiệu chỉnh hướng trọng lực khi mẫu gia tốc phù hợp. Quaternion $\mathbf q$ ở đầu ra Mahony biểu diễn phép quay $R$ từ hệ thân sang hệ Bắc--Đông--Xuống. Với $\mathbf e_3$ là hướng xuống trong hệ này, $\mathbf d$ và $\mathbf d_d$ lần lượt biểu diễn hướng xuống hiện tại và hướng xuống ứng với tư thế đặt, cùng được biểu diễn trong hệ thân.
+Trong chế độ góc, lệnh RC được quy đổi thành góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Chỉ số $d$ ở hai góc chỉ giá trị đặt. Trong sơ đồ, $(\mathbf a_m,\boldsymbol\omega_m)$ là cặp vectơ gia tốc và vận tốc góc từ IMU. Sau khi hiệu chuẩn và đổi về hệ trục thân, cặp tín hiệu $(\mathbf a_B,\boldsymbol\omega_B)$ có đơn vị lần lượt là $\mathrm{m/s^2}$ và $\mathrm{rad/s}$. Bộ lọc thông thấp cho cặp $(\mathbf a_f,\boldsymbol\omega_f)$, trong đó $\omega_f$ là thành phần vận tốc góc của trục đang xét. Mahony dùng gyro để cập nhật tư thế và dùng gia tốc kế để hiệu chỉnh hướng trọng lực khi mẫu gia tốc phù hợp. Quaternion $\mathbf q$ ở đầu ra Mahony biểu diễn phép quay $R$ từ hệ thân sang hệ Bắc--Đông--Xuống. Với $\mathbf e_3$ là hướng xuống trong hệ này, $\mathbf d$ và $\mathbf d_d$ lần lượt biểu diễn hướng xuống hiện tại và hướng xuống ứng với tư thế đặt, cùng được biểu diễn trong hệ thân.
 \[
 	\mathbf{d}=R^\mathsf{T}\mathbf{e}_3,\qquad
 	\mathbf{d}_d =

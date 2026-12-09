@@ -11,12 +11,17 @@
 	\node[block, right=9mm of rate-error] (pid) {PID vận tốc góc\\và bão hòa};
 	\node[block, right=11mm of pid] (allocation) {Phân bổ\\Quad X};
 	\node[block, right=6mm of allocation] (esc) {Ánh xạ\\ESC};
-	\draw[sig] ([xshift=-18mm]rate-error.west) -- node[above] {$\omega_d$ từ RC} (rate-error.west);
+	\draw[sig] ([xshift=-18mm]rate-error.west) -- node[above] {$\omega_d$} (rate-error.west);
 	\draw[sig] (rate-error.east) -- node[above] {$e$} (pid.west);
 	\draw[sig] (pid.east) -- node[above] {$u$} (allocation.west);
 	\draw[vsig] (allocation.east) -- (esc.west);
 	\draw[vsig] (esc.east) -- node[above] {PWM} ++(11mm,0);
-	\draw[sig] ([yshift=7mm]allocation.north) node[above] {Ga} -- (allocation.north);
+	\coordinate (throttle-input) at ([xshift=-18mm,yshift=11mm]rate-error.west);
+	\coordinate (throttle-port) at ([yshift=2.5mm]allocation.west);
+	\coordinate (throttle-turn) at ([xshift=-3mm]throttle-port);
+	\draw[sig] (throttle-input)
+	-- node[above, near start] {Ga} (throttle-input -| throttle-turn)
+	-- (throttle-turn) -- (throttle-port);
 	\node[sgn] at ([xshift=1.5mm]rate-error.west) {$+$};
 	\node[sgn] at ([yshift=1.5mm]rate-error.south) {$-$};
 

@@ -1,0 +1,27 @@
+\begin{tikzpicture}[
+	font=\small, node distance=6mm,
+	process/.style={draw, align=center, text width=67mm, minimum height=8mm},
+	decision/.style={draw, diamond, aspect=3.5, align=center, text width=43mm, inner sep=0pt},
+	outcome/.style={draw, rounded corners, align=center, minimum height=8mm, inner xsep=3mm},
+	flow/.style={thick, -{Latex[length=2mm]}},
+	]
+	\node[decision] (input) {Lệnh RC và phản hồi\\cần thiết hợp lệ?};
+	\node[process, below=of input] (mode) {Chế độ góc: tính vòng P khi đến kỳ\\Chế độ vận tốc góc: lấy lệnh từ RC};
+	\node[decision, below=of mode] (due) {Có mẫu mới và đã\\đến kỳ vòng trong?};
+	\node[process, below=of due] (rate) {Tính PID vận tốc góc và phân bổ Quad X};
+	\node[decision, below=of rate] (output) {Lệnh đầu ra hợp lệ và\\động cơ được phép chạy?};
+	\node[process, below=of output] (pwm) {Đổi lệnh ESC thành độ rộng xung PWM};
+	\coordinate (outcomes) at ([xshift=21mm]output.east);
+	\node[outcome, anchor=west] (invalid) at (outcomes |- input) {Xử lý mất đầu vào};
+	\node[outcome, anchor=west] (wait) at (outcomes |- due) {Chờ kỳ tiếp theo};
+	\node[outcome, anchor=west] (stop) at (outcomes |- output) {Dừng ngõ ra};
+
+	\draw[flow] (input) -- node[right] {Có} (mode);
+	\draw[flow] (mode) -- (due);
+	\draw[flow] (due) -- node[right] {Có} (rate);
+	\draw[flow] (rate) -- (output);
+	\draw[flow] (output) -- node[right] {Có} (pwm);
+	\draw[flow] (input) -- node[above] {Không} (invalid);
+	\draw[flow] (due) -- node[above] {Không} (wait);
+	\draw[flow] (output) -- node[above] {Không} (stop);
+\end{tikzpicture}

@@ -1,0 +1,47 @@
+\begin{tikzpicture}[
+	font=\small,
+	block/.style={draw, thick, rectangle, align=center, minimum height=9mm, inner xsep=3mm},
+	sum/.style={draw, thick, circle, inner sep=0pt, minimum size=6mm},
+	branch/.style={circle, fill, inner sep=0pt, minimum size=3pt},
+	sig/.style={thick, -{Latex[length=2mm]}},
+	vsig/.style={line width=1.3pt, -{Latex[length=2.5mm]}},
+	sgn/.style={font=\scriptsize},
+	]
+	\node[block] (tilt) {Tính sai lệch\\nghiêng};
+	\node[block, right=12mm of tilt] (angle) {Nhân $K_{P,\mathrm{góc}}$\\và giới hạn tốc độ};
+	\node[sum, right=9mm of angle] (rate-error) {};
+	\node[block, right=8mm of rate-error] (pid) {PID vận tốc góc\\và bão hòa};
+	\node[block, right=9mm of pid] (allocation) {Phân bổ\\Quad X};
+	\node[block, right=5mm of allocation] (esc) {Ánh xạ\\ESC};
+	\draw[vsig] ([xshift=-15mm]tilt.west) -- node[above] {$\boldsymbol{(\phi_d,\theta_d)}$} (tilt.west);
+	\draw[vsig] (tilt.east) -- node[above] {$\mathbf e_{\mathrm{tilt},xy}$} (angle.west);
+	\draw[sig] (angle.east) -- node[above] {$\omega_d$} (rate-error.west);
+	\draw[sig] (rate-error.east) -- node[above] {$e$} (pid.west);
+	\draw[sig] (pid.east) -- node[above] {$u$} (allocation.west);
+	\draw[vsig] (allocation.east) -- (esc.west);
+	\draw[vsig] (esc.east) -- node[above] {PWM} ++(11mm,0);
+	\draw[sig] ([yshift=7mm]allocation.north) node[above] {Ga} -- (allocation.north);
+	\node[sgn] at ([xshift=1.5mm]rate-error.west) {$+$};
+	\node[sgn] at ([yshift=1.5mm]rate-error.south) {$-$};
+
+	\node[block, below=36mm of tilt] (mahony) {Ước lượng\\Mahony};
+	\node[block] (imu-filter) at (rate-error |- mahony) {Lọc gia tốc\\và gyro};
+	\node[block, right=6mm of imu-filter] (calibration) {Hiệu chuẩn\\và đổi trục};
+	\node[block, right=6mm of calibration] (imu) {IMU};
+	\draw[vsig] (imu.west) -- (calibration.east);
+	\draw[vsig] (calibration.west) -- (imu-filter.east);
+	\draw[vsig] (imu-filter.west) -- (mahony.east);
+	\draw[vsig] (mahony.north) -- node[left] {$\mathbf q$} (tilt.south);
+
+	\node[block, below=20mm of pid, xshift=23mm] (d-filter) {Lọc thông thấp\\nhánh D};
+	\node[block, left=6mm of d-filter] (derivative) {Đạo hàm\\$\Delta\omega_f/\Delta t$};
+	\coordinate (gyro-branch) at (rate-error |- derivative.west);
+	\draw[sig] (imu-filter.north) -- node[left, pos=.3] {$\omega_f$} (rate-error.south);
+	\draw[sig] (gyro-branch) -- (derivative.west);
+	\node[branch] at (gyro-branch) {};
+	\draw[sig] (derivative.east) -- (d-filter.west);
+	\draw[sig] (d-filter.north) -- ++(0,4mm)
+	-| node[pos=.25, above] {$d_f$} ([xshift=-7mm]pid.south);
+	\draw[sig] (allocation.south) -- ++(0,-7mm)
+	-| node[pos=.25, above] {$(u-u_{\mathrm{th}})_{k-1}$} ([xshift=7mm]pid.south);
+\end{tikzpicture}

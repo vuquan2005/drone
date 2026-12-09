@@ -1,0 +1,23 @@
+\begin{tikzpicture}[
+	font=\small, node distance=6mm,
+	process/.style={draw, align=center, text width=59mm, minimum height=8mm},
+	decision/.style={draw, diamond, aspect=3.5, align=center, text width=35mm, inner sep=0pt},
+	outcome/.style={draw, rounded corners, align=center, minimum height=8mm, inner xsep=3mm},
+	flow/.style={thick, -{Latex[length=2mm]}},
+	]
+	\node[decision] (sample) {Có mẫu IMU mới?};
+	\node[process, below=of sample] (convert) {Hiệu chuẩn, đổi đơn vị và quy đổi về hệ trục thân};
+	\node[process, below=of convert] (filter) {Lọc tín hiệu và tích lũy góc quay theo dấu thời gian mẫu};
+	\node[decision, below=of filter] (due) {Cần khởi tạo hoặc\\đã đến kỳ Mahony?};
+	\node[process, below=of due] (estimate) {Cập nhật ước lượng tư thế.\\Dùng gia tốc kế khi mẫu phù hợp};
+	\coordinate (outcomes) at ([xshift=21mm]due.east);
+	\node[outcome, anchor=west] (wait) at (outcomes |- sample) {Chờ mẫu};
+	\node[outcome, anchor=west] (hold) at (outcomes |- due) {Giữ ước lượng};
+
+	\draw[flow] (sample) -- node[right] {Có} (convert);
+	\draw[flow] (convert) -- (filter);
+	\draw[flow] (filter) -- (due);
+	\draw[flow] (due) -- node[right] {Có} (estimate);
+	\draw[flow] (sample) -- node[above] {Không} (wait);
+	\draw[flow] (due) -- node[above] {Không} (hold);
+\end{tikzpicture}

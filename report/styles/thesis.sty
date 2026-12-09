@@ -191,11 +191,19 @@
 	{-3.25ex\@plus -1ex \@minus -.2ex}%
 	{1.5ex \@plus .2ex}%
 	{\normalfont\normalsize\bfseries}}
-\makeatother
-
 % Chờ hết phần mở đầu để các bản vá dưới đây chạy sau khi hyperref được
 % nạp ở nhóm 5, giữ thứ tự xử lý mục lục và kiểu trang như trước khi sắp xếp.
 \AtEndPreamble{
+	% Ghi mục lục sau tiêu đề danh mục để dùng đúng số trang và liên kết.
+	\patchcmd{\listoffigures}{\@starttoc{lof}}{%
+		\addcontentsline{toc}{chapter}{\listfigurename}\@starttoc{lof}}{}{%
+		\PackageWarning{styles/thesis}{Could not add list of figures to the ToC}%
+	}
+	\patchcmd{\listoftables}{\@starttoc{lot}}{%
+		\addcontentsline{toc}{chapter}{\listtablename}\@starttoc{lot}}{}{%
+		\PackageWarning{styles/thesis}{Could not add list of tables to the ToC}%
+	}
+
 	% Thêm danh mục tài liệu tham khảo vào mục lục ở cấp chapter với tên bibname
 	% khi mở môi trường thebibliography (kể cả khi môi trường do tệp .bbl tạo ra).
 	% Cần biên dịch lại để nội dung mục lục và số trang được cập nhật.
@@ -212,6 +220,7 @@
 		\PackageWarning{styles/thesis}{Could not patch chapter page style; check page numbering}%
 	}
 }
+\makeatother
 
 % Tên hiển thị tiếng Việt và kiểu trang mặc định
 % Trì hoãn việc đổi tên đến lúc bắt đầu tài liệu để áp dụng sau khi đã nạp

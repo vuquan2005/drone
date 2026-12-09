@@ -1,0 +1,25 @@
+% Giữ hình cùng phần mô tả và nhận xét trên một trang.
+\newenvironment{quadConfiguration}{%
+	\noindent\begin{minipage}{\linewidth}%
+		\setlength{\parindent}{1cm}%
+}{%
+	\end{minipage}\par
+}
+
+% Sơ đồ nhìn từ trên xuống. #1 vẽ khung, #2 liệt kê các tọa độ rôto.
+\newcommand{\quadConfigurationDiagram}[2]{%
+	\begin{tikzpicture}[
+			x=0.72cm, y=0.72cm, >=latex,
+			quad arm/.style={draw=gray!65, line width=5pt, line cap=round},
+			quad plate/.style={draw=gray!75!black, fill=gray!15, rounded corners=2pt},
+			font=\small
+		]
+		#1
+		\foreach \rotorX/\rotorY in {#2}{
+			\draw[fill=white, line width=0.7pt] (\rotorX,\rotorY) circle[radius=2.6mm];
+			\fill (\rotorX,\rotorY) circle[radius=0.65mm];
+		}
+		\draw[->, line width=0.8pt] (0,2.00) -- (0,2.70);
+		\node[right, overlay] at (0.08,2.35) {Hướng tiến};
+	\end{tikzpicture}%
+}

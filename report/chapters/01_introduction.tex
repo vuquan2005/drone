@@ -46,13 +46,115 @@ Các nhiệm vụ chuyên môn gồm thiết lập mô hình động lực học
 \section{Đối tượng và phạm vi nghiên cứu}
 \label{sec:introduction-scope}
 
+\subsection{Đối tượng nghiên cứu}
+
 Đối tượng nghiên cứu là hệ thống điều khiển cân bằng quadrotor, gồm chuyển động quay của thân máy bay, các cụm động cơ--cánh quạt, bộ điều khiển tốc độ động cơ (ESC), đơn vị đo lường quán tính (IMU) và bộ xử lý STM32. Nội dung tập trung vào chuỗi quan hệ từ tín hiệu cảm biến đến tư thế ước lượng, từ sai lệch tư thế đến mômen yêu cầu và từ mômen yêu cầu đến lệnh động cơ.
 
-Trong phạm vi lý thuyết đang khảo sát, cân bằng được hiểu là ổn định roll và pitch quanh tư thế nằm ngang. Thân máy bay được xem là vật rắn; mô hình điều khiển được giản lược khi góc nghiêng và vận tốc góc nhỏ. Cấu hình chữ X, hệ trục và số thứ tự rôto được sử dụng như quy ước của mô hình tính toán. Các quy ước này xác định dấu lực và mômen, không thay thế việc đối chiếu với cách bố trí và đấu nối trên mô hình thực tế.
+\subsection{Khảo sát và lựa chọn cấu hình Quadrotor}
+\label{subsec:introduction-quadrotor-layout}
+
+Cách bố trí bốn rôto quyết định cánh tay đòn của lực đẩy khi tạo mômen lăn (roll) quanh trục dọc và mômen chúc ngóc (pitch) quanh trục ngang. Bên cạnh hai cấu hình cơ bản Quad X và Quad $+$ được Zhang và cộng sự mô tả~\cite{zhang2014quadrotorSurvey}, phần khảo sát xét thêm Quad H và Quad V. Tài liệu ArduPilot cung cấp sơ đồ bố trí rôto cho cả bốn cấu hình~\cite{ardupilotQuadFrames}. Trong các hình nhìn từ trên xuống, mỗi vòng tròn đánh dấu một cụm động cơ--cánh quạt, còn mũi tên chỉ hướng tiến.
+
+\begingroup
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\input{figures/ch01/quadrotor_configurations}
+
+\subsubsection{Quad X}
+
+\begin{quadConfiguration}
+Khung Quad X có bốn tay đòn tỏa chéo từ tấm trung tâm, tạo thành hình chữ X khi nhìn từ trên xuống. Mỗi tay đòn mang một động cơ ở đầu ngoài, với hai động cơ phía trước và hai động cơ phía sau. Hướng tiến nằm dọc theo đường phân giác giữa hai tay đòn phía trước.
+
+\begin{figure}[H]
+	\centering
+	\quadConfigurationDiagram{
+		\draw[quad arm] (-1.5,-1.5) -- (1.5,1.5) (-1.5,1.5) -- (1.5,-1.5);
+		\draw[quad plate] (-0.38,-0.34) rectangle (0.38,0.34);
+	}{-1.5/1.5,1.5/1.5,-1.5/-1.5,1.5/-1.5}
+	\caption{Cấu hình Quad X.}
+	\label{fig:introduction-quad-x}
+\end{figure}
+
+Ưu điểm của Quad X là cả bốn rôto cùng tham gia tạo mômen hiệu chỉnh cho từng trục roll và pitch. Khi bốn động cơ nằm ở các đỉnh của hình vuông có tâm trùng với trọng tâm, các cánh tay đòn có cùng độ lớn trên hai trục, giúp đơn giản hóa việc xác định hệ số phân bổ lực đẩy.
+
+Nhược điểm là khi hiệu chỉnh đồng thời roll và pitch, lệnh có thể cộng dồn trên cùng một động cơ và làm lực đẩy sớm chạm giới hạn.
+\end{quadConfiguration}
+
+\subsubsection{Quad +}
+
+\begin{quadConfiguration}
+Khung Quad $+$ có bốn tay đòn xếp hình chữ cộng dọc theo hai trục thân. Các động cơ nằm ở đầu tay đòn trước, sau, trái và phải. Hướng tiến trùng với tay đòn mang động cơ trước.
+
+\begin{figure}[H]
+	\centering
+	\quadConfigurationDiagram{
+		\draw[quad arm] (0,-1.5) -- (0,1.5) (-1.5,0) -- (1.5,0);
+		\draw[quad plate] (-0.38,-0.34) rectangle (0.38,0.34);
+	}{0/1.5,1.5/0,0/-1.5,-1.5/0}
+	\caption{Cấu hình Quad $+$.}
+	\label{fig:introduction-quad-plus}
+\end{figure}
+
+Ưu điểm là phân bổ lực đẩy đơn giản vì mỗi trục có một cặp động cơ riêng. Cặp trái--phải tạo mômen roll, còn cặp trước--sau tạo mômen pitch.
+
+Nhược điểm là mỗi trục chỉ huy động được hai rôto, nên mômen hiệu chỉnh bị giới hạn bởi lực đẩy khả dụng của cặp rôto đó.
+\end{quadConfiguration}
+
+\subsubsection{Quad H}
+
+\begin{quadConfiguration}
+Khung Quad H gồm hai thanh dọc song song nối với nhau ở giữa bằng một thân ngang. Hai đầu của mỗi thanh là tay đòn mang động cơ, đưa bốn động cơ đến bốn góc của một hình chữ nhật. Hướng tiến song song với hai thanh dọc và đi giữa cặp động cơ trước.
+
+\begin{figure}[H]
+	\centering
+	\quadConfigurationDiagram{
+		\draw[quad arm] (-1.15,-1.5) -- (-1.15,1.5) (1.15,-1.5) -- (1.15,1.5);
+		\draw[quad plate] (-1.15,-0.34) rectangle (1.15,0.34);
+	}{-1.15/1.5,1.15/1.5,-1.15/-1.5,1.15/-1.5}
+	\caption{Cấu hình Quad H.}
+	\label{fig:introduction-quad-h}
+\end{figure}
+
+Ưu điểm là phần thân ngang tạo mặt lắp thuận tiện cho pin và bo điều khiển gần trọng tâm.
+
+Nhược điểm là khung có thể xoắn dưới tải lệch nếu các thanh và mối nối thiếu độ cứng. Khi chiều dài và chiều rộng khung khác nhau, hệ số phân bổ lực đẩy cho roll và pitch phải tính theo cánh tay đòn riêng của từng trục.
+\end{quadConfiguration}
+
+\subsubsection{Quad V}
+
+\begin{quadConfiguration}
+Ở dạng Quad V mở về phía trước, hai nhánh khung đối xứng qua trục dọc và loe dần về phía mũi. Mỗi nhánh có một tay đòn trước và một tay đòn sau mang động cơ ở đầu ngoài. Cặp động cơ trước cách nhau xa hơn cặp sau, tạo thành bố trí hình thang khi nhìn từ trên xuống. Hướng tiến trùng với trục đối xứng và đi qua khoảng giữa cặp động cơ trước.
+
+\begin{figure}[H]
+	\centering
+	\quadConfigurationDiagram{
+		\draw[quad arm] (-0.60,-1.5) -- (-1.75,1.5) (0.60,-1.5) -- (1.75,1.5);
+		\draw[quad plate] (-1.21,-0.30) rectangle (1.21,0.30);
+	}{-1.75/1.5,1.75/1.5,-0.60/-1.5,0.60/-1.5}
+	\caption{Cấu hình Quad V.}
+	\label{fig:introduction-quad-v}
+\end{figure}
+
+Ưu điểm là cặp tay đòn loe ra tạo thêm khoảng trống giữa hai cụm động cơ phía trước để bố trí thiết bị ở vùng mũi, đồng thời giữ phần đuôi gọn theo phương ngang.
+
+Nhược điểm là rôto trước có cánh tay đòn đối với trục roll lớn hơn rôto sau. Cùng một chênh lệch lực đẩy trái--phải sẽ tạo mômen lớn hơn ở cặp trước, nên khi phân bổ lực đẩy phải dùng hệ số phù hợp cho từng cặp.
+\end{quadConfiguration}
+\endgroup
+
+\subsubsection{Lựa chọn cấu hình Quadrotor cho đề tài}
+
+Kết quả khảo sát cho thấy mỗi cấu hình có ưu điểm và hạn chế riêng. Quad $+$ phân bổ lực đẩy đơn giản vì mỗi trục dùng một cặp rôto riêng. Quad H thuận tiện bố trí thiết bị ở thân giữa, còn Quad V tạo thêm khoảng trống ở vùng mũi. Xét đồng thời kết cấu cơ khí, khả năng điều khiển và tính khả thi khi chế tạo, Quad X phù hợp với mục tiêu nghiên cứu của đề tài.
+
+Cấu hình Quad X có kết cấu đối xứng với bốn động cơ bố trí đều quanh tâm thân. Khi trọng tâm nằm gần tâm hình học, bố trí này thuận lợi cho việc phân bố lực nâng giữa bốn rôto ở trạng thái cân bằng. Cả bốn động cơ đều tham gia tạo mômen điều khiển trên từng trục roll và pitch. Tính đối xứng về hình học giúp đơn giản hóa mô hình động lực học dùng trong thiết kế bộ điều khiển và mô phỏng hệ thống~\cite{zhang2014quadrotorSurvey}. Tài liệu PX4 liệt kê nhiều mẫu khung và bộ kit Quad X, cung cấp phương án tham khảo khi chọn linh kiện, lắp ráp và thực nghiệm~\cite{px4QuadrotorXAirframes}.
+
+Từ những phân tích trên, đề tài lựa chọn cấu hình Quad X làm đối tượng nghiên cứu chính và làm cơ sở để xây dựng mô hình toán học, thiết kế bộ điều khiển và chế tạo mô hình quadrotor thực tế.
+
+\subsection{Phạm vi nghiên cứu}
+
+Trong phạm vi lý thuyết đang khảo sát, cân bằng được hiểu là ổn định roll và pitch quanh tư thế nằm ngang. Thân máy bay được xem là vật rắn; mô hình điều khiển được giản lược khi góc nghiêng và vận tốc góc nhỏ.
 
 Chuyển động yaw được xét trong mô hình tổng quát để mô tả mômen phản lực và quan hệ giữa các chuyển động quay. Phần tổng hợp luật điều khiển tập trung vào roll và pitch. Ổn định hai góc này không đồng thời bảo đảm giữ độ cao hoặc vị trí, vì chuyển động tịnh tiến còn phụ thuộc vào tổng lực đẩy và các lực bên ngoài.
 
-% Cần bổ sung: xác nhận cấu hình phần cứng thực tế, phạm vi điều khiển yaw và hình thức kiểm chứng của nhóm.
+% Cần bổ sung: phạm vi điều khiển yaw và hình thức kiểm chứng của nhóm.
 Phạm vi trình bày hiện gồm cơ sở mô hình hóa và phương án thiết kế điều khiển. Các tham số phần cứng, mức độ triển khai chương trình và điều kiện kiểm chứng cụ thể cần được xác lập từ hệ thống của đề tài. Kết luận về khả năng vận hành được giới hạn theo mô hình và dữ liệu kiểm chứng tương ứng; với phép thử trên bệ, ảnh hưởng của liên kết cơ khí phải được xét cùng chuyển động quay.
 
 \section{Phương pháp nghiên cứu}

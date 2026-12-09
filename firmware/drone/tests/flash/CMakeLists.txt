@@ -5,8 +5,8 @@ enable_testing()
 
 set(FIRMWARE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 include(${FIRMWARE_ROOT}/cmake/imu.cmake)
-foreach(RTT IN ITEMS 0 1)
-    set(TARGET flash_journal_rtt_${RTT}_tests)
+foreach(rtt IN ITEMS 0 1)
+    set(TARGET flash_journal_rtt_${rtt}_tests)
     add_executable(
         ${TARGET}
         test_journal.c ${FIRMWARE_ROOT}/App/Src/app_flash_journal.c
@@ -16,8 +16,8 @@ foreach(RTT IN ITEMS 0 1)
     target_include_directories(
         ${TARGET} PRIVATE ../imu/mocks ${FIRMWARE_ROOT}/App/Inc ${FIRMWARE_ROOT}/BSP/Inc
                           ${FIRMWARE_ROOT}/Control/Inc)
-    target_compile_definitions(${TARGET} PRIVATE DRONE_FLASH_RECORD=1 DRONE_RTT=${RTT}
-                                                 DRONE_TELEMETRY=${RTT} DRONE_LOG_LEVEL=3)
+    target_compile_definitions(${TARGET} PRIVATE DRONE_FLASH_RECORD=1 DRONE_RTT=${rtt}
+                                                 DRONE_TELEMETRY=${rtt} DRONE_LOG_LEVEL=3)
     target_compile_options(${TARGET} PRIVATE -Wall -Wextra -Werror -UNDEBUG)
     add_test(NAME ${TARGET} COMMAND ${TARGET})
 endforeach()

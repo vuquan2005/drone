@@ -41,14 +41,14 @@ description: Quy tắc vẽ sơ đồ khối hệ thống điều khiển (SISO,
 
 ## 4. Quy tắc phần tử
 
-| Phần tử | Hình vẽ | Ghi chú |
-|---|---|---|
-| Khối (bộ điều khiển, đối tượng, cảm biến, bộ lọc) | Hình chữ nhật (`block`) | Bên trong ghi hàm truyền, ví dụ `$C(s)$` |
-| Bộ cộng / trừ | Hình tròn nhỏ (`sum`) | Dấu `+`/`-` ghi gần đầu mũi tên vào, cỡ `\scriptsize` |
-| Điểm rẽ nhánh | Chấm đen (`branch`) | Một vào, nhiều ra, cùng giá trị |
-| Tín hiệu | Mũi tên (`sig`) | Nhãn bên trên hoặc bên cạnh |
-| Khối phi tuyến (bão hòa, relay, vùng chết) | Chữ nhật, vẽ đặc tính bên trong hoặc ghi tên | Ghi rõ tên khối |
-| Tín hiệu vector | Mũi tên dày (`vsig`), nhãn in đậm | Tùy chọn: gạch chéo `/` kèm số kênh |
+| Phần tử                                           | Hình vẽ                                      | Ghi chú                                               |
+| ------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------- |
+| Khối (bộ điều khiển, đối tượng, cảm biến, bộ lọc) | Hình chữ nhật (`block`)                      | Bên trong ghi hàm truyền, ví dụ `$C(s)$`              |
+| Bộ cộng / trừ                                     | Hình tròn nhỏ (`sum`)                        | Dấu `+`/`-` ghi gần đầu mũi tên vào, cỡ `\scriptsize` |
+| Điểm rẽ nhánh                                     | Chấm đen (`branch`)                          | Một vào, nhiều ra, cùng giá trị                       |
+| Tín hiệu                                          | Mũi tên (`sig`)                              | Nhãn bên trên hoặc bên cạnh                           |
+| Khối phi tuyến (bão hòa, relay, vùng chết)        | Chữ nhật, vẽ đặc tính bên trong hoặc ghi tên | Ghi rõ tên khối                                       |
+| Tín hiệu vector                                   | Mũi tên dày (`vsig`), nhãn in đậm            | Tùy chọn: gạch chéo `/` kèm số kênh                   |
 
 ## 5. Quy tắc vị trí tín hiệu
 
@@ -62,20 +62,20 @@ description: Quy tắc vẽ sơ đồ khối hệ thống điều khiển (SISO,
 
 ## 6. Quy ước ký hiệu
 
-| Ký hiệu | Ý nghĩa |
-|---|---|
-| $r$ / $R(s)$ | Tín hiệu đặt (tham chiếu) |
-| $e$ / $E(s)$ | Sai lệch |
-| $u$ / $U(s)$ | Tín hiệu điều khiển |
-| $y$ / $Y(s)$ | Đầu ra |
-| $y_m$ | Đầu ra đo được (sau cảm biến) |
-| $d$ | Nhiễu tác động lên hệ (tải) |
-| $n$ | Nhiễu đo |
-| $C(s)$ | Bộ điều khiển |
-| $G(s)$ | Đối tượng |
-| $H(s)$ | Cảm biến / khâu phản hồi |
-| $F(s)$ | Bộ lọc tiền xử lý (prefilter) |
-| $D(s)$ | Bộ khử ghép (decoupler), nếu có |
+| Ký hiệu      | Ý nghĩa                         |
+| ------------ | ------------------------------- |
+| $r$ / $R(s)$ | Tín hiệu đặt (tham chiếu)       |
+| $e$ / $E(s)$ | Sai lệch                        |
+| $u$ / $U(s)$ | Tín hiệu điều khiển             |
+| $y$ / $Y(s)$ | Đầu ra                          |
+| $y_m$        | Đầu ra đo được (sau cảm biến)   |
+| $d$          | Nhiễu tác động lên hệ (tải)     |
+| $n$          | Nhiễu đo                        |
+| $C(s)$       | Bộ điều khiển                   |
+| $G(s)$       | Đối tượng                       |
+| $H(s)$       | Cảm biến / khâu phản hồi        |
+| $F(s)$       | Bộ lọc tiền xử lý (prefilter)   |
+| $D(s)$       | Bộ khử ghép (decoupler), nếu có |
 
 - Chữ thường cho miền thời gian, chữ hoa kèm $(s)$ cho miền Laplace. **Giữ một kiểu thống nhất trong toàn hình.**
 - Vector/ma trận in đậm: $\mathbf{u}$, $\mathbf{y}$, $\mathbf{G}(s)$.
@@ -83,15 +83,18 @@ description: Quy tắc vẽ sơ đồ khối hệ thống điều khiển (SISO,
 
 ## 7. Quy tắc SISO, SIMO, MISO, MIMO
 
-**Tín hiệu vector**
+### Tín hiệu vector
+
 1. Dùng mũi tên dày (`vsig`) và nhãn in đậm; có thể thêm `/` kèm số kênh.
 2. Ma trận truyền $\mathbf{G}(s)$ cỡ $p \times m$ ($p$ đầu ra, $m$ đầu vào); ghi kích thước trong chú thích hình.
 
-**Hai cách vẽ MIMO**
-- *Rút gọn*: một khối $\mathbf{G}(s)$, mũi tên dày vào/ra. Dùng khi phân tích tổng thể.
-- *Khai triển*: vẽ từng $G_{ij}(s)$. Dùng khi cần thấy ghép chéo.
+### Hai cách vẽ MIMO
 
-**Khai triển MIMO**
+- _Rút gọn_: một khối $\mathbf{G}(s)$, mũi tên dày vào/ra. Dùng khi phân tích tổng thể.
+- _Khai triển_: vẽ từng $G_{ij}(s)$. Dùng khi cần thấy ghép chéo.
+
+### Khai triển MIMO
+
 1. Chỉ số $G_{ij}$: $i$ là **đầu ra**, $j$ là **đầu vào**.
 2. Mỗi đầu vào $u_j$ rẽ nhánh (chấm đen) tới các $G_{1j}, G_{2j}, \dots$
 3. Mỗi đầu ra $y_i$ có **một bộ cộng** gom $G_{i1}, G_{i2}, \dots$
@@ -124,12 +127,12 @@ Mỗi tệp dưới đây là một tài liệu LaTeX độc lập. Dùng `xelat
 
 ## 10. Lỗi thường gặp và cách tránh
 
-| Lỗi | Cách tránh |
-|---|---|
-| Chấm đen ở chỗ giao cắt | Chỉ dùng `branch` khi tín hiệu thực sự rẽ nhánh |
+| Lỗi                         | Cách tránh                                           |
+| --------------------------- | ---------------------------------------------------- |
+| Chấm đen ở chỗ giao cắt     | Chỉ dùng `branch` khi tín hiệu thực sự rẽ nhánh      |
 | Thiếu dấu `+`/`-` ở bộ cộng | Kiểm tra từng bộ cộng, đủ số dấu bằng số mũi tên vào |
-| Nhãn đè lên đường | Dùng `above`, `right`, `pos=` để dời nhãn |
-| Khối lệch hàng | Dùng `right=... of`, không đặt tọa độ tay lẫn lộn |
-| Đường chéo | Chuyển sang `-|` hoặc `|-` |
-| Trộn ký hiệu hoa/thường | Chọn một kiểu cho cả hình |
-| Nhầm chỉ số $G_{ij}$ | $i$ = đầu ra, $j$ = đầu vào |
+| Nhãn đè lên đường           | Dùng `above`, `right`, `pos=` để dời nhãn            |
+| Khối lệch hàng              | Dùng `right=... of`, không đặt tọa độ tay lẫn lộn    |
+| Đường chéo                  | Chuyển sang `-\|` hoặc `\|-`                         |
+| Trộn ký hiệu hoa/thường     | Chọn một kiểu cho cả hình                            |
+| Nhầm chỉ số $G_{ij}$        | $i$ = đầu ra, $j$ = đầu vào                          |

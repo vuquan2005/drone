@@ -4,9 +4,9 @@
 
 \subsection{Tính lực đẩy từng rôto}
 
-Đầu ra của bộ điều khiển vận tốc góc là mômen yêu cầu để hiệu chỉnh chuyển động quay của thân máy bay. Mômen này được tạo ra bằng cách phối hợp lực đẩy của bốn rôto. Khâu phân bổ tác động điều khiển, thường gọi là mixer, xác định lực đẩy từng rôto từ tổng lực đẩy và các mômen yêu cầu. Đây là bước nối giữa luật điều khiển và hệ động lực.
+Bộ điều khiển tạo ra mômen yêu cầu quanh các trục, trong khi ESC nhận lệnh riêng cho từng động cơ. Để nối hai phía, khâu phân bổ, thường gọi là mixer, giải bài toán ngược của ma trận $\mathbf A$. Tổng lực đẩy và các mômen được dùng để tìm bốn lực đẩy thành phần.
 
-Với $a,\kappa\ne0$, ma trận $\mathbf A$ trong~\eqref{eq:background-allocation-matrix} khả nghịch. Ký hiệu dấu $*$ cho giá trị yêu cầu, lực đẩy từng rôto được tính từ $\mathbf U^*=[T,\tau_x^*,\tau_y^*,\tau_z^*]^{\mathsf T}$:
+Khi $a,\kappa\ne0$, ma trận $\mathbf A$ khả nghịch. Đặt $\mathbf U^*=[T,\tau_x^*,\tau_y^*,\tau_z^*]^{\mathsf T}$, với dấu $*$ chỉ yêu cầu, rồi giải $\mathbf A\mathbf f^*=\mathbf U^*$, thu được
 \begin{equation}
 	\begin{aligned}
 		f_1^* & =\frac T4-\frac{\tau_x^*}{4a}+\frac{\tau_y^*}{4a}
@@ -20,24 +20,34 @@ Với $a,\kappa\ne0$, ma trận $\mathbf A$ trong~\eqref{eq:background-allocatio
 	\end{aligned}
 	\label{eq:background-inverse-allocation}
 \end{equation}
-Thành phần $T/4$ là lực đẩy nền; các thành phần còn lại tạo chênh lệch lực đẩy để điều chỉnh tư thế. Khi chỉ khảo sát roll và pitch, có thể đặt $\tau_z^*=0$ trong phép phân bổ. Điều kiện này biểu diễn yêu cầu mômen yaw bằng không, không tạo ra chức năng giữ góc hướng. Thứ tự rôto trong ma trận là quy ước của mô hình tính toán và phải được phân biệt với thứ tự các chân xuất tín hiệu trên vi điều khiển.
+Mỗi nghiệm gồm lực đẩy nền $T/4$ và phần chênh lệch để tạo mômen. Cộng bốn nghiệm cho lại $T$, còn thay vào các hàng mômen của $\mathbf A$ cho lại yêu cầu từng trục. Đây là phép kiểm tra tính nhất quán của dấu và hệ số phân bổ. Trong khảo sát roll và pitch, chọn $\tau_z^*=0$ để yêu cầu mômen yaw bằng không. Việc nối nghiệm này đến kênh ESC tuân theo đúng thứ tự rôto đã quy ước.
 
 \subsection{Giới hạn lực đẩy và chống bão hòa tích phân}
 
-Nghiệm của phép phân bổ tuyến tính có thể đòi hỏi lực đẩy âm hoặc vượt khả năng hệ động lực. Để khảo sát giới hạn này, giả sử bốn cụm có cùng miền lực đẩy khả dụng $0\leq f_{\min}\leq f_i\leq f_{\max}$. Giới hạn dưới có thể khác không khi động cơ duy trì tốc độ quay nền. Cách xử lý đơn giản là cắt biên từng lệnh:
+Nghiệm đại số có thể âm hoặc lớn hơn lực đẩy động cơ tạo được. Giả thiết bốn cụm có cùng miền khả dụng $0\leq f_{\min}\leq f_i\leq f_{\max}$, với các lực tính bằng N. Giá trị $f_{\min}$ có thể lớn hơn không nếu động cơ được duy trì quay nền. Trước hết xét cách giới hạn trực tiếp từng lực đẩy
 \begin{equation}
 	f_{i,a}=\operatorname{sat}_{[f_{\min},f_{\max}]}(f_i^*),
 	\qquad \mathbf U_a=\mathbf A\mathbf f_a.
 	\label{eq:background-allocation-saturation}
 \end{equation}
-Ở đây, $\mathbf f_a$ là vectơ lực đẩy sau giới hạn và $\mathbf U_a$ là tổng lực đẩy cùng các mômen tương ứng theo mô hình. Sau cắt biên, $\mathbf U_a$ thường khác $\mathbf U^*$. Chẳng hạn, khi một rôto đã đạt lực đẩy cực đại, tăng thêm mômen yêu cầu không còn tạo được chênh lệch lực đẩy như tính toán ban đầu.
+Vectơ $\mathbf f_a$ chứa lực đẩy sau giới hạn, còn $\mathbf U_a$ cho biết tổng lực và mômen tương ứng theo mô hình. Nếu không có lệnh chạm biên thì $\mathbf U_a=\mathbf U^*$. Khi có bão hòa, cắt một lực đẩy sẽ đồng thời làm thay đổi các hàng lực và mômen mà rôto đó tham gia.
 
-Mômen $\tau_{j,a}$ tính từ $\mathbf U_a$ là mômen ước lượng theo lệnh sau giới hạn. Lực đẩy thực tế còn phụ thuộc vào quan hệ giữa lệnh ESC và lực đẩy của cụm động cơ--cánh quạt, điện áp nguồn và độ trễ của cụm quay.
+Dùng thành phần $\tau_{j,a}$ của $\mathbf U_a$ để biểu diễn mômen theo lệnh sau giới hạn. Giá trị này được tính từ mô hình lực đẩy, còn mômen thực còn chịu ảnh hưởng của điện áp nguồn, ánh xạ lệnh ESC và đáp ứng động cơ.
 
-Nếu tiếp tục tích phân sai lệch theo hướng tăng mômen khi lệnh đã bão hòa, thành phần tích phân có thể tích lũy quá mức và kéo dài thời gian hồi phục. Một cách hạn chế hiện tượng này là bổ sung chênh lệch giữa mômen sau giới hạn và mômen yêu cầu vào bước cập nhật tích phân của~\eqref{eq:background-discrete-rate-pid}:
+Có thể xác định dự trữ mômen từ chính các bất đẳng thức giới hạn lực đẩy. Xét riêng roll với $\tau_y^*=\tau_z^*=0$, giữ $T$ cố định. Hai mức lực đẩy là $T/4-\tau_x^*/(4a)$ và $T/4+\tau_x^*/(4a)$. Yêu cầu cả hai mức nằm trong $[f_{\min},f_{\max}]$ dẫn đến
+\begin{equation}
+	|\tau_x^*|\leq a\min\{T-4f_{\min},\,4f_{\max}-T\},
+	\quad 4f_{\min}\leq T\leq4f_{\max}.
+	\label{eq:background-roll-authority}
+\end{equation}
+Khi $T=4f_{\min}$ hoặc $T=4f_{\max}$, mọi rôto đều ở cùng một biên nên dự trữ mômen roll bằng không nếu giữ các yêu cầu còn lại. Trong miền giữa, dự trữ tăng rồi giảm theo $T$, đạt giá trị lớn nhất khi khoảng tăng và giảm lực đẩy bằng nhau. Vì vậy, cùng một sai lệch góc có thể được xử lý khác nhau ở các mức lực đẩy nền.
+
+Khi các yêu cầu không thể đồng thời thực hiện, có thể phân bổ theo thứ tự ưu tiên. Một hướng đã được nghiên cứu là ưu tiên mômen roll và pitch, sau đó đến tổng lực đẩy và yaw bằng bài toán bình phương tối thiểu có trọng số~\cite{smeur2017prioritized}. Đối với mô hình ở đây, ý nghĩa của ưu tiên là chấp nhận sai lệch ở một yêu cầu để dành lực đẩy cho yêu cầu khác. Cách xử lý bão hòa vì thế ảnh hưởng trực tiếp đến khả năng giữ tư thế.
+
+Bão hòa còn tác động đến nhánh I của bộ điều khiển. Nếu vẫn tích phân sai lệch theo chiều tăng một mômen đã vượt giới hạn, giá trị I sẽ tiếp tục lớn lên dù động cơ không thể tăng tác động tương ứng. Khi sai lệch đổi chiều, phần tích lũy này kéo dài thời gian hồi phục. Để giảm hiện tượng đó, dùng phương pháp hồi tiếp chênh lệch đầu ra sau giới hạn, hay back-calculation~\cite{astrom2021feedback}. Luật cập nhật trở thành
 \begin{equation}
 	I_j[k+1]=I_j[k]+T_s\left(K_{I,j}e_j[k]
 	+K_{\mathrm{aw},j}\bigl(\tau_{j,a}[k]-\tau_j^*[k]\bigr)\right).
 	\label{eq:background-anti-windup}
 \end{equation}
-Hệ số hồi tiếp chống bão hòa $K_{\mathrm{aw},j}>0$ có đơn vị $\mathrm{s^{-1}}$. Khi mômen sau giới hạn bằng mômen yêu cầu, bước cập nhật trở về luật tích phân theo sai lệch vận tốc góc. Khi hai giá trị khác nhau, thành phần hồi tiếp điều chỉnh tích phân về phía tác động khả dụng. Nếu sử dụng lệnh chuẩn hóa, hai đại lượng trong hiệu mômen phải ở cùng thang đo.
+Hệ số $K_{\mathrm{aw},j}>0$ có đơn vị $\mathrm{s^{-1}}$. Khi lệnh được thực hiện đầy đủ, hiệu $\tau_{j,a}-\tau_j^*$ bằng không và I được cập nhật theo sai lệch thông thường. Khi yêu cầu lớn hơn mômen sau giới hạn, hiệu này tạo tác động đưa I về phía mômen khả dụng. Hai mômen trong phép trừ phải dùng cùng đơn vị hoặc cùng thang chuẩn hóa.

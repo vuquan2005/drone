@@ -2,13 +2,13 @@
 \section{Mô hình động lực học phục vụ điều khiển roll và pitch}
 \label{sec:background-dynamics}
 
-Quan hệ~\eqref{eq:background-allocation-matrix} cho biết mômen do các rôto tạo ra. Để dùng mômen này làm đầu vào thiết kế điều khiển, mô hình Newton--Euler được thiết lập cho chuyển động quay quanh trọng tâm. Điều kiện cân bằng lực xác định trạng thái bay treo dùng để giản lược mô hình~\cite{bouabdallah2004design,chovancova2014mathematical}.
+Sau khi xác định mômen từ lực đẩy, xét chuyển động quay của thân quanh trọng tâm. Mục đích là tìm quan hệ từ mômen điều khiển đến góc roll và pitch, đồng thời chỉ ra những điều kiện cho phép tách hai kênh này khi thiết kế điều khiển.
 
 \subsection{Hệ tọa độ, giả thiết và trạng thái cân bằng}
 
-Hệ tọa độ quán tính cục bộ $E$ được chọn theo quy ước Bắc--Đông--Xuống (NED), gồm các trục $x_N$, $y_E$, $z_D$. Hệ tọa độ thân $B$ có gốc tại trọng tâm, sử dụng quy ước Trước--Phải--Xuống (FRD) đã xác lập cho cấu hình rôto. Chiều quay dương tuân theo quy tắc bàn tay phải. Các góc Euler $\phi$, $\theta$, $\psi$ lần lượt là roll, pitch, yaw theo thứ tự quay $Z$--$Y$--$X$.
+Chọn hệ quán tính cục bộ $E$ theo quy ước Bắc--Đông--Xuống (NED), với ba trục $x_N$, $y_E$, $z_D$. Hệ thân $B$ có gốc ở trọng tâm và tuân theo quy ước Trước--Phải--Xuống (FRD). Chiều quay dương được xác định bằng quy tắc bàn tay phải. Để mô tả tư thế, dùng ba góc Euler $\phi$, $\theta$, $\psi$ theo thứ tự quay $Z$--$Y$--$X$, tương ứng yaw, pitch rồi roll.
 
-Ma trận quay $R$ chuyển tọa độ của một vectơ từ hệ $B$ sang hệ $E$; phép chuyển ngược lại sử dụng $R^{\mathsf T}$. Đặt $c_\alpha=\cos\alpha$ và $s_\alpha=\sin\alpha$, ta có
+Một vectơ có tọa độ trong hệ thân được chuyển sang hệ quán tính bằng ma trận $R$. Theo thứ tự quay đã chọn, $R$ là tích của ba phép quay cơ bản. Đặt $c_\alpha=\cos\alpha$, $s_\alpha=\sin\alpha$, ta viết được
 \begin{equation}
 	\begin{aligned}
 		R & =R_z(\psi)R_y(\theta)R_x(\phi)                                                                 \\
@@ -21,32 +21,34 @@ Ma trận quay $R$ chuyển tọa độ của một vectơ từ hệ $B$ sang h�
 	\label{eq:background-rotation-matrix}
 \end{equation}
 
-Thân máy bay được xem là vật rắn có khối lượng $m$ không đổi. Giả thiết các trục thân trùng với các trục quán tính chính cho phép dùng ma trận mômen quán tính đường chéo. Vectơ vận tốc góc thân được ký hiệu là $\symbf{\omega}$:
+Xem thân máy bay là vật rắn có khối lượng $m$ không đổi trong thời gian khảo sát. Khi các trục thân trùng với các trục quán tính chính, ma trận mômen quán tính có dạng đường chéo. Đặt vectơ vận tốc góc thân là $\symbf{\omega}$, ta có
 \begin{equation}
 	J=\operatorname{diag}(J_x,J_y,J_z),\qquad
 	\symbf{\omega}=\begin{bmatrix}p&q&r\end{bmatrix}^{\mathsf T}.
 	\label{eq:background-inertia-angular-velocity}
 \end{equation}
-Các đại lượng $J_x$, $J_y$, $J_z$ là mômen quán tính, tính bằng kg$\cdot$m$^2$; $p$, $q$, $r$ là các thành phần vận tốc góc quanh ba trục thân, tính bằng rad/s. Mômen quán tính phản ánh phân bố khối lượng nên hai kênh roll và pitch có thể có tham số khác nhau, ngay cả khi khung có hình dạng đối xứng. Cách đặt pin, bo mạch và các chi tiết trên thân đều ảnh hưởng đến các tham số này.
+Mômen quán tính $J_x$, $J_y$, $J_z$ tính bằng kg$\cdot$m$^2$, còn các thành phần vận tốc góc $p$, $q$, $r$ tính bằng rad/s. Các tham số quán tính phụ thuộc cách phân bố pin, động cơ, bo mạch và khung. Vì vậy, sự đối xứng về hình dạng bên ngoài chưa đủ để coi $J_x=J_y$.
 % Cần bổ sung: khối lượng, vị trí trọng tâm và các mômen quán tính từ mô hình CAD hoặc phép đo của hệ thống thực tế.
 
-\clubpenalty=10000
-Mô hình đang xét mô tả thân máy bay không bị liên kết cơ học với bên ngoài. Khi khảo sát bằng bệ thử, lực và mômen liên kết còn phụ thuộc vào vị trí trục quay, cách gá lắp và ma sát của bệ. Những thành phần này phải được xét khi đối chiếu mô hình với đáp ứng đo trên bệ.
+Đối với một trục quay, $J_j=\int r_\perp^2\,\mathrm dm$, với $r_\perp$ là khoảng cách vuông góc từ phần tử khối lượng đến trục. Dịch một khối lượng ra xa trục làm đóng góp quán tính của nó tăng theo bình phương khoảng cách. Nếu tăng chiều dài tay đòn, mômen từ cùng một chênh lệch lực đẩy tăng theo chiều dài, còn đóng góp quán tính của các động cơ tăng theo bình phương chiều dài. Do đó, khả năng tăng tốc quay phải được đánh giá từ cả mômen khả dụng lẫn quán tính.
 
-Gần tư thế bay treo, tổng lực đẩy có hướng $-R\symbf{e}_3$ trong hệ $E$, với $\symbf{e}_3=[0\;0\;1]^{\mathsf T}$. Khi thân nằm ngang, lực đẩy hướng thẳng đứng lên. Nếu bỏ qua các lực ngoài khác, điều kiện cân bằng lực là $T=mg$, với $g$ là gia tốc trọng trường. Trạng thái bay treo nằm ngang còn thỏa $\phi=\theta=0$, $p=q=r=0$, vận tốc tịnh tiến bằng không và tổng mômen bằng không. Góc yaw có thể nhận một giá trị không đổi.
+\clubpenalty=10000
+Các phương trình dưới đây được lập cho máy bay tự do. Với bệ thử, trục quay có thể lệch trọng tâm và liên kết cơ khí tạo thêm mômen do ma sát hoặc trọng lực. Khi đối chiếu đáp ứng trên bệ, những thành phần này được tính vào động lực học của hệ gá và thân.
+
+Đặt $\symbf e_3=[0\;0\;1]^{\mathsf T}$. Trong hệ $E$, lực đẩy của máy bay bằng $-TR\symbf e_3$, còn trọng lực bằng $mg\symbf e_3$, với $g$ là gia tốc trọng trường. Tại tư thế nằm ngang, hai lực cân bằng khi $T=mg$. Chọn trạng thái bay treo làm điểm làm việc, khi đó $\phi=\theta=0$, $p=q=r=0$, vận tốc tịnh tiến bằng không và tổng mômen bằng không. Góc yaw giữ một giá trị hằng.
 
 \subsection{Phương trình chuyển động quay}
 
-Gọi $\symbf{\tau}_c=[\tau_x\;\tau_y\;\tau_z]^{\mathsf T}$ là mômen điều khiển do hệ rôto tạo ra và $\symbf{\tau}_d=[d_x\;d_y\;d_z]^{\mathsf T}$ là mômen nhiễu tổng hợp, cùng biểu diễn trong hệ $B$. Phương trình Euler quanh trọng tâm có dạng:
+Động lượng góc trong hệ thân là $J\symbf\omega$. Khi lấy đạo hàm trong hệ quán tính, ngoài $J\dot{\symbf\omega}$ còn có thành phần $\symbf\omega\times(J\symbf\omega)$ do hệ thân đang quay. Đặt $\symbf\tau_c=[\tau_x\;\tau_y\;\tau_z]^{\mathsf T}$ là mômen điều khiển và $\symbf\tau_d=[d_x\;d_y\;d_z]^{\mathsf T}$ là mômen nhiễu, đều biểu diễn trong hệ $B$. Cân bằng mômen cho
 \begin{equation}
 	J\dot{\symbf{\omega}}
 	+\symbf{\omega}\times(J\symbf{\omega})
 	=\symbf{\tau}_c+\symbf{\tau}_d.
 	\label{eq:background-rotational-dynamics}
 \end{equation}
-Thành phần $J\dot{\symbf{\omega}}$ mô tả ảnh hưởng của quán tính đến gia tốc góc. Tích có hướng $\symbf{\omega}\times(J\symbf{\omega})$ xuất hiện do vectơ vận tốc góc được biểu diễn trong hệ trục đang quay cùng thân. Mômen $\symbf{\tau}_c$ gồm mômen do lực đẩy đặt lệch trọng tâm và mômen phản lực của rôto. Các ảnh hưởng chưa tách riêng như cản quay, mất cân bằng và hiệu ứng con quay của rôto được gộp vào $\symbf{\tau}_d$~\cite{bouabdallah2004design,chovancova2014mathematical}.
+Mômen điều khiển gồm tác động của các lực đẩy lệch trọng tâm và mômen phản lực rôto. Gộp cản quay, mất cân bằng và các ảnh hưởng chưa mô tả riêng, kể cả hiệu ứng con quay của rôto, vào $\symbf\tau_d$. Cách gộp này cho phép khảo sát cấu trúc điều khiển trên mô hình thân rắn, đồng thời giữ một đầu vào để biểu diễn sai lệch giữa mô hình và hệ thực.
 
-Với ma trận $J$ đường chéo, khai triển~\eqref{eq:background-rotational-dynamics} thu được:
+Thay $J=\operatorname{diag}(J_x,J_y,J_z)$ rồi khai triển tích có hướng, phương trình từng trục trở thành
 \begin{equation}
 	\begin{aligned}
 		J_x\dot p & =(J_y-J_z)qr+\tau_x+d_x, \\
@@ -55,11 +57,11 @@ Với ma trận $J$ đường chéo, khai triển~\eqref{eq:background-rotationa
 	\end{aligned}
 	\label{eq:background-angular-dynamics-components}
 \end{equation}
-Các tích $qr$, $rp$, $pq$ thể hiện liên kết động lực học giữa ba kênh quay. Chẳng hạn, gia tốc góc roll phụ thuộc cả mômen quanh $x_B$ và chuyển động quanh hai trục còn lại. Trọng lực đi qua trọng tâm nên không trực tiếp tạo mômen trong phương trình quay quanh trọng tâm.
+Các tích $qr$, $rp$, $pq$ cho thấy chuyển động quanh một trục có thể ảnh hưởng đến gia tốc quay quanh trục khác. Chẳng hạn, khi $q$ và $r$ khác không, kênh roll có thêm mômen tương đương $(J_y-J_z)qr$. Trọng lực đi qua trọng tâm nên mômen trọng lực quanh điểm này bằng không.
 
 \subsection{Động học góc Euler và mô hình tuyến tính}
 
-Phương trình mômen xác định sự biến thiên của $p$, $q$, $r$, trong khi mục tiêu cân bằng được biểu diễn bằng góc tư thế. Hai nhóm đại lượng liên hệ với nhau qua phương trình động học. Với thứ tự quay $Z$--$Y$--$X$, ta có~\cite{chovancova2014mathematical}:
+Phương trình động lực học cho biết $p$, $q$, $r$, trong khi sai lệch tư thế được tính từ $\phi$, $\theta$, $\psi$. Để nối hai nhóm biến, biểu diễn vận tốc góc bằng tổng các vận tốc của ba phép quay Euler, sau đó quy về hệ thân. Giải theo đạo hàm các góc thu được
 \begin{equation}
 	\begin{bmatrix}\dot\phi\\\dot\theta\\\dot\psi\end{bmatrix}
 	=\begin{bmatrix}
@@ -70,18 +72,18 @@ Phương trình mômen xác định sự biến thiên của $p$, $q$, $r$, tron
 	\begin{bmatrix}p\\q\\r\end{bmatrix}.
 	\label{eq:background-euler-rate-mapping}
 \end{equation}
-Như vậy, vận tốc góc theo trục thân nhìn chung không bằng đạo hàm của từng góc Euler. Sự khác biệt phụ thuộc vào tư thế hiện tại và phải được xét khi thân có góc nghiêng lớn. Biểu diễn này có điểm kỳ dị tại $\cos\theta=0$; miền khảo sát gần tư thế nằm ngang nằm xa các cấu hình kỳ dị đó.
+Đạo hàm góc Euler phụ thuộc đồng thời tư thế và vận tốc góc thân. Khi $\cos\theta=0$, phép đổi biến trên bị kỳ dị. Trong miền gần nằm ngang, $\cos\theta$ gần một nên có thể dùng quan hệ này để xây dựng mô hình cục bộ.
 
-Để khảo sát cân bằng roll và pitch quanh trạng thái bay treo nằm ngang, xét các biến thiên góc nghiêng và vận tốc góc đủ nhỏ. Với góc tính bằng radian, các xấp xỉ bậc nhất là:
+Xét nhiễu động nhỏ quanh trạng thái bay treo. Giữ các thành phần bậc nhất theo góc và vận tốc góc, với góc tính bằng radian, ta có
 \begin{equation}
 	\sin\phi\approx\phi,\quad \sin\theta\approx\theta,\quad
 	\cos\phi\approx\cos\theta\approx1,\qquad
 	\dot\phi\approx p,\quad\dot\theta\approx q.
 	\label{eq:background-small-angle-kinematics}
 \end{equation}
-Các tích giữa những vận tốc góc trong~\eqref{eq:background-angular-dynamics-components} và các thành phần bậc cao của quan hệ động học được bỏ qua khi tuyến tính hóa quanh trạng thái trên. Giả thiết này đồng thời giới hạn góc nghiêng và vận tốc quay; riêng góc nghiêng nhỏ không bảo đảm liên kết giữa các trục có thể bỏ qua nếu máy bay quay nhanh.
+Vì điểm làm việc có $p=q=r=0$, các tích vận tốc góc là thành phần bậc hai và được bỏ qua khi tuyến tính hóa. Điều kiện này đòi hỏi cả góc nghiêng lẫn vận tốc quay nằm trong miền nhỏ. Nếu thân quay nhanh quanh nhiều trục, các số hạng liên kết có thể đáng kể dù góc nghiêng tức thời còn nhỏ.
 
-Mô hình hai kênh roll và pitch khi đó có dạng:
+Thay các xấp xỉ vào phương trình quay, hai kênh roll và pitch rút gọn thành
 \begin{equation}
 	\begin{aligned}
 		J_x\ddot\phi   & =\tau_x+d_x, \\
@@ -89,18 +91,18 @@ Mô hình hai kênh roll và pitch khi đó có dạng:
 	\end{aligned}
 	\label{eq:background-small-angle-dynamics}
 \end{equation}
-Hai phương trình có cùng cấu trúc nhưng có thể khác mômen quán tính. Với cùng mômen tác dụng, kênh có mômen quán tính lớn hơn có gia tốc góc nhỏ hơn. Do đó, các hệ số điều khiển roll và pitch cần được xét theo tham số của từng kênh.
+Từ hai phương trình này, gia tốc góc bằng mômen tổng chia cho mômen quán tính của trục. Với cùng mômen, trục có quán tính lớn hơn thay đổi vận tốc góc chậm hơn. Đây là cơ sở để xét riêng hệ số điều khiển của roll và pitch.
 
-Xét hệ danh định với $d_x=d_y=0$ và điều kiện đầu bằng không. Biến đổi Laplace cho hàm truyền từ mômen điều khiển đến góc:
+Đặt $d_x=d_y=0$ để xét hệ danh định. Với điều kiện đầu bằng không, biến đổi Laplace của phương trình góc cho
 \begin{equation}
 	G_\phi(s)=\frac{\Phi(s)}{\mathcal{T}_x(s)}=\frac{1}{J_x s^2},\qquad
 	G_\theta(s)=\frac{\Theta(s)}{\mathcal{T}_y(s)}=\frac{1}{J_y s^2},
 	\label{eq:background-angle-transfer-functions}
 \end{equation}
-trong đó $\Phi(s)$, $\Theta(s)$, $\mathcal{T}_x(s)$, $\mathcal{T}_y(s)$ lần lượt là biến đổi Laplace của góc và mômen tương ứng; $s$ là biến phức. Nếu $P(s)$ và $Q(s)$ là biến đổi Laplace của $p$ và $q$, hàm truyền đến vận tốc góc là:
+Các ký hiệu $\Phi(s)$, $\Theta(s)$, $\mathcal T_x(s)$, $\mathcal T_y(s)$ lần lượt là biến đổi Laplace của góc và mômen, còn $s$ là biến phức. Tương tự, đặt $P(s)$, $Q(s)$ là biến đổi của $p$, $q$, ta được
 \begin{equation}
 	G_p(s)=\frac{P(s)}{\mathcal{T}_x(s)}=\frac{1}{J_x s},\qquad
 	G_q(s)=\frac{Q(s)}{\mathcal{T}_y(s)}=\frac{1}{J_y s}.
 	\label{eq:background-rate-transfer-functions}
 \end{equation}
-Các hàm truyền mô tả chuyển động của thân từ mômen tác dụng, chưa bao gồm động lực học động cơ và cánh quạt. Quan hệ tích phân từ vận tốc góc đến góc cho thấy việc giữ tư thế đòi hỏi vừa hiệu chỉnh sai lệch góc, vừa hạn chế vận tốc quay. Vì vậy, góc roll, pitch và vận tốc góc thân là các đại lượng phản hồi cần xác định từ dữ liệu cảm biến quán tính.
+Từ mômen đến vận tốc góc có một khâu tích phân, còn từ mômen đến góc có hai khâu tích phân. Như vậy, khi sai lệch góc vừa về không, thân vẫn có thể còn vận tốc quay và tiếp tục vượt qua tư thế đặt. Phản hồi vận tốc góc cung cấp thông tin để tạo mômen hãm trước khi xuất hiện sai lệch theo chiều ngược lại.

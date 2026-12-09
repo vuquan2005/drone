@@ -3,18 +3,13 @@
 ```text
 docs/
 ├── README.md
+├── phieu-giao-de-tai.md
+├── defense-questions.md
 ├── guides/                  # Hướng dẫn làm việc
 │   └── git.md
-├── research/                # Ghi chú và phân tích nghiên cứu
-│   ├── README.md
-│   ├── HAI_CACH_CHUYEN_LUC_SANG_PWM_DSHOT.md
-│   ├── PX4_ARDUPILOT_ENGINEERING.md
-│   ├── IMU_LOC_UOC_LUONG_TU_THE_VA_LICH_DIEU_KHIEN.md
-│   └── control/             # Các tài liệu khảo sát kiến trúc điều khiển
 ├── references/              # Tài liệu tham khảo gốc
-│   ├── datasheets/          # Datasheet và bản trích xuất Markdown
+│   ├── datasheets/          # PDF và chỉ mục datasheet
 │   ├── papers/              # PDF, chỉ mục bài báo và references.bib
-│   │   └── papers_md/       # Bản trích xuất Markdown và ảnh đi kèm
 │   └── tutorials/           # Bài hướng dẫn lưu từ bên ngoài
 └── external/
     ├── README.md
@@ -23,10 +18,11 @@ docs/
 
 ## Đọc từ đâu?
 
+- Xem [phiếu giao đề tài](phieu-giao-de-tai.md) và [câu hỏi bảo vệ](defense-questions.md).
 - Agent làm việc trong dự án: [hướng dẫn repository](../AGENTS.md).
 - Xem ghi chú đã tổng hợp: [mục lục nghiên cứu](research/README.md).
 - Tìm [datasheet](references/datasheets/README.md), [bài báo](references/papers/README.md) và [BibTeX](references/papers/references.bib).
-- Đọc tài liệu ngoài: [Arduino drone](references/tutorials/arduino_drone/arduino_drone.html.md) và [Mixer Theory](<references/tutorials/mixer_theory/Mixer Theory.html>).
+- Đọc tài liệu ngoài: [Mixer Theory](<references/tutorials/mixer_theory/Mixer Theory.html>).
 - Xem mã nguồn tham khảo: [repo bên ngoài](external/README.md).
 
 ## Đặt tài liệu mới ở đâu?
@@ -38,4 +34,4 @@ docs/
 - Bài hướng dẫn bên ngoài đặt trong `references/tutorials/`, giữ ảnh và tệp đi kèm trong cùng thư mục của bài.
 - Repo tham khảo chỉ để đọc đặt trong `external/repos/`; ghi nguồn vào `external/README.md`.
 
-Dùng đường dẫn tương đối khi liên kết tài liệu để có thể mở trên máy khác. Nguồn báo cáo LaTeX nằm ở `report/` tại gốc dự án. Khi chọn tài liệu từ thư viện nghiên cứu để đưa vào báo cáo, làm theo [nguyên tắc của báo cáo](../report/AGENTS.md#nguyên-tắc); giữ nguyên khóa BibTeX giữa thư viện và báo cáo.
+Dùng đường dẫn tương đối khi liên kết tài liệu để có thể mở trên máy khác. Nguồn báo cáo LaTeX nằm ở `report/` tại gốc dự án. Khi đưa tài liệu tham khảo vào báo cáo, giữ nguyên khóa BibTeX giữa thư viện và báo cáo.

@@ -75,7 +75,7 @@ make sync-papers
 uv run tools/sync_reference_pdfs.py --collection datasheets --dry-run
 make sync-datasheets
 # Trích xuất riêng để đối chiếu
-uv run tools/sync_reference_pdfs.py docs/references/papers/huy2024-262.pdf --output-dir /tmp/papers_md
+uv run tools/sync_reference_pdfs.py docs/references/papers/huy2024.pdf --output-dir /tmp/papers_md
 ```
 
 Đầu ra mặc định: `docs/references/papers/papers_md/` và

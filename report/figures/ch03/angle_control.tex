@@ -25,13 +25,23 @@
 	-- (yaw-turn) -- (yaw-port);
 
 	\node[block, below=19mm of tilt] (mahony) {Mahony};
-	\node[block, right=15mm of mahony] (imu-filter) {Lọc IMU};
-	\node[block, right=15mm of imu-filter] (calibration) {Hiệu chuẩn\\và đổi trục};
-	\node[block, right=15mm of calibration] (imu) {IMU};
-	\draw[vsig] (imu.west) -- node[above] {$\mathbf a_m,\boldsymbol\omega_m$} (calibration.east);
-	\draw[vsig] (calibration.west) -- node[above] {$\mathbf a_B,\boldsymbol\omega_B$} (imu-filter.east);
-	\draw[vsig] (imu-filter.west) -- node[above] {$\mathbf a_f,\boldsymbol\omega_f$} (mahony.east);
+	\node[block, right=14mm of mahony] (imu-filter) {Lọc IMU};
+	\node[block, right=14mm of imu-filter] (calibration) {Hiệu chuẩn\\và đổi trục};
+	\coordinate (imu-input) at ([xshift=25mm]calibration.east);
+
+	\draw[vsig] ([yshift=3.5mm]imu-input) -- node[above] {$\boldsymbol\omega_m$} ([yshift=3.5mm]calibration.east);
+	\draw[vsig] ([yshift=-3.5mm]imu-input) -- node[above] {$\mathbf a_m$} ([yshift=-3.5mm]calibration.east);
+	\draw[vsig] ([yshift=3.5mm]calibration.west) -- node[above] {$\boldsymbol\omega_B$} ([yshift=3.5mm]imu-filter.east);
+	\draw[vsig] ([yshift=-3.5mm]calibration.west) -- node[above] {$\mathbf a_B$} ([yshift=-3.5mm]imu-filter.east);
+
+	\draw[vsig] ([yshift=-3.5mm]imu-filter.west)
+	-- node[above] {$\mathbf a_f$} ([yshift=-3.5mm]mahony.east);
+	\coordinate (gyro-port) at ([yshift=3.5mm]imu-filter.west);
+	\coordinate (gyro-branch) at ([xshift=-7mm]gyro-port);
+	\draw[line width=1.3pt] (gyro-port) -- (gyro-branch);
+	\draw[vsig] (gyro-branch) -- ([yshift=3.5mm]mahony.east);
+	\draw[vsig] (gyro-branch) -- ++(0,8mm)
+	-| node[above, pos=.25] {$\boldsymbol\omega_f$} (rate.south);
+	\fill (gyro-branch) circle[radius=1.4pt];
 	\draw[vsig] (mahony.north) -- node[left] {$\mathbf q$} (tilt.south);
-	\draw[vsig] (imu-filter.north) -- ++(0,8mm)
-	-| node[pos=.25, above] {$\boldsymbol\omega_f$} (rate.south);
 \end{tikzpicture}

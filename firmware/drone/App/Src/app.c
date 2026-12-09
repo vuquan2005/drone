@@ -17,13 +17,16 @@
 #define MAHONY_ACCEL_LPF_HZ 30.0f
 #define MAHONY_HZ 200U
 #define ATTITUDE_CONTROL_HZ 100U
-#define MAHONY_KP_PER_S 2.0f
+#define MAHONY_KP_PER_S 0.25f
+#define MAHONY_RECOVERY_KP_PER_S 2.5f
+#define MAHONY_RECOVERY_GYRO_LIMIT_RADPS 0.2617994f /* 15 deg/s */
+#define MAHONY_RECOVERY_QUIET_US 250000U
 #define MAHONY_KI_PER_S2 0.0f
 #define ATTITUDE_KP_PER_S 4.14f
 #define ATTITUDE_MAX_ANGLE_RAD (20.0f * 0.01745329252f)
 #define GRAVITY_MIN_MPS2 (0.9f * 9.80665f)
 #define GRAVITY_MAX_MPS2 (1.1f * 9.80665f)
-#define RATE_INTEGRAL_LIMIT 0.10f
+#define RATE_INTEGRAL_LIMIT 0.15f
 #define RATE_D_FILTER_TAU_S 0.008f
 #define RATE_OUTPUT_LIMIT 1.0f
 #define RATE_ROLL_MAX_RADPS 2.0f
@@ -309,6 +312,7 @@ static void process_motor(void) {
             "failsafe reason=pwm_failure outputs disabled until app_init");
     }
     log_arm_result(previous, reason, pwm_failed);
+    flight_control_allow_recovery(&control, safety.state == APP_DISARMED);
 }
 
 #if APP_TELEMETRY_ENABLED || APP_LOG_ENABLED(APP_LOG_LEVEL_WARN)
@@ -398,6 +402,9 @@ void app_init(void) {
         .accel_lpf_hz = MAHONY_ACCEL_LPF_HZ,
         .mahony_kp_per_s = MAHONY_KP_PER_S,
         .mahony_ki_per_s2 = MAHONY_KI_PER_S2,
+        .recovery_kp_per_s = MAHONY_RECOVERY_KP_PER_S,
+        .recovery_gyro_limit_radps = MAHONY_RECOVERY_GYRO_LIMIT_RADPS,
+        .recovery_quiet_us = MAHONY_RECOVERY_QUIET_US,
         .attitude_kp_per_s = ATTITUDE_KP_PER_S,
         .gravity_min_mps2 = GRAVITY_MIN_MPS2,
         .gravity_max_mps2 = GRAVITY_MAX_MPS2,

@@ -1,0 +1,23 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\tikzset{
+  block/.style  = {draw, thick, rectangle, minimum height=2.2em, minimum width=3.6em},
+  sum/.style    = {draw, thick, circle, inner sep=0pt, minimum size=0.6cm},
+  branch/.style = {circle, fill, inner sep=0pt, minimum size=3pt},
+  sig/.style    = {thick, -{Latex[length=2.5mm]}},          % tín hiệu vô hướng
+  vsig/.style   = {line width=1.6pt, -{Latex[length=3mm]}}, % tín hiệu vector (MIMO)
+  crosssig/.style = {sig, dashed},
+  sgn/.style    = {font=\scriptsize}                        % dấu +/- ở bộ cộng
+}
+
+\begin{document}
+\begin{tikzpicture}[>=Latex]
+  \node[coordinate] (u) {};
+  \node[block, right=1.5cm of u] (G) {$\mathbf{G}(s)$};
+  \node[coordinate, right=1.5cm of G] (y) {};
+  \draw[vsig] (u) -- node[above]{$\mathbf{U}$} (G);
+  \draw[vsig] (G) -- node[above]{$\mathbf{Y}$} (y);
+\end{tikzpicture}
+\end{document}

@@ -1,12 +1,12 @@
 # Tiến độ đồ án Quadrotor
 
-Theo [phiếu giao đề tài](docs/phieu-giao-de-tai.md).
+Theo [phiếu giao đề tài](docs/phieu-giao-de-tai.md). Tiến độ được rà soát ngày 09/12/2026.
 
 ## Mục tiêu đề tài
 
-- [ ] Nghiên cứu nguyên lý hoạt động, mô hình động lực học và các yếu tố ảnh hưởng đến độ ổn định bay của Quadrotor.
-- [ ] Hoàn thiện, tích hợp hệ thống phần cứng bộ điều khiển bay (vi điều khiển, cảm biến góc nghiêng, khối điều khiển động cơ) trên mô hình Quadrotor.
-- [ ] Nghiên cứu, xây dựng thuật toán xử lý tín hiệu cảm biến và phương pháp điều khiển giúp Quadrotor giữ cân bằng ổn định.
+- [x] Nghiên cứu nguyên lý hoạt động, mô hình động lực học và các yếu tố ảnh hưởng đến độ ổn định bay của Quadrotor. [Chương 2](report/chapters/02_background.tex).
+- [x] Hoàn thiện, tích hợp hệ thống phần cứng bộ điều khiển bay (vi điều khiển, cảm biến góc nghiêng, khối điều khiển động cơ) trên mô hình Quadrotor. [Chương 3](report/chapters/03_system_design.tex).
+- [x] Nghiên cứu, xây dựng thuật toán xử lý tín hiệu cảm biến và phương pháp điều khiển giúp Quadrotor giữ cân bằng ổn định. [Bộ lọc Mahony](report/chapters/background/03_estimation.tex) và [bộ điều khiển P–PID](report/chapters/background/04_control.tex).
 - [ ] Lập trình firmware, thử nghiệm và đánh giá khả năng giữ thăng bằng của hệ thống thông qua dữ liệu bay thực tế.
 
 ## Kết quả dự kiến
@@ -20,9 +20,9 @@ Theo [phiếu giao đề tài](docs/phieu-giao-de-tai.md).
 
 ### 1. Nghiên cứu cơ sở lý thuyết
 
-- [ ] Trình bày nguyên lý hoạt động của Quadrotor và vai trò của lực đẩy, mômen do các động cơ tạo ra.
-- [ ] Xác định các hệ tọa độ và xây dựng mô hình động lực học của Quadrotor.
-- [ ] Phân tích các yếu tố ảnh hưởng đến độ ổn định bay.
+- [x] Trình bày nguyên lý hoạt động của Quadrotor và vai trò của lực đẩy, mômen do các động cơ tạo ra. [Nguyên lý cân bằng](report/chapters/background/01_principle.tex).
+- [x] Xác định các hệ tọa độ và xây dựng mô hình động lực học của Quadrotor. [Mô hình động lực học roll và pitch](report/chapters/background/02_dynamics.tex).
+- [x] Phân tích các yếu tố ảnh hưởng đến độ ổn định bay. [Luật điều khiển](report/chapters/background/04_control.tex) và [xử lý bão hòa](report/chapters/background/05_allocation.tex).
 
 ### 2. Hoàn thiện và tích hợp phần cứng
 

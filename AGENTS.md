@@ -35,11 +35,6 @@ Chạy từ gốc repository; chọn phạm vi kiểm tra phù hợp với thay 
 
 Thêm `AGENTS.md` trong module khi có hướng dẫn riêng hữu ích. Ưu tiên ít file, nội dung cụ thể và tránh lặp lại quy tắc chung.
 
-Kế hoạch hiện tại không triển khai mô phỏng vòng kín hoặc SITL. Giữ kiểm thử
-thuật toán nhỏ trên máy tính khi có ý nghĩa; kiểm chứng I/O, timing và đáp ứng
-điều khiển trên board/bộ gá. Lưu dữ liệu đo tại `experiments/`, script phân tích
-tại `tools/`.
-
 ## CodeGraph
 
 Với mã nguồn đã có index `.codegraph/`, ưu tiên CodeGraph thay vì tìm kiếm hoặc đọc mã trực tiếp:

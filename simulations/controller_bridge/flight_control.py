@@ -14,7 +14,20 @@ class StepResult(IntEnum):
 
 _Float3 = ctypes.c_float * 3
 _Float2 = ctypes.c_float * 2
+_TiltValues = ctypes.c_float * 10
 _Motors = ctypes.c_int32 * 4
+
+
+class RateSample(ctypes.Structure):
+    _fields_ = [
+        ("sample_us", ctypes.c_uint32),
+        ("dt_us", ctypes.c_uint32),
+        ("setpoint_radps", _Float3),
+        ("gyro_radps", _Float3),
+        ("pid", _Float3),
+        ("residual", _Float3),
+        ("motors_q15", _Motors),
+    ]
 
 
 class FlightControl:
@@ -27,6 +40,7 @@ class FlightControl:
         kd=(0.00250, 0.00254, 0.00250),
         max_rate_radps=(1.5, 1.5, 1.5),
         period_us=2000,
+        mahony=None,
     ):
         self._lib = ctypes.CDLL(str(Path(library).resolve()))
         pointer = ctypes.c_void_p
@@ -46,9 +60,32 @@ class FlightControl:
             function = getattr(self._lib, f"drone_control_{name}")
             function.restype = result
             function.argtypes = args
-        self._handle = self._lib.drone_control_create(
-            _Float3(*kp), _Float3(*ki), _Float3(*kd), _Float3(*max_rate_radps), period_us
+        self._get_rate_sample = getattr(self._lib, "drone_control_get_rate_sample", None)
+        if self._get_rate_sample is not None:
+            self._get_rate_sample.restype = i32
+            self._get_rate_sample.argtypes = [pointer, ctypes.POINTER(RateSample)]
+        self._get_tilt_sample = getattr(self._lib, "drone_control_get_tilt_sample", None)
+        if self._get_tilt_sample is not None:
+            self._get_tilt_sample.restype = i32
+            self._get_tilt_sample.argtypes = [pointer, u32, _TiltValues]
+        self.config = {
+            "kp": tuple(kp),
+            "ki": tuple(ki),
+            "kd": tuple(kd),
+            "max_rate_radps": tuple(max_rate_radps),
+            "period_us": period_us,
+        }
+        create_args = (
+            *(_Float3(*self.config[key]) for key in ("kp", "ki", "kd", "max_rate_radps")),
+            period_us,
         )
+        if mahony is None:
+            self._handle = self._lib.drone_control_create(*create_args)
+        else:
+            create_with_mahony = self._lib.drone_control_create_with_mahony
+            create_with_mahony.restype = pointer
+            create_with_mahony.argtypes = [_Float3, _Float3, _Float3, _Float3, u32, f32, f32, f32]
+            self._handle = create_with_mahony(*create_args, *mahony)
         if not self._handle:
             raise ValueError("Could not initialize flight control")
 
@@ -98,6 +135,24 @@ class FlightControl:
     def get_motors(self):
         values = _Motors()
         if self._lib.drone_control_get_motors(self._state(), values):
+            return tuple(values)
+        return None
+
+    def get_rate_sample(self):
+        """Return a snapshot of the latest valid PID output."""
+        if self._get_rate_sample is None:
+            raise RuntimeError("Rebuild controller_bridge to enable rate telemetry")
+        sample = RateSample()
+        if self._get_rate_sample(self._state(), ctypes.byref(sample)):
+            return sample
+        return None
+
+    def get_tilt_sample(self, now_us):
+        """Return the outer-loop sample produced at this control tick."""
+        if self._get_tilt_sample is None:
+            raise RuntimeError("Rebuild controller_bridge to enable attitude telemetry")
+        values = _TiltValues()
+        if self._get_tilt_sample(self._state(), now_us, values):
             return tuple(values)
         return None
 

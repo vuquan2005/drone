@@ -31,11 +31,23 @@ void flight_control_reset_controller(flight_control_t *state) {
     flight_rate_reset(&state->rate);
 }
 
+static void clear_recovery_quiet(flight_control_t *state) {
+    state->recovery_quiet = false;
+    state->recovery_quiet_elapsed_us = 0U;
+}
+
+void flight_control_allow_recovery(flight_control_t *state, bool allowed) {
+    state->recovery_allowed = allowed;
+    if (!allowed)
+        clear_recovery_quiet(state);
+}
+
 void flight_control_invalidate_imu(flight_control_t *state) {
     state->imu_available = false;
     state->imu_pending = false;
     state->attitude_valid = false;
     state->lowpass.initialized = false;
+    clear_recovery_quiet(state);
     flight_control_reset_controller(state);
 }
 
@@ -50,8 +62,41 @@ static bool attitude_fresh(const flight_control_t *state, uint32_t now_us) {
            now_us - state->estimate_us <= state->config.imu_timeout_us;
 }
 
+static bool gravity_is_usable(const flight_control_t *state) {
+    const float *accel = state->lowpass.accel_mps2;
+    const float accel_sq =
+        accel[0] * accel[0] + accel[1] * accel[1] + accel[2] * accel[2];
+    const float min = state->config.gravity_min_mps2;
+    const float max = state->config.gravity_max_mps2;
+    return accel_sq >= min * min && accel_sq <= max * max;
+}
+
+static void update_recovery_quiet(flight_control_t *state,
+                                  const flight_control_imu_sample_t *sample,
+                                  uint32_t interval_us, bool gravity_usable) {
+    const uint32_t quiet_us = state->config.recovery_quiet_us;
+    if (!state->recovery_allowed || !quiet_us || !gravity_usable) {
+        clear_recovery_quiet(state);
+        return;
+    }
+    const float limit = state->config.recovery_gyro_limit_radps;
+    for (unsigned axis = 0; axis < 3U; ++axis) {
+        if (!(fabsf(sample->gyro_radps[axis]) <= limit)) {
+            clear_recovery_quiet(state);
+            return;
+        }
+    }
+    if (state->recovery_quiet) {
+        const uint32_t remaining = quiet_us - state->recovery_quiet_elapsed_us;
+        state->recovery_quiet_elapsed_us +=
+            interval_us < remaining ? interval_us : remaining;
+    }
+    state->recovery_quiet = true;
+}
+
 static void update_attitude(flight_control_t *state,
-                            const flight_control_imu_sample_t *sample) {
+                            const flight_control_imu_sample_t *sample,
+                            bool gravity_usable) {
     const uint32_t elapsed_us = sample->t_read_us - state->estimate_us;
     const bool initialize =
         !state->attitude_valid || elapsed_us > state->config.imu_timeout_us;
@@ -72,14 +117,6 @@ static void update_attitude(flight_control_t *state,
     }
 
     const float *accel = state->lowpass.accel_mps2;
-    const float accel_sq =
-        accel[0] * accel[0] + accel[1] * accel[1] + accel[2] * accel[2];
-    /* Reject gravity feedback outside approximately 0.9 to 1.1 g. */
-    const bool gravity_usable =
-        accel_sq >=
-            state->config.gravity_min_mps2 * state->config.gravity_min_mps2 &&
-        accel_sq <=
-            state->config.gravity_max_mps2 * state->config.gravity_max_mps2;
     if (initialize) {
         state->have_tilt = false;
         state->attitude_valid =
@@ -91,10 +128,14 @@ static void update_attitude(flight_control_t *state,
         for (unsigned axis = 0; axis < 3U; ++axis) {
             mean_gyro_radps[axis] = state->gyro_delta_rad[axis] * inverse_dt;
         }
+        const bool recovering =
+            state->recovery_quiet &&
+            state->recovery_quiet_elapsed_us >= state->config.recovery_quiet_us;
+        const float kp = recovering ? state->config.recovery_kp_per_s
+                                    : state->config.mahony_kp_per_s;
         state->attitude_valid = mahony_update(
             &state->attitude, mean_gyro_radps, gravity_usable ? accel : NULL,
-            dt_s, state->config.mahony_kp_per_s,
-            state->config.mahony_ki_per_s2);
+            dt_s, kp, state->config.mahony_ki_per_s2);
     }
     state->intervals = 0U;
     for (unsigned axis = 0; axis < 3U; ++axis) {
@@ -109,15 +150,19 @@ static void update_attitude(flight_control_t *state,
 void flight_control_push_imu(flight_control_t *state,
                              const flight_control_imu_sample_t *sample) {
     const uint32_t interval_us = sample->t_read_us - state->imu_us;
-    if (interval_us > state->config.imu_timeout_us)
+    if (interval_us > state->config.imu_timeout_us) {
         state->lowpass.initialized = false;
+        clear_recovery_quiet(state);
+    }
     if (!state->lowpass.initialized || interval_us != 0U)
         imu_lowpass_update(&state->lowpass, sample->gyro_radps,
                            sample->accel_mps2, interval_us * 1e-6f);
     state->imu_us = sample->t_read_us;
     state->imu_available = true;
     state->imu_pending = true;
-    update_attitude(state, sample);
+    const bool gravity_usable = gravity_is_usable(state);
+    update_recovery_quiet(state, sample, interval_us, gravity_usable);
+    update_attitude(state, sample, gravity_usable);
 }
 
 static bool update_tilt(flight_control_t *state, uint32_t now_us,

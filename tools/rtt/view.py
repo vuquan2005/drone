@@ -246,11 +246,13 @@ class Viewer(QtWidgets.QMainWindow):
             if state.latest_stats is not None
             else "No saved MCU statistics in this segment"
         )
-        self.rate_panel.setText(
-            "Saved rate · MCU time shared with Attitude Control"
-            if state.latest_rate is not None
-            else "No saved rate telemetry in this segment"
-        )
+        rate_label = "No saved rate telemetry in this segment"
+        if state.latest_rate is not None:
+            if (state.config or {}).get("source") == "mujoco":
+                rate_label = "Saved rate · MuJoCo time at IMU sample"
+            else:
+                rate_label = "Saved rate · MCU time shared with Attitude Control"
+        self.rate_panel.setText(rate_label)
         self.host_stats.setText(
             f"Saved IMU: {state.series.received} samples · missing seq {state.series.missing}"
         )

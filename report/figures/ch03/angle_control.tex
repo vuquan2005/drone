@@ -1,56 +1,37 @@
 \begin{tikzpicture}[
 	font=\small,
-	block/.style={draw, thick, rectangle, align=center, minimum height=9mm, inner xsep=3mm},
-	sum/.style={draw, thick, circle, inner sep=0pt, minimum size=6mm},
-	branch/.style={circle, fill, inner sep=0pt, minimum size=3pt},
+	block/.style={draw, thick, align=center, minimum height=13mm, inner xsep=2mm},
 	sig/.style={thick, -{Latex[length=2mm]}},
 	vsig/.style={line width=1.3pt, -{Latex[length=2.5mm]}},
-	sgn/.style={font=\scriptsize},
 	]
-	\node[sum] (rate-error) {};
-	\node[block, above=24mm of rate-error] (tilt) {Sai lệch\\nghiêng};
-	\node[block, right=13mm of tilt] (angle) {$K_{P,\mathrm{góc}}$\\và giới hạn};
-	\coordinate (rate-input) at ([xshift=-22mm]rate-error.west);
-	\node[block, right=8mm of rate-error] (pid) {PID vận tốc góc\\và bão hòa};
-	\node[block, right=10mm of pid] (allocation) {Phân bổ\\Quad X};
-	\node[block, right=4mm of allocation] (esc) {Ánh xạ\\ESC};
-	\draw[vsig] ([xshift=-10mm]rate-input |- tilt.west) -- node[above] {$\boldsymbol{(\phi_d,\theta_d)}$} (tilt.west);
+	\node[block] (tilt) {Sai lệch\\nghiêng};
+	\node[block, right=14mm of tilt] (angle) {$K_{P,\mathrm{góc}}$\\và giới hạn};
+	\node[block, right=23mm of angle] (rate) {Vòng vận tốc góc\\Quad X và ESC};
+	\coordinate (command) at ([xshift=-22mm]tilt.west);
+	\draw[vsig] (command) -- node[above] {$\boldsymbol{(\phi_d,\theta_d)}$} (tilt.west);
 	\draw[vsig] (tilt.east) -- node[above] {$\mathbf e_{\mathrm{tilt},xy}$} (angle.west);
-	\draw[sig] (angle.east) -- node[above] {$\omega_d$} ++(15mm,0);
-	\draw[sig] (rate-input) -- node[above] {$\omega_d$} (rate-error.west);
-	\draw[sig] (rate-error.east) -- node[above] {$e$} (pid.west);
-	\draw[sig] (pid.east) -- node[above] {$u$} (allocation.west);
-	\draw[vsig] (allocation.east) -- (esc.west);
-	\draw[vsig] (esc.east) -- node[above] {PWM} ++(10mm,0);
-	\coordinate (throttle-input) at ([yshift=11mm]rate-input);
-	\coordinate (throttle-port) at ([yshift=2.5mm]allocation.west);
-	\coordinate (throttle-turn) at ([xshift=-3mm]throttle-port);
-	\draw[sig] (throttle-input)
-	-- node[above, near start] {Ga} (throttle-input -| throttle-turn)
-	-- (throttle-turn) -- (throttle-port);
-	\node[sgn] at ([xshift=1.5mm]rate-error.west) {$+$};
-	\node[sgn] at ([yshift=1.5mm]rate-error.south) {$-$};
+	\draw[vsig] (angle.east) -- node[above] {$\boldsymbol\omega_{d,xy}$} (rate.west);
+	\draw[vsig] (rate.east) -- node[above] {PWM} ++(11mm,0);
 
-	\node[block, below=39mm of rate-error] (imu-filter) {Lọc IMU};
-	\node[block, left=15mm of imu-filter] (mahony) {Mahony};
+	\coordinate (throttle) at ([yshift=23mm]command);
+	\coordinate (yaw) at ([yshift=13mm]command);
+	\coordinate (throttle-port) at ([yshift=4.5mm]rate.west);
+	\coordinate (yaw-port) at ([yshift=2.2mm]rate.west);
+	\coordinate (throttle-turn) at ([xshift=-4mm]throttle-port);
+	\coordinate (yaw-turn) at ([xshift=-9mm]yaw-port);
+	\draw[sig] (throttle) -- node[above, near start] {Ga} (throttle -| throttle-turn)
+	-- (throttle-turn) -- (throttle-port);
+	\draw[sig] (yaw) -- node[above, near start] {$\omega_{d,z}$} (yaw -| yaw-turn)
+	-- (yaw-turn) -- (yaw-port);
+
+	\node[block, below=19mm of tilt] (mahony) {Mahony};
+	\node[block, right=15mm of mahony] (imu-filter) {Lọc IMU};
 	\node[block, right=15mm of imu-filter] (calibration) {Hiệu chuẩn\\và đổi trục};
 	\node[block, right=15mm of calibration] (imu) {IMU};
 	\draw[vsig] (imu.west) -- node[above] {$\mathbf a_m,\boldsymbol\omega_m$} (calibration.east);
 	\draw[vsig] (calibration.west) -- node[above] {$\mathbf a_B,\boldsymbol\omega_B$} (imu-filter.east);
 	\draw[vsig] (imu-filter.west) -- node[above] {$\mathbf a_f,\boldsymbol\omega_f$} (mahony.east);
-	\coordinate (attitude-turn) at ([yshift=-5mm]tilt.south);
-	\draw[vsig] (mahony.north) -- node[left] {$\mathbf q$}
-	(mahony.north |- attitude-turn) -| (tilt.south);
-
-	\node[block, below=19mm of pid, xshift=23mm] (d-filter) {Lọc nhánh D};
-	\node[block, left=6mm of d-filter] (derivative) {Đạo hàm\\$\Delta\omega_f/\Delta t$};
-	\coordinate (gyro-branch) at (rate-error |- derivative.west);
-	\draw[sig] (imu-filter.north) -- node[left, pos=.3] {$\omega_f$} (rate-error.south);
-	\draw[sig] (gyro-branch) -- (derivative.west);
-	\node[branch] at (gyro-branch) {};
-	\draw[sig] (derivative.east) -- (d-filter.west);
-	\draw[sig] (d-filter.north) -- ++(0,4mm)
-	-| node[pos=.25, above] {$d_f$} ([xshift=-7mm]pid.south);
-	\draw[sig] (allocation.south) -- ++(0,-7mm)
-	-| node[pos=.25, above] {$(u-u_{\mathrm{th}})_{k-1}$} ([xshift=7mm]pid.south);
+	\draw[vsig] (mahony.north) -- node[left] {$\mathbf q$} (tilt.south);
+	\draw[vsig] (imu-filter.north) -- ++(0,8mm)
+	-| node[pos=.25, above] {$\boldsymbol\omega_f$} (rate.south);
 \end{tikzpicture}

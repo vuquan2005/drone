@@ -2,31 +2,119 @@
 \section{Thiết kế bộ điều khiển cân bằng}
 \label{sec:design-controller}
 
-Chế độ điều khiển góc áp dụng cấu trúc P--PID trong \charef{chap:background}. Lệnh từ tay điều khiển xác định góc đặt roll và pitch trong khoảng $\pm 20^\circ$. Vòng ngoài lấy sai lệch giữa góc đặt và góc ước lượng để tạo vận tốc góc đặt. Vòng trong so sánh giá trị này với vận tốc góc đo được và tính lệnh hiệu chỉnh. Trong chế độ điều khiển vận tốc góc, lệnh roll và pitch được quy đổi trực tiếp thành vận tốc góc đặt. Cả hai chế độ điều khiển yaw theo vận tốc góc, với giới hạn $\pm 2\,\mathrm{rad/s}$ cho từng trục.
 
-\begin{table}[htbp]
+\begin{figure}[H]
 	\centering
-	\caption{Tham số danh định của bộ ước lượng và bộ điều khiển trong firmware.}
-	\label{tab:design-control-config}
-	\begin{tabular}{@{}ll@{}}
-		\hline
-		Tham số                              & Giá trị                           \\
-		\hline
-		Mahony $K_P$ thông thường / phục hồi & $0{,}25 / 2{,}5\,\mathrm{s^{-1}}$ \\
-		Mahony $K_I$                         & $0\,\mathrm{s^{-2}}$              \\
-		Tần số cắt lọc gyro / gia tốc kế     & $80 / 30\,\mathrm{Hz}$            \\
-		Hệ số P vòng tư thế                  & $4{,}14\,\mathrm{s^{-1}}$         \\
-		PID roll $(K_P, K_I, K_D)$           & $(0{,}123;\ 0{,}485;\ 0{,}00250)$ \\
-		PID pitch $(K_P, K_I, K_D)$          & $(0{,}124;\ 0{,}504;\ 0{,}00254)$ \\
-		PID yaw $(K_P, K_I, K_D)$            & $(0{,}154;\ 0{,}973;\ 0)$         \\
-		Hằng số thời gian lọc D roll/pitch   & $8\,\mathrm{ms}$                  \\
-		Giới hạn thành phần I / đầu ra PID   & $\pm 0{,}15 / \pm 1$              \\
-		\hline
-	\end{tabular}
-\end{table}
+	\resizebox{\linewidth}{!}{%
+		\begin{tikzpicture}[font=\small]
+			\sbStyleBloc{draw,rectangle,align=center,minimum height=9mm}
+			\sbEntree{input}
+			\sbBloc[5]{tilt}{Sai lệch nghiêng\\$K_{P,\mathrm{góc}}\,\mathbf e_{\mathrm{tilt},xy}$}{input}
+			\sbRelier[$\phi_d,\theta_d$]{input}{tilt}
+			\sbComp[5]{error}{tilt}
+			\sbRelier[$\omega_d$]{tilt}{error}
+			\node[sbStyleBloc] (mahony) at ([yshift=-49mm]tilt.south) {Ước lượng Mahony};
+			\coordinate (mahonydroite) at (mahony.east);
+			\sbBloc[3]{attfilter}{Lọc gia tốc\\và gyro}{mahony}
+			\sbBloc[3]{cal}{Hiệu chuẩn\\và đổi trục}{attfilter}
+			\sbBloc[3]{imu}{IMU}{cal}
+			\draw[->] (imu.west) -- (cal.east);
+			\draw[->] (cal.west) -- (attfilter.east);
+			\draw[->] (attfilter.west) -- (mahony.east);
+			\draw[->] (mahony.north) -- node[left] {$q$} (tilt.south);
+			\sbBloc[4]{pid}{$u=\operatorname{sat}(K_P e+I-K_D d_f)$}{error}
+			\node[above=1mm] at (pid.north) {PID vận tốc góc};
+			\sbRelier[$e$]{error}{pid}
+			\sbBloc[3]{mix}{Phân bổ\\Quad X}{pid}
+			\sbRelier[$u$]{pid}{mix}
+			\sbBloc[3]{esc}{Ánh xạ ESC\\và PWM}{mix}
+			\sbRelier{mix}{esc}
+			\coordinate (gyro) at ([yshift=-31mm]error.south);
+			\node[sbStyleBloc] (diff) at ([xshift=18mm]gyro) {Đạo hàm\\$\Delta\omega_f/\Delta t$};
+			\coordinate (diffdroite) at (diff.east);
+			\sbBloc[2]{dfilter}{Lọc thông thấp\\nhánh D}{diff}
+			\sbRelier{diff}{dfilter}
+			\draw[->] (gyro) -- (error.south);
+			\draw[->] (attfilter.north) -- ++(0,4mm) -| node[pos=.25,above] {$\omega_f$} (gyro);
+			\draw[->] (gyro) -- (diff.west);
+			\draw[->] (dfilter.north) -- ++(0,4mm) -| node[pos=.35,above] {$d_f$} ([xshift=-10mm]pid.south);
+			\draw[->] (mix.south) -- ++(0,-5mm) -| node[pos=.25,below] {$u-u_{\mathrm{th}}$} ([xshift=12mm]pid.south);
+			\draw[->] ([yshift=6mm]mix.north) node[above] {Ga} -- (mix.north);
+		\end{tikzpicture}}
+	\caption{Chế độ điều khiển góc. Vòng PID được biểu diễn cho một trục.}
+	\label{fig:design-control-angle}
+\end{figure}
 
-Các hệ số PID trong \tref{tab:design-control-config} là cấu hình ban đầu dành cho thử trên bộ gá. Đầu vào PID có đơn vị $\mathrm{rad/s}$, thời gian tính bằng giây và đầu ra được chuẩn hóa. Thành phần D lấy từ vận tốc góc đo để hạn chế xung điều khiển khi thay đổi lệnh đặt. Thành phần I bị giới hạn và sử dụng phản hồi phần lệnh mà bộ phân bổ chưa thực hiện được để hạn chế tích lũy khi bão hòa.
+\begin{figure}[H]
+	\centering
+	\resizebox{\linewidth}{!}{%
+		\begin{tikzpicture}[font=\small]
+			\sbStyleBloc{draw,rectangle,align=center,minimum height=9mm}
+			\sbEntree{input}
+			\sbComp[5]{error}{input}
+			\sbRelier[$\omega_d$]{input}{error}
+			\node[above=3mm] at (input) {Lệnh RC};
+			\sbBloc[4]{pid}{$u=\operatorname{sat}(K_P e+I-K_D d_f)$}{error}
+			\node[above=1mm] at (pid.north) {PID vận tốc góc};
+			\sbRelier[$e$]{error}{pid}
+			\sbBloc[3]{mix}{Phân bổ\\Quad X}{pid}
+			\sbRelier[$u$]{pid}{mix}
+			\sbBloc[3]{esc}{Ánh xạ ESC\\và PWM}{mix}
+			\sbRelier{mix}{esc}
+			\coordinate (gyro) at ([yshift=-31mm]error.south);
+			\node[sbStyleBloc] (diff) at ([xshift=18mm]gyro) {Đạo hàm\\$\Delta\omega_f/\Delta t$};
+			\coordinate (diffdroite) at (diff.east);
+			\sbBloc[2]{dfilter}{Lọc thông thấp\\nhánh D}{diff}
+			\sbRelier{diff}{dfilter}
+			\draw[->] (gyro) -- (error.south);
+			\draw[->] ([xshift=-12mm]gyro) node[left] {$\omega_f$ từ khối lọc IMU} -- (gyro);
+			\draw[->] (gyro) -- (diff.west);
+			\draw[->] (dfilter.north) -- ++(0,4mm) -| node[pos=.35,above] {$d_f$} ([xshift=-10mm]pid.south);
+			\draw[->] (mix.south) -- ++(0,-5mm) -| node[pos=.25,below] {$u-u_{\mathrm{th}}$} ([xshift=12mm]pid.south);
+			\draw[->] ([yshift=6mm]mix.north) node[above] {Ga} -- (mix.north);
+		\end{tikzpicture}}
+	\caption{Chế độ điều khiển vận tốc góc. Vòng PID được biểu diễn cho một trục.}
+	\label{fig:design-control-rate}
+\end{figure}
 
-Bộ phân bổ Quad X dùng hệ trục thân FRD (trước, phải, xuống). Roll dương nghiêng bên phải xuống, pitch dương nâng mũi và yaw dương quay mũi sang phải. Bộ phân bổ nhận lệnh ga và ba thành phần hiệu chỉnh chuẩn hóa, ứng với tác động lực đẩy và mômen trong mô hình. Khi lệnh vượt miền khả thi, bộ phân bổ ưu tiên roll và pitch, sau đó đến yaw và ga. Đầu ra lực đẩy chuẩn hóa được chuyển qua khâu ánh xạ sang lệnh ESC. Quan hệ lực đẩy thực tế theo lệnh ESC cần được xác định bằng phép đo trên cụm động cơ--cánh quạt.
+\subsection{Vòng tư thế}
 
-Theo thứ tự rôto của Chương 2, firmware đưa M1--M4 lần lượt ra PB8, PB9, PB6 và PB7. Đối chiếu với tên đầu nối trong sơ đồ điện ở \fref{fig:design-actuator-block-schematic}, thứ tự tương ứng là ESC2, ESC1, ESC4 và ESC3.
+Các mẫu gia tốc và vận tốc góc từ IMU được hiệu chuẩn, đổi về hệ trục thân và lọc thông thấp. Mahony dùng gyro để cập nhật tư thế và dùng gia tốc kế để hiệu chỉnh hướng trọng lực khi mẫu gia tốc phù hợp. Quaternion $q$ ở đầu ra Mahony biểu diễn phép quay $R$ từ hệ thân sang hệ Bắc--Đông--Xuống. Với $\mathbf e_3$ là hướng xuống trong hệ này, $\mathbf d$ và $\mathbf d_d$ là hai hướng xuống dùng để tính sai lệch nghiêng trong hệ thân.
+\[
+	\mathbf{d}=R^\mathsf{T}\mathbf{e}_3,\qquad
+	\mathbf{d}_d =
+	\begin{bmatrix}
+		-\sin\theta_d          \\
+		\sin\phi_d\cos\theta_d \\
+		\cos\phi_d\cos\theta_d
+	\end{bmatrix}.
+\]
+Cách biểu diễn này loại ảnh hưởng của góc hướng khỏi sai lệch nghiêng. Firmware tính sai lệch theo phép quay ngắn nhất giữa hai hướng xuống:
+\[
+	\mathbf{e}_{\mathrm{tilt}} =
+	\frac{\mathbf{d}_d \times \mathbf{d}}
+	{\sqrt{(1+\mathbf{d}_d^\mathsf{T}\mathbf{d})/2}}.
+\]
+
+Hai thành phần theo $x_B,y_B$ của $\mathbf e_{\mathrm{tilt}}$ được nhân với hệ số P và giới hạn để tạo lệnh $\boldsymbol{\omega}_d$ theo $\mathrm{rad/s}$. Khi hai hướng gần đối nhau, phép tính bị loại vì mẫu số tiến về không. Chế độ vận tốc góc lấy lệnh roll/pitch trực tiếp từ RC. Yaw luôn dùng lệnh vận tốc góc.
+
+\subsection{Vòng vận tốc góc và phản hồi bão hòa}
+
+Với mỗi trục, đặt $e=\omega_d-\omega_f$. Bộ PID tính lệnh chuẩn hóa $u$ theo
+\[
+	u=\operatorname{sat}\bigl(K_P e+I-K_D\,\operatorname{LPF}(\dot\omega_f)\bigr).
+\]
+Nhánh D lấy đạo hàm của gyro đã lọc để tránh xung do đổi lệnh đặt. Bước tích phân $K_I e\,\Delta t$ bị chặn nếu làm sâu thêm bão hòa đầu ra PID hoặc cùng dấu với phần lệnh phân bổ còn thiếu ở kỳ trước, $u-u_{\mathrm{th}}$. Hàm $\operatorname{sat}$ kẹp tổng P, I và D vào miền lệnh chuẩn hóa cho từng trục trước khi phân bổ Quad X. Bộ lọc thông thấp nhánh D làm giảm nhiễu do phép lấy sai phân và tạo tín hiệu $d_f$.
+
+\subsection{Phân bổ Quad X}
+
+\[
+	\text{Giảm đồng tỷ lệ roll/pitch}
+	\;\longrightarrow\;
+	\text{Giới hạn yaw}
+	\;\longrightarrow\;
+	\text{Dịch mức ga}
+\]
+Trình tự trên áp dụng khi tổ hợp lệnh vượt miền khả thi. Bộ phân bổ suy ra $\mathbf u_{\mathrm{th}}$ từ bốn lệnh sau phân bổ để phản hồi về PID. Khâu ESC dùng các lệnh này để tạo PWM.
+
+Theo thứ tự rôto của Chương 2, firmware đưa M1--M4 lần lượt ra PB8, PB9, PB6 và PB7, tương ứng đầu nối ESC2, ESC1, ESC4 và ESC3 trong \fref{fig:design-actuator-block-schematic}.

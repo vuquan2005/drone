@@ -1,0 +1,27 @@
+% !TEX root = ../../main.tex
+\section{Xây dựng firmware điều khiển trên STM32}
+\label{sec:design-firmware}
+
+Chương trình khởi tạo ngoại vi tại \texttt{Core/main}, sau đó chuyển việc điều phối cho \texttt{runtime}. Trong chế độ vận hành, \texttt{runtime} tiếp nhận lệnh CRSF từ bộ thu ExpressLRS qua UART và chuyển lệnh đã giải mã cho \texttt{App}. Lớp \texttt{App} quản lý trạng thái hệ thống, xử lý mẫu IMU và điều phối cập nhật đầu ra. Lớp \texttt{BSP} giao tiếp với IMU qua SPI và phát PWM qua TIM4. Các thuật toán lọc, ước lượng và điều khiển nằm trong \texttt{Control}, nhận dữ liệu và thời gian qua đối số hàm.
+
+Cấu hình biên dịch mặc định chọn BMI160, phù hợp với module trình bày trong phần phần cứng. Chế độ hiệu chuẩn riêng đo sai lệch điểm không của gyro và hiệu chuẩn gia tốc kế theo sáu mặt. Firmware lưu hệ số trong bộ nhớ flash để sử dụng khi vận hành. Trong chế độ điều khiển, trạng thái lệnh vô tuyến và phản hồi IMU tham gia quyết định cho phép xuất lệnh động cơ. Khi điều kiện vận hành bị mất, ứng dụng thực hiện xử lý lỗi và dừng đầu ra theo trạng thái hệ thống.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Lịch cập nhật danh định trong cấu hình firmware.}
+	\label{tab:design-control-schedule}
+	\begin{tabular}{@{}lll@{}}
+		\hline
+		Khối             & Tần số             & Căn cứ trong mã                \\
+		\hline
+		IMU              & $800\,\mathrm{Hz}$ & \texttt{BSP\_IMU\_ODR\_HZ}     \\
+		Ước lượng Mahony & $200\,\mathrm{Hz}$ & \texttt{MAHONY\_HZ}            \\
+		Vòng tư thế      & $100\,\mathrm{Hz}$ & \texttt{ATTITUDE\_CONTROL\_HZ} \\
+		Vòng vận tốc góc & $500\,\mathrm{Hz}$ & \texttt{RATE\_PERIOD\_US}      \\
+		\hline
+	\end{tabular}
+\end{table}
+
+Ở lịch danh định trong \tref{tab:design-control-schedule}, Mahony cập nhật sau mỗi bốn khoảng mẫu IMU và vòng tư thế dùng mỗi hai lần cập nhật ước lượng. Firmware lấy chênh lệch dấu thời gian đọc IMU để tính thời gian tích phân. Vòng vận tốc góc có khoảng cập nhật tối thiểu $2\,\mathrm{ms}$ và chỉ tính khi có mẫu mới, vì vậy khoảng thời gian thực còn phụ thuộc thời điểm mẫu đến. Tín hiệu gửi ESC biểu diễn lệnh bằng độ rộng xung trong khoảng $1$ đến $2\,\mathrm{ms}$ khi đầu ra được phép hoạt động.
+
+Dữ liệu do firmware cung cấp phục vụ đối chiếu lệnh và phản hồi gồm lệnh vô tuyến, ước lượng tư thế, vận tốc góc và đầu ra của bộ phân bổ. Đầu ra bộ phân bổ ghi trong khung dữ liệu là lệnh chuẩn hóa theo từng rôto. Khi phân tích, cần dùng dấu thời gian và đơn vị của từng loại bản ghi để ghép các tín hiệu có lịch cập nhật khác nhau.

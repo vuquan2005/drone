@@ -1,0 +1,46 @@
+% !TEX root = ../../main.tex
+\section{Lưu đồ thuật toán điều khiển}
+\label{sec:design-flow}
+
+Hai lưu đồ mô tả đường xử lý trong chế độ vận hành. Firmware cập nhật phản hồi khi nhận mẫu IMU mới. Nhánh điều khiển dùng trạng thái phản hồi mới nhất và cập nhật các vòng theo lịch của từng khối.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{tikzpicture}[font=\small, block/.style={draw, rounded corners, align=center, text width=6.8cm, minimum height=0.8cm}]
+		\node[block] (sample) at (0,0) {Có mẫu IMU mới?};
+		\node[block] (convert) at (0,-1.3) {Áp dụng hệ số hiệu chuẩn, đổi đơn vị và quy đổi về hệ trục thân};
+		\node[block] (filter) at (0,-2.6) {Lọc tín hiệu, tích lũy góc quay theo dấu thời gian mẫu};
+		\node[block] (due) at (0,-3.9) {Cần khởi tạo hoặc đã đến kỳ Mahony?};
+		\node[block] (estimate) at (0,-5.2) {Cập nhật ước lượng tư thế\\Dùng gia tốc kế khi mẫu phù hợp};
+		\draw[->] (sample) -- node[right]{Có} (convert);
+		\draw[->] (convert) -- (filter);
+		\draw[->] (filter) -- (due);
+		\draw[->] (due) -- node[right]{Có} (estimate);
+		\draw[->] (sample.east) -- ++(1.8,0) node[right,align=left]{Không\\Chờ mẫu};
+		\draw[->] (due.east) -- ++(1.8,0) node[right,align=left]{Không\\Giữ ước lượng};
+	\end{tikzpicture}
+	\caption{Lưu đồ xử lý mẫu IMU và ước lượng tư thế.}
+	\label{fig:design-imu-flow}
+\end{figure}
+
+\begin{figure}[htbp]
+	\centering
+	\begin{tikzpicture}[font=\small, block/.style={draw, rounded corners, align=center, text width=6.8cm, minimum height=0.8cm}]
+		\node[block] (input) at (0,0) {Lệnh RC và phản hồi cần thiết hợp lệ?};
+		\node[block] (mode) at (0,-1.35) {Chế độ góc: tính vòng P khi đến kỳ\\Chế độ vận tốc góc: lấy lệnh từ RC};
+		\node[block] (due) at (0,-2.7) {Có mẫu mới và đã đến kỳ vòng trong?};
+		\node[block] (rate) at (0,-4.05) {Tính PID vận tốc góc và phân bổ Quad X};
+		\node[block] (output) at (0,-5.4) {Có lệnh đầu ra hợp lệ và được phép chạy động cơ?};
+		\node[block] (pwm) at (0,-6.75) {Đổi lệnh ESC thành độ rộng xung PWM};
+		\draw[->] (input) -- node[right]{Có} (mode);
+		\draw[->] (mode) -- (due);
+		\draw[->] (due) -- node[right]{Có} (rate);
+		\draw[->] (rate) -- (output);
+		\draw[->] (output) -- node[right]{Có} (pwm);
+		\draw[->] (input.east) -- ++(1.45,0) node[right,align=left]{Không\\Xử lý mất đầu vào};
+		\draw[->] (due.east) -- ++(1.45,0) node[right,align=left]{Không\\Chờ kỳ tiếp theo};
+		\draw[->] (output.east) -- ++(1.45,0) node[right,align=left]{Không\\Dừng ngõ ra};
+	\end{tikzpicture}
+	\caption{Lưu đồ tính toán điều khiển và cập nhật tín hiệu PWM.}
+	\label{fig:design-controller-flow}
+\end{figure}

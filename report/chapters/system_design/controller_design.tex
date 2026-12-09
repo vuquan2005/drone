@@ -1,0 +1,32 @@
+% !TEX root = ../../main.tex
+\section{Thiết kế bộ điều khiển cân bằng}
+\label{sec:design-controller}
+
+Chế độ điều khiển góc áp dụng cấu trúc P--PID trong \charef{chap:background}. Lệnh từ tay điều khiển xác định góc đặt roll và pitch trong khoảng $\pm 20^\circ$. Vòng ngoài lấy sai lệch giữa góc đặt và góc ước lượng để tạo vận tốc góc đặt. Vòng trong so sánh giá trị này với vận tốc góc đo được và tính lệnh hiệu chỉnh. Trong chế độ điều khiển vận tốc góc, lệnh roll và pitch được quy đổi trực tiếp thành vận tốc góc đặt. Cả hai chế độ điều khiển yaw theo vận tốc góc, với giới hạn $\pm 2\,\mathrm{rad/s}$ cho từng trục.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Tham số danh định của bộ ước lượng và bộ điều khiển trong firmware.}
+	\label{tab:design-control-config}
+	\begin{tabular}{@{}ll@{}}
+		\hline
+		Tham số                              & Giá trị                           \\
+		\hline
+		Mahony $K_P$ thông thường / phục hồi & $0{,}25 / 2{,}5\,\mathrm{s^{-1}}$ \\
+		Mahony $K_I$                         & $0\,\mathrm{s^{-2}}$              \\
+		Tần số cắt lọc gyro / gia tốc kế     & $80 / 30\,\mathrm{Hz}$            \\
+		Hệ số P vòng tư thế                  & $4{,}14\,\mathrm{s^{-1}}$         \\
+		PID roll $(K_P, K_I, K_D)$           & $(0{,}123;\ 0{,}485;\ 0{,}00250)$ \\
+		PID pitch $(K_P, K_I, K_D)$          & $(0{,}124;\ 0{,}504;\ 0{,}00254)$ \\
+		PID yaw $(K_P, K_I, K_D)$            & $(0{,}154;\ 0{,}973;\ 0)$         \\
+		Hằng số thời gian lọc D roll/pitch   & $8\,\mathrm{ms}$                  \\
+		Giới hạn thành phần I / đầu ra PID   & $\pm 0{,}15 / \pm 1$              \\
+		\hline
+	\end{tabular}
+\end{table}
+
+Các hệ số PID trong \tref{tab:design-control-config} là cấu hình ban đầu dành cho thử trên bộ gá. Đầu vào PID có đơn vị $\mathrm{rad/s}$, thời gian tính bằng giây và đầu ra được chuẩn hóa. Thành phần D lấy từ vận tốc góc đo để hạn chế xung điều khiển khi thay đổi lệnh đặt. Thành phần I bị giới hạn và sử dụng phản hồi phần lệnh mà bộ phân bổ chưa thực hiện được để hạn chế tích lũy khi bão hòa.
+
+Bộ phân bổ Quad X dùng hệ trục thân FRD (trước, phải, xuống). Roll dương nghiêng bên phải xuống, pitch dương nâng mũi và yaw dương quay mũi sang phải. Bộ phân bổ nhận lệnh ga và ba thành phần hiệu chỉnh chuẩn hóa, ứng với tác động lực đẩy và mômen trong mô hình. Khi lệnh vượt miền khả thi, bộ phân bổ ưu tiên roll và pitch, sau đó đến yaw và ga. Đầu ra lực đẩy chuẩn hóa được chuyển qua khâu ánh xạ sang lệnh ESC. Quan hệ lực đẩy thực tế theo lệnh ESC cần được xác định bằng phép đo trên cụm động cơ--cánh quạt.
+
+Theo thứ tự rôto của Chương 2, firmware đưa M1--M4 lần lượt ra PB8, PB9, PB6 và PB7. Đối chiếu với tên đầu nối trong sơ đồ điện ở \fref{fig:design-actuator-block-schematic}, thứ tự tương ứng là ESC2, ESC1, ESC4 và ESC3.

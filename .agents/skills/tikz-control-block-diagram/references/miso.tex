@@ -1,0 +1,28 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\small,
+  x=1.15cm,
+  y=1.12cm,
+  block/.style  = {draw, thick, rectangle, minimum height=0.78cm, minimum width=1.27cm},
+  sum/.style    = {draw, thick, circle, inner sep=0pt, minimum size=0.6cm},
+  sig/.style    = {thick, -{Latex[length=2.5mm]}},
+  sgn/.style    = {font=\scriptsize}
+]
+  \node[coordinate] (u1) at (0,1) {};
+  \node[coordinate] (u2) at (0,-1) {};
+  \node[block] (G1) at (2.2,1)  {$G_1(s)$};
+  \node[block] (G2) at (2.2,-1) {$G_2(s)$};
+  \node[sum]   (s)  at (4.6,0)  {};
+  \node[coordinate] (y) at (6.2,0) {};
+  \draw[sig] (u1) -- node[above]{$U_1$} (G1);
+  \draw[sig] (u2) -- node[above]{$U_2$} (G2);
+  \draw[sig] (G1.east) -| node[above, pos=0.25]{$G_1(s)U_1$} (s.north);
+  \draw[sig] (G2.east) -| node[below, pos=0.25]{$G_2(s)U_2$} (s.south);
+  \draw[sig] (s)  -- node[above]{$Y$} (y);
+  \node[sgn, above right, xshift=4pt] at (s.north) {$+$};
+  \node[sgn, below right, xshift=4pt] at (s.south) {$+$};
+\end{tikzpicture}
+\end{document}

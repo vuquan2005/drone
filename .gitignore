@@ -44,7 +44,10 @@ output/
 *.zst
 
 # Local agent and cloud configuration
-/.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/tikz-control-block-diagram/
 /.aws/
 /.codex/
 

@@ -4,7 +4,7 @@
 
 Sau khi khởi tạo và vào chế độ vận hành, firmware tiếp nhận lệnh vô tuyến (RC) và gọi ứng dụng điều khiển ở mỗi lượt của vòng lặp chính. Ứng dụng xử lý mẫu IMU trước, sau đó tính lệnh điều khiển và cập nhật đầu ra động cơ. Mỗi lưu đồ dưới đây mô tả một bước xử lý trong lượt đó. Sau bước xuất lệnh, vòng lặp tiếp tục lấy lệnh RC và thăm dò IMU ở lượt kế tiếp.
 
-\fref{fig:design-imu-flow} mô tả cách tạo phản hồi từ mẫu IMU. Khi chưa có mẫu mới, ứng dụng tiếp tục dùng phản hồi hiện có trong thời hạn hiệu lực. Nếu xảy ra lỗi đọc hoặc lỗi cảm biến, ứng dụng đánh dấu phản hồi mất hiệu lực. Với mẫu nhận thành công, firmware đổi gia tốc sang $\mathrm{m/s^2}$, vận tốc góc sang $\mathrm{rad/s}$ và đưa cả hai về hệ trục thân. Vận tốc góc đã lọc được dùng cho vòng trong. Bộ ước lượng Mahony chỉ khởi tạo khi gia tốc kế cho hướng trọng lực phù hợp. Khi đã có ước lượng, bộ lọc tích phân vận tốc góc và dùng gia tốc kế để hiệu chỉnh tại các lần cập nhật có mẫu phù hợp.
+\fref{fig:design-imu-flow} mô tả cách tạo phản hồi từ mẫu IMU. Khi chưa có mẫu mới, ứng dụng tiếp tục dùng phản hồi hiện có trong thời hạn hiệu lực. Nếu xảy ra lỗi đọc hoặc lỗi cảm biến, ứng dụng đánh dấu phản hồi mất hiệu lực. Với mẫu nhận thành công, firmware đổi gia tốc sang $\mathrm{m/s^2}$, vận tốc góc sang $\mathrm{rad/s}$ và đưa cả hai về hệ trục thân. Vận tốc góc đã lọc được dùng cho vòng trong. Bộ ước lượng Mahony chỉ khởi tạo khi gia tốc kế cho hướng trọng lực phù hợp. Khi đã có ước lượng, khâu ước lượng tư thế tích lũy góc quay từ vận tốc góc trước lọc thông thấp theo từng khoảng thời gian giữa hai mẫu. Đến kỳ cập nhật, Mahony dùng vận tốc góc trung bình suy ra từ góc quay tích lũy và dùng gia tốc kế đã lọc để hiệu chỉnh khi mẫu phù hợp.
 
 \begin{figure}[H]
 	\centering

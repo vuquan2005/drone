@@ -1,33 +1,35 @@
 \begin{tikzpicture}[
-	font=\small, node distance=5mm,
+	font=\small, node distance=7mm,
 	process/.style={draw, align=center, text width=62mm, minimum height=8mm},
 	decision/.style={draw, diamond, aspect=3.4, align=center, text width=39mm, inner sep=0pt},
 	terminal/.style={draw, rounded corners=4mm, align=center, minimum height=8mm, inner xsep=4mm},
 	flow/.style={thick, -{Latex[length=2mm]}},
 	]
-	\node[terminal] (start) {Bắt đầu xử lý IMU};
-	\node[process, below=of start] (read) {Thăm dò và đọc IMU};
+	\node[terminal] (start) {Bắt đầu xử lý cảm biến IMU};
+	\node[process, below=of start] (read) {Đọc cảm biến};
 	\node[decision, below=of read] (sample) {Đọc được mẫu mới?};
-	\node[process, below=of sample] (convert) {Ghi dấu thời gian, đổi đơn vị, quy về hệ trục thân và áp dụng hiệu chuẩn};
-	\node[process, below=of convert] (filter) {Lọc tín hiệu và tích lũy góc quay giữa các lần cập nhật tư thế};
-	\node[decision, below=of filter] (due) {Cần khởi tạo hoặc\\đã đến kỳ Mahony?};
-	\node[process, below=of due] (estimate) {Khởi tạo hoặc cập nhật ước lượng tư thế};
+	\node[process, below=of sample] (convert) {Quy đổi, hiệu chuẩn cảm biến};
+	\node[process, below=of convert] (filter) {Lọc thông thấp tín hiệu};
+	\node[process, below=of filter] (accumulate) {Tích lũy góc quay};
+	\node[decision, below=of accumulate] (due) {Đến chu kì cập nhật tư thế?};
+	\node[process, below=of due] (estimate) {Chạy bộ ước lượng tư thế};
 	\node[terminal, below=of estimate] (end) {Kết thúc bước xử lý IMU};
 
-	\node[decision, anchor=west, text width=21mm] (error) at ([xshift=20mm]sample.east) {Lỗi IMU?};
-	\node[process, below=of error, text width=30mm] (invalidate) {Đánh dấu phản hồi IMU mất hiệu lực};
-	\coordinate (exit) at ([xshift=9mm]due.east |- end);
+	\node[decision, anchor=west, text width=21mm] (error) at ([xshift=20mm]sample.east) {Lỗi cảm biến IMU?};
+	\node[process, below=of error, text width=30mm] (invalidate) {Vô hiệu phản hồi lỗi};
+	\coordinate (exit) at ([xshift=20mm]due.east |- end);
 
 	\draw[flow] (start) -- (read);
 	\draw[flow] (read) -- (sample);
 	\draw[flow] (sample) -- node[right] {Có} (convert);
 	\draw[flow] (sample) -- node[above] {Không} (error);
 	\draw[flow] (error) -- node[right] {Có} (invalidate);
-	\draw[thick] (error.east) -- ++(8mm,0) node[above, midway] {Không}
+	\draw[thick] (error.east) -- ++(15mm,0) node[above, midway] {Không}
 	|- (exit);
 	\draw[thick] (invalidate.south) -- (invalidate.south |- exit);
 	\draw[flow] (convert) -- (filter);
-	\draw[flow] (filter) -- (due);
+	\draw[flow] (filter) -- (accumulate);
+	\draw[flow] (accumulate) -- (due);
 	\draw[flow] (due) -- node[right] {Có} (estimate);
 	\draw[thick] (due.east) -- node[above] {Không} (due.east -| exit) -- (exit);
 	\draw[flow] (estimate) -- (end);

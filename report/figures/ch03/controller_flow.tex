@@ -1,5 +1,5 @@
 \begin{tikzpicture}[
-	font=\small, node distance=5mm,
+	font=\small, node distance=7mm,
 	process/.style={draw, align=center, text width=65mm, minimum height=8mm},
 	decision/.style={draw, diamond, aspect=3.4, align=center, text width=42mm, inner sep=0pt},
 	terminal/.style={draw, rounded corners=4mm, align=center, minimum height=8mm, inner xsep=4mm},
@@ -7,15 +7,15 @@
 	]
 	\node[terminal] (start) {Bắt đầu bước điều khiển};
 	\node[decision, below=of start] (input) {Lệnh RC và phản hồi\\cần thiết hợp lệ?};
-	\node[process, below=of input] (mode) {Chế độ góc: cập nhật vòng P theo lịch\\Chế độ vận tốc góc: lấy điểm đặt từ RC};
+	\node[process, below=of input] (mode) {Tính điểm đặt vận tốc góc};
 	\node[decision, below=of mode] (due) {Có mẫu mới và đã\\đến kỳ vòng trong?};
-	\node[process, below=of due] (rate) {Cập nhật PID vận tốc góc\\và phân bổ lệnh Quad X};
+	\node[process, below=of due] (rate) {Tính PID và phân bổ Quad X};
 	\node[process, below=of rate] (safety) {Cập nhật trạng thái an toàn};
 	\node[decision, below=of safety] (output) {Đã arm, ga trên ngưỡng\\và có lệnh phân bổ hợp lệ?};
-	\node[process, below=of output] (pwm) {Đổi lệnh ESC thành độ rộng xung\\và ghi PWM khi đầu ra sẵn sàng};
+	\node[process, below=of output] (pwm) {Cập nhật PWM};
 	\node[terminal, below=of pwm] (end) {Kết thúc lượt điều khiển};
 
-	\node[process, anchor=west, text width=32mm] (reset) at ([xshift=17mm]input.east)
+	\node[process, anchor=west, text width=32mm] (reset) at ([xshift=20mm]input.east)
 	{Đặt lại bộ điều khiển};
 	\node[process, anchor=west, text width=32mm] (idle) at (reset.west |- output)
 	{Dùng lệnh ESC bằng 0};

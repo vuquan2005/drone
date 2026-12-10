@@ -23,13 +23,14 @@
 	\draw[flow] (sample) -- node[right] {Có} (convert);
 	\draw[flow] (sample) -- node[above] {Không} (error);
 	\draw[flow] (error) -- node[right] {Có} (invalidate);
-	\draw[flow] (error.east) -- ++(8mm,0) node[above, midway] {Không}
+	\draw[thick] (error.east) -- ++(8mm,0) node[above, midway] {Không}
 	|- (exit);
-	\draw[flow] (invalidate.south) |- (exit);
+	\draw[thick] (invalidate.south) -- (invalidate.south |- exit);
 	\draw[flow] (convert) -- (filter);
 	\draw[flow] (filter) -- (due);
 	\draw[flow] (due) -- node[right] {Có} (estimate);
-	\draw[flow] (due.east) -- node[above] {Không} (due.east -| exit) -- (exit);
+	\draw[thick] (due.east) -- node[above] {Không} (due.east -| exit) -- (exit);
 	\draw[flow] (estimate) -- (end);
 	\draw[flow] (exit) -- (end);
+	\fill (exit) circle (1pt) (invalidate.south |- exit) circle (1pt);
 \end{tikzpicture}

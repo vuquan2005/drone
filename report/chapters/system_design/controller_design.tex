@@ -11,9 +11,9 @@
 	\label{fig:design-control-rate}
 \end{figure}
 
-Trong \fref{fig:design-control-rate}, $\omega_d$ là vận tốc góc đặt và $\omega_f$ là vận tốc góc đo sau khi hiệu chuẩn, đổi về hệ trục thân và lọc thông thấp. Hai đại lượng có đơn vị $\mathrm{rad/s}$. Sơ đồ biểu diễn một trong ba vòng PID tương ứng với roll, pitch và yaw quanh các trục $x_B$, $y_B$ và $z_B$. Mỗi vòng nhận sai lệch $e=\omega_d-\omega_f$ và đạo hàm đã lọc $d_f$ để xác định mômen yêu cầu $\tau^*$ trên trục tương ứng.
+Trong \fref{fig:design-control-rate}, sơ đồ biểu diễn một trong ba vòng PID cho roll, pitch và yaw quanh các trục $x_B$, $y_B$ và $z_B$. Sai lệch của mỗi vòng là $e=\omega_d-\omega_f$, với $\omega_d$ và $\omega_f$ lần lượt là vận tốc góc đặt và vận tốc góc đo đã xử lý, tính bằng $\mathrm{rad/s}$.
 
-Tổng lực đẩy yêu cầu $T^*$, tính bằng N, xác định mức lực đẩy chung cho bốn rôto. Bộ phân bổ Quad X dùng $T^*$ và ba mômen yêu cầu để xác định vectơ lực đẩy rôto $\mathbf f_a$. Chênh lệch giữa mômen yêu cầu và mômen mà bộ phân bổ có thể đáp ứng theo mô hình là $r_\tau=\tau^*-\tau_a$. Vòng PID dùng giá trị $r_{\tau,k-1}$ ở mẫu trước để xét điều kiện cập nhật tích phân.
+Bộ phân bổ Quad X nhận tổng lực đẩy yêu cầu $T^*$ (N) và ba mômen yêu cầu để tính lực đẩy cho từng rôto.
 
 \subsubsection{Bộ PID vận tốc góc}
 
@@ -22,19 +22,19 @@ Tổng lực đẩy yêu cầu $T^*$, tính bằng N, xác định mức lực �
 	\tau_k^*=\operatorname{sat}_{[-\tau_{\max},\tau_{\max}]}
 	\bigl(K_Pe_k+I_k-K_Dd_{f,k}\bigr).
 \]
-Giới hạn $\tau_{\max}$ và thành phần tích phân $I_k$ có đơn vị $\mathrm{N\,m}$. Các hệ số $K_P$, $K_I$ và $K_D$ lần lượt có đơn vị $\mathrm{N\,m\,s/rad}$, $\mathrm{N\,m/rad}$ và $\mathrm{N\,m\,s^2/rad}$. Nhánh D lấy đạo hàm của vận tốc góc đo và lọc thông thấp bậc nhất để giảm nhiễu. Với $s$ là biến Laplace và $\tau_D$ là hằng số thời gian của bộ lọc tính bằng giây, hàm truyền từ $\omega_f$ đến $d_f$ là $s/(1+\tau_Ds)$. Tín hiệu $d_f$ có đơn vị $\mathrm{rad/s^2}$.
+Giới hạn $\tau_{\max}$ và thành phần tích phân $I_k$ có đơn vị $\mathrm{N\,m}$. Nhánh D có hàm truyền $s/(1+\tau_Ds)$ từ $\omega_f$ đến $d_f$, với $s$ là biến Laplace, $\tau_D$ tính bằng giây và $d_f$ tính bằng $\mathrm{rad/s^2}$.
 
 \subsubsection{Chống tích lũy khi bão hòa}
 
 Bộ điều khiển áp dụng tích phân có điều kiện theo công thức~\eqref{eq:background-conditional-integration}. Gọi $\Delta t_k$ là khoảng thời gian giữa hai lần cập nhật liên tiếp, tính bằng giây. Bước tích phân dự kiến là $\Delta I_k=K_Ie_k\Delta t_k$. Giá trị dự kiến $I_k^*=\operatorname{sat}_{[-I_{\max},I_{\max}]}(I_{k-1}+\Delta I_k)$ có giới hạn biên độ $I_{\max}$.
 
-Đặt $v_k^*=K_Pe_k+I_k^*-K_Dd_{f,k}$ là mômen trước khi giới hạn nếu nhận bước tích phân. Bộ điều khiển giữ $I_k=I_{k-1}$ khi $v_k^*>\tau_{\max}$ và $\Delta I_k>0$, hoặc khi $v_k^*<-\tau_{\max}$ và $\Delta I_k<0$. Bước tích phân cũng bị chặn nếu $\Delta I_k r_{\tau,k-1}>0$, tức yêu cầu tăng thêm theo chiều mà bộ phân bổ đang thiếu khả năng đáp ứng. Trong các trường hợp còn lại, $I_k=I_k^*$.
+Đặt $v_k^*=K_Pe_k+I_k^*-K_Dd_{f,k}$ là mômen trước khi giới hạn nếu nhận bước tích phân. Bộ điều khiển giữ $I_k=I_{k-1}$ nếu $v_k^*>\tau_{\max}$ và $\Delta I_k>0$, nếu $v_k^*<-\tau_{\max}$ và $\Delta I_k<0$, hoặc nếu $\Delta I_k r_{\tau,k-1}>0$. Trong đó, $r_\tau=\tau^*-\tau_a$ là phần mômen còn thiếu theo mô hình phân bổ và được lấy từ mẫu trước. Trong các trường hợp còn lại, $I_k=I_k^*$.
 
 \subsubsection{Phân bổ lực đẩy Quad X}
 
-Theo công thức~\eqref{eq:background-inverse-allocation}, lực đẩy yêu cầu của mỗi rôto gồm mức chung $T^*/4$ và các thành phần chênh lệch tạo mômen roll, pitch và yaw. Khi tổ hợp yêu cầu vượt miền lực đẩy khả dụng, thiết kế ưu tiên giữ tác động roll và pitch, sau đó giữ yaw trong phần khả năng còn lại và điều chỉnh mức lực đẩy chung nếu cần.
+Bộ phân bổ dùng công thức~\eqref{eq:background-inverse-allocation} và xử lý giới hạn lực đẩy theo ba bước.
 
-Cụ thể, với bốn rôto cùng có miền lực đẩy $[f_{\min},f_{\max}]$, các thành phần roll và pitch được giảm cùng tỉ lệ khi độ chênh giữa giá trị lớn nhất và nhỏ nhất vượt $f_{\max}-f_{\min}$. Thành phần yaw được giữ ở mức lớn nhất theo chiều yêu cầu sao cho độ chênh vẫn trong giới hạn đó. Gọi $c_i$ là phần lực đẩy chênh lệch của rôto $i$ sau hai bước, tính bằng N. Mức lực đẩy chung được giới hạn trong đoạn $[f_{\min}-\min_i c_i,\,f_{\max}-\max_i c_i]$. Cộng mức chung đã giới hạn với $c_i$ cho lực đẩy phân bổ $f_{i,a}$. Theo mô hình $\mathbf U_a=\mathbf A\mathbf f_a$, ba thành phần mômen của $\mathbf U_a$ được dùng để xác định $r_\tau$ cho vòng PID.
+Với bốn rôto có cùng miền lực đẩy $[f_{\min},f_{\max}]$, trước hết giảm các thành phần roll và pitch theo cùng tỉ lệ nếu độ chênh lực đẩy vượt $f_{\max}-f_{\min}$. Sau đó, giữ thành phần yaw ở mức lớn nhất theo chiều yêu cầu sao cho độ chênh vẫn trong giới hạn. Gọi $c_i$ là phần lực đẩy chênh lệch của rôto $i$ sau hai bước, tính bằng N. Giới hạn mức chung $T^*/4$ trong đoạn $[f_{\min}-\min_i c_i,\,f_{\max}-\max_i c_i]$ rồi cộng với $c_i$ để thu được $f_{i,a}$. Mômen $\tau_a$ trên mỗi trục được lấy từ $\mathbf U_a=\mathbf A\mathbf f_a$.
 
 \subsection{Vòng tư thế}
 
@@ -47,7 +47,7 @@ Chế độ góc dùng lại vòng PID vận tốc góc và bộ phân bổ Quad
 	\label{fig:design-control-angle}
 \end{figure}
 
-Trong chế độ góc, lệnh RC được quy đổi thành góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Chỉ số $d$ ở hai góc chỉ giá trị đặt. Trong sơ đồ, $(\mathbf a_m,\boldsymbol\omega_m)$ là cặp vectơ gia tốc và vận tốc góc từ IMU. Sau khi hiệu chuẩn và đổi về hệ trục thân, cặp tín hiệu $(\mathbf a_B,\boldsymbol\omega_B)$ có đơn vị lần lượt là $\mathrm{m/s^2}$ và $\mathrm{rad/s}$. Bộ lọc thông thấp cho cặp $(\mathbf a_f,\boldsymbol\omega_f)$, trong đó $\omega_f$ là thành phần vận tốc góc của trục đang xét. Mahony dùng gyro để cập nhật tư thế và dùng gia tốc kế để hiệu chỉnh hướng trọng lực khi mẫu gia tốc phù hợp. Quaternion $\mathbf q$ ở đầu ra Mahony biểu diễn phép quay $R$ từ hệ thân sang hệ Bắc--Đông--Xuống. Với $\mathbf e_3$ là hướng xuống trong hệ này, $\mathbf d$ và $\mathbf d_d$ lần lượt biểu diễn hướng xuống hiện tại và hướng xuống ứng với tư thế đặt, cùng được biểu diễn trong hệ thân.
+Lệnh RC xác định góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Bộ lọc Mahony ở Mục~\ref{subsec:background-mahony} dùng tín hiệu IMU đã hiệu chuẩn, đổi về hệ thân và lọc thông thấp để ước lượng phép quay $R$ từ hệ thân sang hệ Bắc--Đông--Xuống. Gọi $\mathbf e_3$ là hướng xuống trong hệ Bắc--Đông--Xuống. Hướng xuống hiện tại $\mathbf d$ và hướng xuống đặt $\mathbf d_d$ trong hệ thân được xác định như sau.
 \[
 	\mathbf{d}=R^\mathsf{T}\mathbf{e}_3,\qquad
 	\mathbf{d}_d =

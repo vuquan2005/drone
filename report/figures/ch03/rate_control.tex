@@ -15,12 +15,12 @@
 	\draw[sig] (rate-error.east) -- node[above] {$e$} (pid.west);
 	\draw[sig] (pid.east) -- node[above] {$u$} (allocation.west);
 	\draw[vsig] (allocation.east) -- node[above] {$\mathbf m$} (esc.west);
-	\draw[vsig] (esc.east) -- node[above] {PWM} ++(11mm,0);
+	\draw[vsig] (esc.east) -- node[above] {$\mathbf p$} ++(11mm,0);
 	\coordinate (throttle-input) at ([xshift=-18mm,yshift=11mm]rate-error.west);
 	\coordinate (throttle-port) at ([yshift=2.5mm]allocation.west);
 	\coordinate (throttle-turn) at ([xshift=-3mm]throttle-port);
 	\draw[sig] (throttle-input)
-	-- node[above, near start] {Ga} (throttle-input -| throttle-turn)
+	-- node[above, near start] {$g$} (throttle-input -| throttle-turn)
 	-- (throttle-turn) -- (throttle-port);
 	\node[sgn] at ([xshift=1.5mm]rate-error.west) {$+$};
 	\node[sgn] at ([yshift=1.5mm]rate-error.south) {$-$};

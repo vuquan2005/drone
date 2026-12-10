@@ -23,3 +23,17 @@ Sau khi khởi tạo và vào chế độ vận hành, firmware tiếp nhận l�
 \fref{fig:design-controller-flow} gọi bước xử lý IMU đã mô tả ở \fref{fig:design-imu-flow}. Sau bước đó, firmware kiểm tra lệnh RC và phản hồi cần thiết cho chế độ đang chọn trước khi xác định điểm đặt vận tốc góc. Khi có mẫu IMU mới và đã đến kỳ cập nhật vòng vận tốc góc, bộ điều khiển PID dùng điểm đặt và phản hồi để tính lệnh roll, pitch và yaw. Bộ phân bổ Quad X kết hợp các lệnh này với lệnh ga để tính lệnh cho bốn động cơ. Mục~\ref{sec:design-controller} trình bày cách tạo điểm đặt, luật điều khiển và nguyên tắc phân bổ. Khi chưa đến kỳ vòng trong, ứng dụng có thể dùng lại kết quả phân bổ còn hiệu lực. Lịch danh định được trình bày trong \tref{tab:design-control-schedule}.
 
 Firmware cập nhật trạng thái an toàn ở mỗi lượt, kể cả khi chưa tính PID mới. Kết quả phân bổ chỉ được dùng khi hệ thống đã cho phép chạy động cơ (\emph{arm}), ga trên ngưỡng và lệnh phân bổ còn hợp lệ. Các trường hợp khác dùng lệnh ESC chuẩn hóa bằng không, tương ứng độ rộng xung tối thiểu khi PWM đang hoạt động. Nếu ghi PWM thất bại, firmware tắt đầu ra và cập nhật trạng thái lỗi.
+
+\subsection{Hiệu chuẩn dải lệnh PWM của ESC}
+\label{subsec:design-esc-calibration}
+
+Hiệu chuẩn giúp ESC nhận biết hai đầu của dải lệnh ga theo độ rộng xung PWM, qua đó xác định chính xác mức ga tối thiểu và tối đa. Trong chế độ hiệu chuẩn, firmware gửi xung mức cao $2000\,\mu\mathrm{s}$ đến cả bốn ESC, sau đó chuyển về xung mức thấp $1000\,\mu\mathrm{s}$ khi người vận hành tắt công tắc hiệu chuẩn. \fref{fig:design-esc-calibration-flow} minh họa trình tự này.
+
+\begin{figure}[htbp]
+	\centering
+	\input{figures/ch03/esc_calibration_flow}
+	\caption{Lưu đồ phát xung hiệu chuẩn dải lệnh PWM của ESC.}
+	\label{fig:design-esc-calibration-flow}
+\end{figure}
+
+Firmware hủy phiên khi mất lệnh vô tuyến hoặc hết thời hạn ở mức cao. Việc ESC nhận hai đầu mút được kiểm tra trên bàn thử với cánh quạt đã tháo.

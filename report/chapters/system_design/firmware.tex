@@ -4,7 +4,7 @@
 
 Chương trình khởi tạo ngoại vi tại \texttt{Core/main}, sau đó chuyển việc điều phối cho \texttt{runtime}. Trong chế độ vận hành, \texttt{runtime} tiếp nhận lệnh CRSF từ bộ thu ExpressLRS qua UART và chuyển lệnh đã giải mã cho \texttt{App}. Lớp \texttt{App} quản lý trạng thái hệ thống, xử lý mẫu IMU và điều phối cập nhật đầu ra. Lớp \texttt{BSP} giao tiếp với IMU qua SPI và phát PWM qua TIM4. Các thuật toán lọc, ước lượng và điều khiển nằm trong \texttt{Control}, nhận dữ liệu và thời gian qua đối số hàm.
 
-Sau khi reset, firmware chờ chọn chế độ và giữ PWM tắt. Yêu cầu chọn từ bộ thu phải ổn định qua các khung lệnh mới trong ít nhất $500\,\mathrm{ms}$. Khi đã chọn, firmware giữ chế độ đó đến lần reset tiếp theo. \tref{tab:design-runtime-modes} tóm tắt các chế độ ở cấp \texttt{runtime}. Hai lưu đồ trong Mục~\ref{sec:design-flow} ứng với phần xử lý của chế độ vận hành.
+Sau khi reset, firmware chờ chọn chế độ và giữ PWM tắt. Yêu cầu chọn từ bộ thu phải ổn định qua các khung lệnh mới trong ít nhất $500\,\mathrm{ms}$. Khi đã chọn, firmware giữ chế độ đó đến lần reset tiếp theo. \tref{tab:design-runtime-modes} tóm tắt các chế độ ở cấp \texttt{runtime}. Mục~\ref{sec:design-flow} trình bày các lưu đồ xử lý trong chế độ vận hành và hiệu chuẩn ESC.
 
 \begin{table}[htbp]
 	\centering
@@ -17,7 +17,7 @@ Sau khi reset, firmware chờ chọn chế độ và giữ PWM tắt. Yêu cầu
 		\texttt{BOOT\_SELECT}  & Chờ yêu cầu chọn chế độ sau reset và giữ PWM tắt.                                     \\
 		\texttt{FLIGHT}        & Chạy ứng dụng điều khiển. Trạng thái an toàn quyết định lệnh xuất ra động cơ.         \\
 		\texttt{IMU\_CALIB}    & Đo hệ số hiệu chuẩn IMU, lưu vào flash và giữ PWM tắt.                                \\
-		\texttt{ESC\_CALIB}    & Khởi tạo và điều khiển PWM riêng để hiệu chuẩn ESC.                                   \\
+		\texttt{ESC\_CALIB}    & Phát chuỗi xung hiệu chuẩn ESC theo Mục~\ref{subsec:design-esc-calibration}.          \\
 		\texttt{FLASH\_EXPORT} & Xuất bản ghi thí nghiệm qua giao diện gỡ lỗi SEGGER RTT nếu firmware hỗ trợ. PWM tắt. \\
 		\texttt{FLASH\_ERASE}  & Xóa vùng lưu bản ghi sau một bước xác nhận riêng. PWM tắt.                            \\
 		\hline

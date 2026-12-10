@@ -4,6 +4,26 @@
 
 Chương trình khởi tạo ngoại vi tại \texttt{Core/main}, sau đó chuyển việc điều phối cho \texttt{runtime}. Trong chế độ vận hành, \texttt{runtime} tiếp nhận lệnh CRSF từ bộ thu ExpressLRS qua UART và chuyển lệnh đã giải mã cho \texttt{App}. Lớp \texttt{App} quản lý trạng thái hệ thống, xử lý mẫu IMU và điều phối cập nhật đầu ra. Lớp \texttt{BSP} giao tiếp với IMU qua SPI và phát PWM qua TIM4. Các thuật toán lọc, ước lượng và điều khiển nằm trong \texttt{Control}, nhận dữ liệu và thời gian qua đối số hàm.
 
+Sau khi reset, firmware chờ chọn chế độ và giữ PWM tắt. Yêu cầu chọn từ bộ thu phải ổn định qua các khung lệnh mới trong ít nhất $500\,\mathrm{ms}$. Khi đã chọn, firmware giữ chế độ đó đến lần reset tiếp theo. \tref{tab:design-runtime-modes} tóm tắt các chế độ ở cấp \texttt{runtime}. Hai lưu đồ trong Mục~\ref{sec:design-flow} ứng với phần xử lý của chế độ vận hành.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các chế độ hoạt động của firmware.}
+	\label{tab:design-runtime-modes}
+	\begin{tabular}{@{}lp{0.68\linewidth}@{}}
+		\hline
+		Chế độ                 & Chức năng                                                                             \\
+		\hline
+		\texttt{BOOT\_SELECT}  & Chờ yêu cầu chọn chế độ sau reset và giữ PWM tắt.                                     \\
+		\texttt{FLIGHT}        & Chạy ứng dụng điều khiển. Trạng thái an toàn quyết định lệnh xuất ra động cơ.         \\
+		\texttt{IMU\_CALIB}    & Đo hệ số hiệu chuẩn IMU, lưu vào flash và giữ PWM tắt.                                \\
+		\texttt{ESC\_CALIB}    & Khởi tạo và điều khiển PWM riêng để hiệu chuẩn ESC.                                   \\
+		\texttt{FLASH\_EXPORT} & Xuất bản ghi thí nghiệm qua giao diện gỡ lỗi SEGGER RTT nếu firmware hỗ trợ. PWM tắt. \\
+		\texttt{FLASH\_ERASE}  & Xóa vùng lưu bản ghi sau một bước xác nhận riêng. PWM tắt.                            \\
+		\hline
+	\end{tabular}
+\end{table}
+
 Cấu hình biên dịch mặc định chọn BMI160, phù hợp với module trình bày trong phần phần cứng. Chế độ hiệu chuẩn riêng đo sai lệch điểm không của gyro và hiệu chuẩn gia tốc kế theo sáu mặt. Firmware lưu hệ số trong bộ nhớ flash để sử dụng khi vận hành. Trong chế độ điều khiển, trạng thái lệnh vô tuyến và phản hồi IMU tham gia quyết định cho phép xuất lệnh động cơ. Khi điều kiện vận hành bị mất, ứng dụng thực hiện xử lý lỗi và dừng đầu ra theo trạng thái hệ thống.
 
 \begin{table}[htbp]

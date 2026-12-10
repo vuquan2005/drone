@@ -2,7 +2,9 @@
 \section{Lưu đồ thuật toán điều khiển}
 \label{sec:design-flow}
 
-Hai lưu đồ mô tả đường xử lý trong chế độ vận hành. Firmware cập nhật phản hồi khi nhận mẫu IMU mới. Nhánh điều khiển dùng trạng thái phản hồi mới nhất và cập nhật các vòng theo lịch của từng khối.
+Sau khi khởi tạo và vào chế độ vận hành, firmware tiếp nhận lệnh vô tuyến (RC) và gọi ứng dụng điều khiển ở mỗi lượt của vòng lặp chính. Ứng dụng xử lý mẫu IMU trước, sau đó tính lệnh điều khiển và cập nhật đầu ra động cơ. Mỗi lưu đồ dưới đây mô tả một bước xử lý trong lượt đó. Sau bước xuất lệnh, vòng lặp tiếp tục lấy lệnh RC và thăm dò IMU ở lượt kế tiếp.
+
+\fref{fig:design-imu-flow} mô tả cách tạo phản hồi từ mẫu IMU. Khi chưa có mẫu mới, ứng dụng tiếp tục dùng phản hồi hiện có trong thời hạn hiệu lực. Nếu xảy ra lỗi đọc hoặc lỗi cảm biến, ứng dụng đánh dấu phản hồi mất hiệu lực. Với mẫu nhận thành công, firmware đổi gia tốc sang $\mathrm{m/s^2}$, vận tốc góc sang $\mathrm{rad/s}$ và đưa cả hai về hệ trục thân. Vận tốc góc đã lọc được dùng cho vòng trong. Bộ ước lượng Mahony chỉ khởi tạo khi gia tốc kế cho hướng trọng lực phù hợp. Khi đã có ước lượng, bộ lọc tích phân vận tốc góc và dùng gia tốc kế để hiệu chỉnh tại các lần cập nhật có mẫu phù hợp.
 
 \begin{figure}[H]
 	\centering
@@ -10,6 +12,10 @@ Hai lưu đồ mô tả đường xử lý trong chế độ vận hành. Firmwa
 	\caption{Lưu đồ xử lý mẫu IMU và ước lượng tư thế.}
 	\label{fig:design-imu-flow}
 \end{figure}
+
+Trong \fref{fig:design-controller-flow}, chế độ góc cần thêm ước lượng tư thế hợp lệ để tạo điểm đặt vận tốc góc roll và pitch qua vòng P. Điểm đặt yaw lấy từ lệnh RC trong cả hai chế độ. Khi chưa đến kỳ vòng trong, ứng dụng có thể dùng lại kết quả phân bổ còn hiệu lực. Lịch danh định của các khối được trình bày trong \tref{tab:design-control-schedule}.
+
+Firmware cập nhật trạng thái an toàn ở mỗi lượt, kể cả khi chưa tính PID mới. Kết quả phân bổ chỉ được dùng khi hệ thống đã cho phép chạy động cơ (\emph{arm}), ga trên ngưỡng và lệnh phân bổ còn hợp lệ. Các trường hợp khác dùng lệnh ESC chuẩn hóa bằng không, tương ứng độ rộng xung tối thiểu khi PWM đang hoạt động. Nếu ghi PWM thất bại, firmware tắt đầu ra và cập nhật trạng thái lỗi.
 
 \begin{figure}[H]
 	\centering

@@ -13,7 +13,7 @@
 
 Trong \fref{fig:design-control-rate}, sơ đồ biểu diễn một trong ba vòng PID cho roll, pitch và yaw quanh các trục $x_B$, $y_B$ và $z_B$. Sai lệch của mỗi vòng là $e=\omega_d-\omega_f$, với $\omega_d$ và $\omega_f$ lần lượt là vận tốc góc đặt và vận tốc góc đo đã xử lý, tính bằng $\mathrm{rad/s}$.
 
-Bộ phân bổ Quad X nhận tổng lực đẩy yêu cầu $T^*$ (N) và ba mômen yêu cầu để tính lực đẩy cho từng rôto.
+Trong mô hình thiết kế, bộ phân bổ Quad X nhận tổng lực đẩy yêu cầu $T^*$ (N) và ba mômen yêu cầu để tính lực đẩy cho từng rôto.
 
 \subsubsection{Bộ PID vận tốc góc}
 
@@ -47,7 +47,7 @@ Chế độ góc dùng lại vòng PID vận tốc góc và bộ phân bổ Quad
 	\label{fig:design-control-angle}
 \end{figure}
 
-Lệnh RC xác định góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Bộ lọc Mahony ở Mục~\ref{subsec:background-mahony} dùng tín hiệu IMU đã hiệu chuẩn, đổi về hệ thân và lọc thông thấp để ước lượng phép quay $R$ từ hệ thân sang hệ Bắc--Đông--Xuống. Gọi $\mathbf e_3$ là hướng xuống trong hệ Bắc--Đông--Xuống. Hướng xuống hiện tại $\mathbf d$ và hướng xuống đặt $\mathbf d_d$ trong hệ thân được xác định như sau.
+Lệnh RC xác định góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Bộ lọc Mahony ở Mục~\ref{subsec:background-mahony} ước lượng phép quay $R$ từ hệ thân sang hệ FRU. Bộ lọc dùng vận tốc góc trung bình tính từ các mẫu trước lọc thông thấp và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp, theo Mục~\ref{sec:design-flow}. Gọi $\mathbf e_3$ là hướng xuống trong hệ Bắc--Đông--Xuống. Hướng xuống hiện tại $\mathbf d$ và hướng xuống đặt $\mathbf d_d$ trong hệ thân được xác định như sau.
 \[
 	\mathbf{d}=R^\mathsf{T}\mathbf{e}_3,\qquad
 	\mathbf{d}_d =
@@ -57,11 +57,11 @@ Lệnh RC xác định góc đặt roll $\phi_d$ và pitch $\theta_d$, tính b�
 		\cos\phi_d\cos\theta_d
 	\end{bmatrix}.
 \]
-Cách biểu diễn này loại ảnh hưởng của góc hướng khỏi sai lệch nghiêng. Sai lệch được xác định theo phép quay ngắn nhất giữa hai hướng xuống:
+Cách biểu diễn này loại ảnh hưởng của góc hướng khỏi sai lệch nghiêng. Vectơ sai lệch nghiêng bằng hai lần phần vectơ của quaternion biểu diễn phép quay ngắn nhất giữa hai hướng xuống.
 \[
 	\mathbf{e}_{\mathrm{tilt}} =
 	\frac{\mathbf{d}_d \times \mathbf{d}}
 	{\sqrt{(1+\mathbf{d}_d^\mathsf{T}\mathbf{d})/2}}.
 \]
 
-Hai thành phần $\mathbf e_{\mathrm{tilt},xy}$ theo $x_B,y_B$ được nhân với hệ số $K_{P,\mathrm{góc}}$ và giới hạn để tạo lệnh vận tốc góc roll và pitch theo $\mathrm{rad/s}$. Khi hai hướng gần đối nhau, phép tính bị loại vì mẫu số tiến về không.
+Hai thành phần $\mathbf e_{\mathrm{tilt},xy}$ theo $x_B,y_B$ được nhân với hệ số $K_{P,\mathrm{góc}}$ và giới hạn để tạo lệnh vận tốc góc roll và pitch theo $\mathrm{rad/s}$. Vòng tư thế bỏ qua phép tính sai lệch khi hai hướng gần đối nhau vì mẫu số tiến về không.

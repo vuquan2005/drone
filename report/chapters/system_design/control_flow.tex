@@ -4,7 +4,9 @@
 
 Mỗi lượt điều khiển bắt đầu bằng việc tiếp nhận lệnh vô tuyến (RC) và xử lý mẫu IMU. Lệnh RC xác định yêu cầu điều khiển, còn vận tốc góc và tư thế ước lượng tạo phản hồi. Từ hai nhóm dữ liệu này, thuật toán tính lệnh cho bốn động cơ rồi quay lại bước tiếp nhận dữ liệu.
 
-\fref{fig:design-imu-flow} mô tả cách tạo phản hồi từ mẫu IMU. Khi chưa có mẫu mới, phản hồi trước đó được giữ trong thời hạn hiệu lực. Lỗi đọc hoặc lỗi cảm biến làm mất hiệu lực phản hồi. Với mẫu hợp lệ, quy đổi gia tốc sang $\mathrm{m/s^2}$, vận tốc góc sang $\mathrm{rad/s}$, chuyển cả hai về hệ trục thân và áp dụng hệ số hiệu chuẩn theo Mục~\ref{subsec:design-imu-calibration}. Vận tốc góc sau lọc thông thấp là phản hồi của vòng trong. Khởi tạo bộ ước lượng Mahony khi số đo gia tốc cho hướng trọng lực phù hợp. Sau khi khởi tạo, tích lũy góc quay từ vận tốc góc trước lọc thông thấp theo khoảng thời gian giữa hai mẫu. Đến kỳ cập nhật, dùng vận tốc góc trung bình suy ra từ góc quay tích lũy để cập nhật tư thế và dùng gia tốc kế đã lọc để hiệu chỉnh khi mẫu phù hợp.
+\fref{fig:design-imu-flow} mô tả cách tạo phản hồi từ mẫu IMU. Khi chưa có mẫu mới, phản hồi trước đó được giữ trong thời hạn hiệu lực. Lỗi đọc hoặc lỗi cảm biến làm mất hiệu lực phản hồi. Với mẫu hợp lệ, quy đổi gia tốc sang $\mathrm{m/s^2}$, vận tốc góc sang $\mathrm{rad/s}$, chuyển cả hai về hệ trục thân và áp dụng hệ số hiệu chuẩn theo Mục~\ref{subsec:design-imu-calibration}. Vận tốc góc sau lọc thông thấp là phản hồi của vòng trong.
+
+Bộ ước lượng Mahony khởi tạo tư thế khi mẫu gia tốc cho phép xác định hướng trọng lực. Sau khi khởi tạo, tích lũy góc quay từ vận tốc góc trước lọc thông thấp theo khoảng thời gian giữa hai mẫu. Đến kỳ cập nhật, bộ ước lượng dùng vận tốc góc trung bình suy ra từ góc quay tích lũy để cập nhật tư thế và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp.
 
 \begin{figure}[H]
 	\centering
@@ -20,7 +22,7 @@ Mỗi lượt điều khiển bắt đầu bằng việc tiếp nhận lệnh v�
 	\label{fig:design-controller-flow}
 \end{figure}
 
-Theo \fref{fig:design-controller-flow}, sau bước xử lý IMU, kiểm tra tính hợp lệ của lệnh RC và phản hồi cần thiết cho chế độ điều khiển đang chọn. Nếu đủ điều kiện, xác định điểm đặt vận tốc góc. Khi có mẫu IMU mới và đến kỳ cập nhật vòng trong, bộ điều khiển PID dùng điểm đặt và phản hồi để tính lệnh roll, pitch và yaw. Bộ phân bổ Quad X kết hợp các lệnh này với lệnh ga để tính lệnh cho bốn động cơ. Khi chưa đến kỳ cập nhật, có thể dùng lại kết quả phân bổ còn hiệu lực. Cách tạo điểm đặt, luật điều khiển và nguyên tắc phân bổ được trình bày tại Mục~\ref{sec:design-controller}.
+Theo \fref{fig:design-controller-flow}, sau bước xử lý IMU, thuật toán kiểm tra tính hợp lệ của lệnh RC và phản hồi cần thiết cho chế độ điều khiển đang chọn. Nếu đủ điều kiện, thuật toán xác định điểm đặt vận tốc góc. Khi có mẫu IMU mới và đến kỳ cập nhật vòng trong, bộ điều khiển PID dùng điểm đặt và phản hồi để tính ba lệnh chuẩn hóa theo trục roll, pitch và yaw. Bộ phân bổ Quad X kết hợp các lệnh này với lệnh ga để tính lệnh cho bốn động cơ. Khi chưa đến kỳ cập nhật, có thể dùng lại kết quả phân bổ còn hiệu lực. Cách tạo điểm đặt, luật điều khiển và nguyên tắc phân bổ được trình bày tại Mục~\ref{sec:design-controller}.
 
 Ở mỗi lượt, chỉ xuất lệnh đã phân bổ khi hệ thống đã cho phép chạy động cơ (\emph{arm}), ga trên ngưỡng và kết quả phân bổ còn hiệu lực. Nếu thiếu một trong các điều kiện này, dùng lệnh ESC chuẩn hóa bằng không, tương ứng độ rộng xung tối thiểu khi đầu ra PWM hoạt động. Nếu cập nhật PWM thất bại, tắt đầu ra và chuyển sang trạng thái lỗi.
 
@@ -43,7 +45,7 @@ Lưu kết quả nếu bộ hệ số hợp lệ. Hủy phiên hiệu chuẩn n�
 \subsection{Hiệu chuẩn dải lệnh PWM của ESC}
 \label{subsec:design-esc-calibration}
 
-Hiệu chuẩn giúp ESC nhận biết hai đầu của dải lệnh ga theo độ rộng xung PWM, qua đó xác định chính xác mức ga tối thiểu và tối đa. Khi bắt đầu hiệu chuẩn, gửi xung mức cao $2000\,\mu\mathrm{s}$ đến cả bốn ESC, sau đó chuyển về xung mức thấp $1000\,\mu\mathrm{s}$ khi người vận hành tắt công tắc hiệu chuẩn.\ \fref{fig:design-esc-calibration-flow} minh họa trình tự này.
+Hiệu chuẩn thiết lập hai đầu dải lệnh ga của ESC theo độ rộng xung PWM. Khi bắt đầu hiệu chuẩn, khối hiệu chuẩn gửi xung mức cao $2000\,\mu\mathrm{s}$ đến cả bốn ESC, sau đó chuyển về xung mức thấp $1000\,\mu\mathrm{s}$ khi người vận hành tắt công tắc hiệu chuẩn.\ \fref{fig:design-esc-calibration-flow} minh họa trình tự này.
 
 \begin{figure}[htbp]
 	\centering
@@ -52,4 +54,4 @@ Hiệu chuẩn giúp ESC nhận biết hai đầu của dải lệnh ga theo đ�
 	\label{fig:design-esc-calibration-flow}
 \end{figure}
 
-Hủy phiên hiệu chuẩn nếu mất lệnh vô tuyến hoặc hết thời hạn giữ xung mức cao.
+Sau khi chuyển sang xung mức thấp, khối hiệu chuẩn giữ mức này đến khi kết thúc trình tự. Nếu mất lệnh vô tuyến hoặc hết thời gian giữ xung mức cao, khối hiệu chuẩn đưa đầu ra về mức thấp và hủy phiên.

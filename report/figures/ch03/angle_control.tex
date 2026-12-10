@@ -6,12 +6,12 @@
 	]
 	\node[block] (tilt) {Sai lệch\\nghiêng};
 	\node[block, right=14mm of tilt] (angle) {$K_{P,\mathrm{góc}}$\\và giới hạn};
-	\node[block, right=23mm of angle] (rate) {Vòng vận tốc góc\\Quad X và ESC};
+	\node[block, right=23mm of angle] (rate) {Vòng vận tốc góc\\và phân bổ Quad X};
 	\coordinate (command) at ([xshift=-22mm]tilt.west);
 	\draw[vsig] (command) -- node[above] {$\boldsymbol{(\phi_d,\theta_d)}$} (tilt.west);
 	\draw[vsig] (tilt.east) -- node[above] {$\mathbf e_{\mathrm{tilt},xy}$} (angle.west);
 	\draw[vsig] (angle.east) -- node[above] {$\boldsymbol\omega_{d,xy}$} (rate.west);
-	\draw[vsig] (rate.east) -- node[above] {PWM} ++(11mm,0);
+	\draw[vsig] (rate.east) -- node[above] {$\mathbf f_a$} ++(11mm,0);
 
 	\coordinate (throttle) at ([yshift=23mm]command);
 	\coordinate (yaw) at ([yshift=13mm]command);
@@ -19,7 +19,7 @@
 	\coordinate (yaw-port) at ([yshift=2.2mm]rate.west);
 	\coordinate (throttle-turn) at ([xshift=-4mm]throttle-port);
 	\coordinate (yaw-turn) at ([xshift=-9mm]yaw-port);
-	\draw[sig] (throttle) -- node[above, near start] {Ga} (throttle -| throttle-turn)
+	\draw[sig] (throttle) -- node[above, near start] {$T^*$} (throttle -| throttle-turn)
 	-- (throttle-turn) -- (throttle-port);
 	\draw[sig] (yaw) -- node[above, near start] {$\omega_{d,z}$} (yaw -| yaw-turn)
 	-- (yaw-turn) -- (yaw-port);

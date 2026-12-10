@@ -22,6 +22,27 @@ Cấu hình biên dịch mặc định chọn BMI160, phù hợp với module tr
 	\end{tabular}
 \end{table}
 
-Ở lịch danh định trong \tref{tab:design-control-schedule}, Mahony cập nhật sau mỗi bốn khoảng mẫu IMU và vòng tư thế dùng mỗi hai lần cập nhật ước lượng. Firmware lấy chênh lệch dấu thời gian đọc IMU để tính thời gian tích phân. Vòng vận tốc góc có khoảng cập nhật tối thiểu $2\,\mathrm{ms}$ và chỉ tính khi có mẫu mới, vì vậy khoảng thời gian thực còn phụ thuộc thời điểm mẫu đến. Tín hiệu gửi ESC biểu diễn lệnh bằng độ rộng xung trong khoảng $1$ đến $2\,\mathrm{ms}$ khi đầu ra được phép hoạt động.
+Ở lịch danh định trong \tref{tab:design-control-schedule}, Mahony cập nhật sau mỗi bốn khoảng mẫu IMU và vòng tư thế dùng mỗi hai lần cập nhật ước lượng. Vòng vận tốc góc chạy khi có mẫu IMU mới và dấu thời gian đọc mẫu đã cách lần cập nhật trước ít nhất $2\,\mathrm{ms}$. Chênh lệch hai dấu thời gian đọc được đổi từ micro giây sang giây để làm $\Delta t_k$ cho cả nhánh I và nhánh D. Mẫu đầu tiên dùng để thiết lập mốc thời gian. Nếu hai dấu thời gian trùng nhau tại đầu vào của khối tính toán hoặc khoảng cách vượt $20\,\mathrm{ms}$, khối đặt lại trạng thái vòng vận tốc góc.
+
+Lệnh cần roll, pitch và yaw sau giải mã được biểu diễn trong đoạn $[-1,1]$. Trong chế độ vận tốc góc, firmware nhân từng lệnh cần với giới hạn vận tốc góc của trục tương ứng để tạo $\omega_d$. Kênh ga cho giá trị $u_{\mathrm{ga}}\in[0,1]$ làm mức lệnh chung cho bốn động cơ.
+
+Nhánh D dùng sai phân của vận tốc góc đo và rời rạc hóa bộ lọc bậc nhất bằng Euler lùi
+\[
+	d_{f,k}=d_{f,k-1}+\frac{\Delta t_k}{\tau_D+\Delta t_k}
+	\left(\frac{\omega_{f,k}-\omega_{f,k-1}}{\Delta t_k}-d_{f,k-1}\right).
+\]
+Sai phân được đặt bằng không ở lần tính PID đầu tiên. Phần lệnh còn thiếu từ bộ phân bổ cũng được khởi tạo bằng không.
+
+PID dùng số dấu phẩy động để tính lệnh chuẩn hóa $u_j$ theo từng trục. Các hệ số $K_{P,j}^{(u)}$, $K_{I,j}^{(u)}$ và $K_{D,j}^{(u)}$ ở thang lệnh này lần lượt có đơn vị $\mathrm{s/rad}$, $\mathrm{rad^{-1}}$ và $\mathrm{s^2/rad}$. Giới hạn đầu ra và giới hạn tích phân cũng được đặt trên cùng thang lệnh. Khi tổ hợp lệnh nằm trong miền khả thi, bộ phân bổ tính
+\[
+	\mathbf m=u_{\mathrm{ga}}\mathbf 1+\tfrac12 S\mathbf u,
+	\qquad
+	\mathbf u_{\mathrm{th}}=\tfrac12 S^\mathsf{T}\mathbf m.
+\]
+Ở đây $\mathbf u$ là vectơ lệnh roll, pitch và yaw, $\mathbf 1$ là vectơ bốn phần tử bằng một, còn mỗi cột của $S$ lấy dấu từ hàng mômen tương ứng của ma trận $\mathbf A$ trong công thức~\eqref{eq:background-allocation-matrix}. Khi có bão hòa, bộ phân bổ áp dụng thứ tự ưu tiên roll và pitch, yaw, rồi ga chung như trong thiết kế, với miền lệnh động cơ $m_i\in[0,1]$. Hiệu $\mathbf u-\mathbf u_{\mathrm{th}}$ được đưa về PID ở mẫu sau. Quan hệ lực đẩy trong mục thiết kế dùng để xác định dấu và nguyên tắc phân bổ. Khi vận hành, firmware tính trực tiếp trên lệnh ESC và không đo lực đẩy hay mômen.
+
+Trước khi phân bổ, firmware lượng tử hóa lệnh theo dạng điểm cố định Q15 trong số nguyên có dấu 32 bit. Giá trị nguyên $n$ biểu diễn lệnh $n/32768$. Các phép làm tròn và chia nguyên tạo sai khác lượng tử hóa so với biểu thức số thực. Phần lệnh còn thiếu sau phân bổ được đổi lại sang số dấu phẩy động cho lần cập nhật PID kế tiếp.
+
+Khi được phép xuất lệnh động cơ, mỗi $m_i$ được đổi thành độ rộng xung PWM theo $p_i=p_{\min}+\operatorname{round}((p_{\max}-p_{\min})m_i)$, với $p_{\min}=1000\,\mu\mathrm{s}$ và $p_{\max}=2000\,\mu\mathrm{s}$. Các giá trị được ghi vào thanh ghi đệm để TIM4 áp dụng cả bốn kênh trong cùng một sự kiện cập nhật. Theo thứ tự M1--M4, xung được đưa ra PB8, PB9, PB6 và PB7, tương ứng các đầu nối ESC2, ESC1, ESC4 và ESC3 trong \fref{fig:design-actuator-block-schematic}.
 
 Dữ liệu do firmware cung cấp phục vụ đối chiếu lệnh và phản hồi gồm lệnh vô tuyến, ước lượng tư thế, vận tốc góc và đầu ra của bộ phân bổ. Đầu ra bộ phân bổ ghi trong khung dữ liệu là lệnh chuẩn hóa theo từng rôto. Khi phân tích, cần dùng dấu thời gian và đơn vị của từng loại bản ghi để ghép các tín hiệu có lịch cập nhật khác nhau.

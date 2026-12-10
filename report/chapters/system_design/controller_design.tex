@@ -11,67 +11,39 @@
 	\label{fig:design-control-rate}
 \end{figure}
 
-Trong chế độ vận tốc góc, firmware nhân lệnh cần điều khiển đã chuẩn hóa trong khoảng $[-1,1]$ với giới hạn vận tốc góc của từng trục để tạo giá trị đặt $\omega_d$. Trong \fref{fig:design-control-rate}, $\omega_f$ là vận tốc góc đo bởi con quay hồi chuyển sau hiệu chuẩn, đổi về hệ trục thân và lọc thông thấp. Cả $\omega_d$ và $\omega_f$ có đơn vị $\mathrm{rad/s}$. Sơ đồ biểu diễn một trong ba vòng PID tương ứng với roll, pitch và yaw quanh các trục $x_B$, $y_B$ và $z_B$. Mỗi vòng nhận sai lệch $e=\omega_d-\omega_f$ và đạo hàm đã lọc $d_f$, rồi tạo lệnh điều khiển chuẩn hóa $u$.
+Trong \fref{fig:design-control-rate}, $\omega_d$ là vận tốc góc đặt và $\omega_f$ là vận tốc góc đo sau khi hiệu chuẩn, đổi về hệ trục thân và lọc thông thấp. Hai đại lượng có đơn vị $\mathrm{rad/s}$. Sơ đồ biểu diễn một trong ba vòng PID tương ứng với roll, pitch và yaw quanh các trục $x_B$, $y_B$ và $z_B$. Mỗi vòng nhận sai lệch $e=\omega_d-\omega_f$ và đạo hàm đã lọc $d_f$ để xác định mômen yêu cầu $\tau^*$ trên trục tương ứng.
 
-Bộ phân bổ Quad X nhận ba lệnh điều khiển theo trục cùng lệnh ga chuẩn hóa $g\in[0,1]$ từ bộ thu điều khiển từ xa (RC). Đại lượng $g$ đặt mức lệnh chung cho bốn động cơ và không có đơn vị. Bộ phân bổ trả về mức thiếu hụt $(u-u_{\mathrm{th}})_{k-1}$ từ mẫu trước để PID quyết định có tiếp tục tích phân hay không. Ký hiệu $u_{\mathrm{th}}$ chỉ phần lệnh theo trục thực hiện được theo kết quả phân bổ. Vectơ $\mathbf m=(m_1,m_2,m_3,m_4)^\mathsf{T}$ chứa bốn lệnh động cơ chuẩn hóa. Khâu ánh xạ chuyển các lệnh này thành vectơ độ rộng xung PWM $\mathbf p=(p_1,p_2,p_3,p_4)^\mathsf{T}$ cho bốn bộ điều tốc điện tử (ESC).
+Tổng lực đẩy yêu cầu $T^*$, tính bằng N, xác định mức lực đẩy chung cho bốn rôto. Bộ phân bổ Quad X dùng $T^*$ và ba mômen yêu cầu để xác định vectơ lực đẩy rôto $\mathbf f_a$. Chênh lệch giữa mômen yêu cầu và mômen mà bộ phân bổ có thể đáp ứng theo mô hình là $r_\tau=\tau^*-\tau_a$. Vòng PID dùng giá trị $r_{\tau,k-1}$ ở mẫu trước để xét điều kiện cập nhật tích phân.
 
 \subsubsection{Bộ PID vận tốc góc}
 
-Tại mẫu $k$, nhánh D lấy sai phân của vận tốc góc đo qua khoảng lấy mẫu thực $\Delta t_k$ (giây) và lọc thông thấp bậc nhất
+Áp dụng luật PID ở công thức~\eqref{eq:background-rate-pid}, mômen yêu cầu tại mẫu $k$ là
 \[
-	d_{f,k}=d_{f,k-1}
-	+\frac{\Delta t_k}{\tau_D+\Delta t_k}
-	\left(\frac{\omega_{f,k}-\omega_{f,k-1}}{\Delta t_k}-d_{f,k-1}\right).
+	\tau_k^*=\operatorname{sat}_{[-\tau_{\max},\tau_{\max}]}
+	\bigl(K_Pe_k+I_k-K_Dd_{f,k}\bigr).
 \]
-Trong đó $\tau_D$ là hằng số thời gian của bộ lọc, tính bằng giây, và $d_{f,k}$ có đơn vị $\mathrm{rad/s^2}$. Dùng sai phân của tín hiệu đo giúp tránh xung đạo hàm khi lệnh đặt đổi đột ngột. Bộ lọc giảm nhiễu do phép sai phân. Sai phân được khởi tạo bằng không ở lần cập nhật PID đầu tiên.
-
-Tổng ba thành phần trước khi giới hạn là $K_Pe_k+I_k-K_Dd_{f,k}$. Thành phần tỉ lệ đáp ứng với sai lệch hiện tại, thành phần tích phân $I_k$ tích lũy sai lệch theo thời gian và thành phần đạo hàm có dấu âm để giảm lệnh khi vận tốc góc đo tăng theo chiều dương. Các hệ số $K_P$, $K_I$ và $K_D$ có đơn vị lần lượt là $\mathrm{s/rad}$, $\mathrm{1/rad}$ và $\mathrm{s^2/rad}$. Đầu ra chuẩn hóa theo từng trục là
-\[
-	u_k=\operatorname{sat}_{u_{\max}}(K_Pe_k+I_k-K_Dd_{f,k}),
-	\qquad
-	\operatorname{sat}_{b}(x)=\min\bigl(b,\max(-b,x)\bigr),
-\]
-với $u_{\max}$ là giới hạn biên độ lệnh của trục đang xét.
+Giới hạn $\tau_{\max}$ và thành phần tích phân $I_k$ có đơn vị $\mathrm{N\,m}$. Các hệ số $K_P$, $K_I$ và $K_D$ lần lượt có đơn vị $\mathrm{N\,m\,s/rad}$, $\mathrm{N\,m/rad}$ và $\mathrm{N\,m\,s^2/rad}$. Nhánh D lấy đạo hàm của vận tốc góc đo và lọc thông thấp bậc nhất để giảm nhiễu. Với $s$ là biến Laplace và $\tau_D$ là hằng số thời gian của bộ lọc tính bằng giây, hàm truyền từ $\omega_f$ đến $d_f$ là $s/(1+\tau_Ds)$. Tín hiệu $d_f$ có đơn vị $\mathrm{rad/s^2}$.
 
 \subsubsection{Chống tích lũy khi bão hòa}
 
-Firmware tính bước tích phân $\Delta I_k=K_Ie_k\Delta t_k$ và giá trị dự kiến $I_k^*=\operatorname{sat}_{I_{\max}}(I_{k-1}+\Delta I_k)$, với $I_{\max}$ là giới hạn biên độ của thành phần tích phân. Đặt $v_k^*=K_Pe_k+I_k^*-K_Dd_{f,k}$ là đầu ra chưa giới hạn nếu nhận bước tích phân. Khi $v_k^*>u_{\max}$ và $\Delta I_k>0$, hoặc khi $v_k^*<-u_{\max}$ và $\Delta I_k<0$, bước tích phân sẽ đẩy lệnh sâu hơn vào vùng bão hòa của PID.
+Bộ điều khiển áp dụng tích phân có điều kiện theo công thức~\eqref{eq:background-conditional-integration}. Gọi $\Delta t_k$ là khoảng thời gian giữa hai lần cập nhật liên tiếp, tính bằng giây. Bước tích phân dự kiến là $\Delta I_k=K_Ie_k\Delta t_k$. Giá trị dự kiến $I_k^*=\operatorname{sat}_{[-I_{\max},I_{\max}]}(I_{k-1}+\Delta I_k)$ có giới hạn biên độ $I_{\max}$.
 
-Bước tích phân cũng bị chặn khi $\Delta I_k(u-u_{\mathrm{th}})_{k-1}>0$. Điều kiện này dùng kết quả của mẫu trước để nhận biết khi bước tích phân làm tăng lệnh theo chiều mà bộ phân bổ đang thiếu khả năng đáp ứng. Khi một trong các điều kiện chặn xảy ra, firmware giữ $I_k=I_{k-1}$. Các trường hợp còn lại nhận $I_k=I_k^*$, nhờ đó thành phần tích phân có thể giảm khi sai lệch đổi chiều. Phần thiếu hụt được khởi tạo bằng không ở lần cập nhật đầu tiên.
+Đặt $v_k^*=K_Pe_k+I_k^*-K_Dd_{f,k}$ là mômen trước khi giới hạn nếu nhận bước tích phân. Bộ điều khiển giữ $I_k=I_{k-1}$ khi $v_k^*>\tau_{\max}$ và $\Delta I_k>0$, hoặc khi $v_k^*<-\tau_{\max}$ và $\Delta I_k<0$. Bước tích phân cũng bị chặn nếu $\Delta I_k r_{\tau,k-1}>0$, tức yêu cầu tăng thêm theo chiều mà bộ phân bổ đang thiếu khả năng đáp ứng. Trong các trường hợp còn lại, $I_k=I_k^*$.
 
-\subsubsection{Phân bổ lệnh Quad X}
+\subsubsection{Phân bổ lực đẩy Quad X}
 
-Gọi $\mathbf u=(u_x,u_y,u_z)^\mathsf{T}$ là ba lệnh roll, pitch và yaw. Theo thứ tự rôto M1--M4 của Chương 2, bộ phân bổ dùng ma trận dấu
-\[
-	S=\begin{bmatrix}
-		-1 & 1  & 1  \\
-		-1 & -1 & -1 \\
-		1  & -1 & 1  \\
-		1  & 1  & -1
-	\end{bmatrix}.
-\]
-Khi lệnh yêu cầu nằm trong miền khả thi, lệnh động cơ là $\mathbf m=g\mathbf 1+\tfrac12 S\mathbf u$, với $\mathbf 1=(1,1,1,1)^\mathsf{T}$. Thành phần $g\mathbf 1$ tác động đều lên bốn động cơ, còn $\tfrac12 S\mathbf u$ tạo chênh lệch giữa chúng để điều khiển chuyển động quay.
+Theo công thức~\eqref{eq:background-inverse-allocation}, lực đẩy yêu cầu của mỗi rôto gồm mức chung $T^*/4$ và các thành phần chênh lệch tạo mômen roll, pitch và yaw. Khi tổ hợp yêu cầu vượt miền lực đẩy khả dụng, thiết kế ưu tiên giữ tác động roll và pitch, sau đó giữ yaw trong phần khả năng còn lại và điều chỉnh mức lực đẩy chung nếu cần.
 
-Để bảo đảm mọi $m_i$ nằm trong $[0,1]$, firmware trước hết giảm roll và pitch theo cùng một tỉ lệ nếu độ chênh giữa phần hiệu chỉnh lớn nhất và nhỏ nhất vượt quá $1$. Sau đó, firmware giữ mức yaw lớn nhất có thể theo chiều yêu cầu sao cho độ chênh vẫn không vượt quá $1$. Gọi $c_i$ là phần hiệu chỉnh của động cơ $i$ sau hai bước này. Firmware giới hạn mức ga chung vào khoảng $[-\min_i c_i,\,1-\max_i c_i]$ rồi cộng $c_i$ để thu được $m_i$. Cách dịch mức ga chung giữ nguyên chênh lệch lệnh giữa các động cơ sau khi đã xử lý roll, pitch và yaw.
-
-Ba thành phần lệnh thực hiện được được suy ra từ lệnh động cơ theo $\mathbf u_{\mathrm{th}}=\tfrac12 S^\mathsf{T}\mathbf m$. Do $S^\mathsf{T}\mathbf 1=\mathbf 0$, phép tính này loại phần ga chung. Hiệu $\mathbf u-\mathbf u_{\mathrm{th}}$ được lưu để dùng cho ba vòng PID ở mẫu tiếp theo. Các biểu thức trên viết theo thang chuẩn hóa. Firmware thực hiện phép phân bổ bằng số điểm cố định Q15.
-
-\subsubsection{Ánh xạ lệnh động cơ sang PWM}
-
-Với mỗi động cơ $i$, firmware ánh xạ tuyến tính $m_i\in[0,1]$ sang độ rộng xung $p_i$ theo
-\[
-	p_i=p_{\min}+\operatorname{round}\!\bigl((p_{\max}-p_{\min})m_i\bigr),
-\]
-trong đó $p_{\min}=1000\,\mu\mathrm{s}$, $p_{\max}=2000\,\mu\mathrm{s}$ và số gia được làm tròn đến micro giây gần nhất. Theo thứ tự rôto của Chương 2, firmware đưa M1--M4 lần lượt ra PB8, PB9, PB6 và PB7, tương ứng đầu nối ESC2, ESC1, ESC4 và ESC3 trong \fref{fig:design-actuator-block-schematic}.
+Cụ thể, với bốn rôto cùng có miền lực đẩy $[f_{\min},f_{\max}]$, các thành phần roll và pitch được giảm cùng tỉ lệ khi độ chênh giữa giá trị lớn nhất và nhỏ nhất vượt $f_{\max}-f_{\min}$. Thành phần yaw được giữ ở mức lớn nhất theo chiều yêu cầu sao cho độ chênh vẫn trong giới hạn đó. Gọi $c_i$ là phần lực đẩy chênh lệch của rôto $i$ sau hai bước, tính bằng N. Mức lực đẩy chung được giới hạn trong đoạn $[f_{\min}-\min_i c_i,\,f_{\max}-\max_i c_i]$. Cộng mức chung đã giới hạn với $c_i$ cho lực đẩy phân bổ $f_{i,a}$. Theo mô hình $\mathbf U_a=\mathbf A\mathbf f_a$, ba thành phần mômen của $\mathbf U_a$ được dùng để xác định $r_\tau$ cho vòng PID.
 
 \subsection{Vòng tư thế}
 
-Chế độ góc dùng lại vòng PID vận tốc góc, bộ phân bổ Quad X và khâu ánh xạ ESC trong \fref{fig:design-control-rate}. Vòng tư thế tạo hai thành phần đặt roll và pitch, ký hiệu $\boldsymbol\omega_{d,xy}$. Lệnh vận tốc góc yaw $\omega_{d,z}$ và lệnh ga vẫn lấy từ RC.
+Chế độ góc dùng lại vòng PID vận tốc góc và bộ phân bổ Quad X trong \fref{fig:design-control-rate}. Vòng tư thế tạo hai thành phần đặt roll và pitch, ký hiệu $\boldsymbol\omega_{d,xy}$. Giá trị đặt vận tốc góc yaw $\omega_{d,z}$ và tổng lực đẩy yêu cầu $T^*$ vẫn do người điều khiển đặt.
 
 \begin{figure}[H]
 	\centering
 	\input{figures/ch03/angle_control}
-	\caption{Chế độ điều khiển góc. Khối bên phải dùng chung vòng vận tốc góc, bộ phân bổ Quad X và khâu ánh xạ ESC trong \fref{fig:design-control-rate}.}
+	\caption{Chế độ điều khiển góc. Khối bên phải dùng chung vòng vận tốc góc và bộ phân bổ Quad X trong \fref{fig:design-control-rate}.}
 	\label{fig:design-control-angle}
 \end{figure}
 
@@ -85,7 +57,7 @@ Trong chế độ góc, lệnh RC được quy đổi thành góc đặt roll $\
 		\cos\phi_d\cos\theta_d
 	\end{bmatrix}.
 \]
-Cách biểu diễn này loại ảnh hưởng của góc hướng khỏi sai lệch nghiêng. Firmware tính sai lệch theo phép quay ngắn nhất giữa hai hướng xuống:
+Cách biểu diễn này loại ảnh hưởng của góc hướng khỏi sai lệch nghiêng. Sai lệch được xác định theo phép quay ngắn nhất giữa hai hướng xuống:
 \[
 	\mathbf{e}_{\mathrm{tilt}} =
 	\frac{\mathbf{d}_d \times \mathbf{d}}

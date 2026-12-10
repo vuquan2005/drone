@@ -20,15 +20,15 @@ Bộ phân bổ Quad X nhận tổng lực đẩy yêu cầu $T^*$ (N) và ba m�
 Áp dụng luật PID ở công thức~\eqref{eq:background-rate-pid}, mômen yêu cầu tại mẫu $k$ là
 \[
 	\tau_k^*=\operatorname{sat}_{[-\tau_{\max},\tau_{\max}]}
-	\bigl(K_Pe_k+I_k-K_Dd_{f,k}\bigr).
+	\bigl(K_{P}e_k+I_k-K_{D}d_{f,k}\bigr).
 \]
-Giới hạn $\tau_{\max}$ và thành phần tích phân $I_k$ có đơn vị $\mathrm{N\,m}$. Nhánh D có hàm truyền $s/(1+\tau_Ds)$ từ $\omega_f$ đến $d_f$, với $s$ là biến Laplace, $\tau_D$ tính bằng giây và $d_f$ tính bằng $\mathrm{rad/s^2}$.
+Giới hạn $\tau_{\max}$ và thành phần tích phân $I_k$ có đơn vị $\mathrm{N\,m}$. Nhánh D có hàm truyền $s/(1+\tau_{D}s)$ từ $\omega_f$ đến $d_f$, với $s$ là biến Laplace, $\tau_D$ tính bằng giây và $d_f$ tính bằng $\mathrm{rad/s^2}$.
 
 \subsubsection{Chống tích lũy khi bão hòa}
 
-Bộ điều khiển áp dụng tích phân có điều kiện theo công thức~\eqref{eq:background-conditional-integration}. Gọi $\Delta t_k$ là khoảng thời gian giữa hai lần cập nhật liên tiếp, tính bằng giây. Bước tích phân dự kiến là $\Delta I_k=K_Ie_k\Delta t_k$. Giá trị dự kiến $I_k^*=\operatorname{sat}_{[-I_{\max},I_{\max}]}(I_{k-1}+\Delta I_k)$ có giới hạn biên độ $I_{\max}$.
+Bộ điều khiển áp dụng tích phân có điều kiện theo công thức~\eqref{eq:background-conditional-integration}. Gọi $\Delta t_k$ là khoảng thời gian giữa hai lần cập nhật liên tiếp, tính bằng giây. Bước tích phân dự kiến là $\Delta I_k=K_{I}e_k\Delta t_k$. Giá trị dự kiến $I_k^*=\operatorname{sat}_{[-I_{\max},I_{\max}]}(I_{k-1}+\Delta I_k)$ có giới hạn biên độ $I_{\max}$.
 
-Đặt $v_k^*=K_Pe_k+I_k^*-K_Dd_{f,k}$ là mômen trước khi giới hạn nếu nhận bước tích phân. Bộ điều khiển giữ $I_k=I_{k-1}$ nếu $v_k^*>\tau_{\max}$ và $\Delta I_k>0$, nếu $v_k^*<-\tau_{\max}$ và $\Delta I_k<0$, hoặc nếu $\Delta I_k r_{\tau,k-1}>0$. Trong đó, $r_\tau=\tau^*-\tau_a$ là phần mômen còn thiếu theo mô hình phân bổ và được lấy từ mẫu trước. Trong các trường hợp còn lại, $I_k=I_k^*$.
+Đặt $v_k^*=K_{P}e_k+I_k^*-K_{D}d_{f,k}$ là mômen trước khi giới hạn nếu nhận bước tích phân. Bộ điều khiển giữ $I_k=I_{k-1}$ nếu $v_k^*>\tau_{\max}$ và $\Delta I_k>0$, nếu $v_k^*<-\tau_{\max}$ và $\Delta I_k<0$, hoặc nếu $\Delta I_k r_{\tau,k-1}>0$. Trong đó, $r_\tau=\tau^*-\tau_a$ là phần mômen còn thiếu theo mô hình phân bổ và được lấy từ mẫu trước. Trong các trường hợp còn lại, $I_k=I_k^*$.
 
 \subsubsection{Phân bổ lực đẩy Quad X}
 

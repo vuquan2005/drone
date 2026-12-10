@@ -4,7 +4,7 @@
 
 Chương trình khởi tạo ngoại vi tại \texttt{Core/main}, sau đó chuyển việc điều phối cho \texttt{runtime}. Trong chế độ vận hành, \texttt{runtime} tiếp nhận lệnh CRSF từ bộ thu ExpressLRS qua UART và chuyển lệnh đã giải mã cho \texttt{App}. Lớp \texttt{App} quản lý trạng thái hệ thống, xử lý mẫu IMU và điều phối cập nhật đầu ra. Lớp \texttt{BSP} giao tiếp với IMU qua SPI và phát PWM qua TIM4. Các thuật toán lọc, ước lượng và điều khiển nằm trong \texttt{Control}, nhận dữ liệu và thời gian qua đối số hàm.
 
-Sau khi reset, firmware chờ chọn chế độ và giữ PWM tắt. Yêu cầu chọn từ bộ thu phải ổn định qua các khung lệnh mới trong ít nhất $500\,\mathrm{ms}$. Khi đã chọn, firmware giữ chế độ đó đến lần reset tiếp theo. \tref{tab:design-runtime-modes} tóm tắt các chế độ ở cấp \texttt{runtime}. Mục~\ref{sec:design-flow} trình bày các lưu đồ xử lý trong chế độ vận hành và hiệu chuẩn ESC.
+Sau khi reset, firmware chờ chọn chế độ và giữ PWM tắt. Yêu cầu chọn từ bộ thu phải ổn định qua các khung lệnh mới trong ít nhất $500\,\mathrm{ms}$. Khi đã chọn, firmware giữ chế độ đó đến lần reset tiếp theo.\ \tref{tab:design-runtime-modes} tóm tắt các chế độ ở cấp \texttt{runtime}. Mục~\ref{sec:design-flow} trình bày các lưu đồ xử lý trong chế độ vận hành và hiệu chuẩn ESC.
 
 \begin{table}[htbp]
 	\centering

@@ -61,13 +61,13 @@ Cánh quạt chuyển mômen quay của động cơ thành lực đẩy. Hệ th
 \begin{figure}[H]
 	\centering
 	\includegraphics[trim=220bp 0 220bp 0,clip,height=5.2cm]{figures/ch03/propeller-9inch.png}
-	\caption{Cặp cánh quạt hai lá minh họa cho cấu hình cánh 9 inch.}
+	\caption{Cặp cánh quạt hai lá 9 inch.}
 	\label{fig:hardware-propeller}
 \end{figure}
 
 \begin{table}[H]
 	\centering
-	\caption{Thông số cơ bản của cánh quạt trong đề tài.}
+	\caption{Thông số cơ bản của cánh quạt.}
 	\label{tab:hardware-propeller-specifications}
 	\begin{thesistable}{}
 		Thông số & Giá trị \\
@@ -108,7 +108,7 @@ Hệ thống sử dụng bốn bộ điều tốc ESC 30 A, mỗi bộ điều k
 
 STM32 gửi lệnh PWM riêng đến từng ESC để điều chỉnh tốc độ bốn động cơ. Khi tốc độ một động cơ thay đổi, lực đẩy của cánh quạt tương ứng cũng thay đổi. Bằng cách điều chỉnh lực đẩy khác nhau giữa các cụm động cơ--cánh quạt, hệ thống tạo mômen để hiệu chỉnh tư thế quadrotor. ESC đảm nhiệm khâu công suất, chuyển lệnh từ vi điều khiển thành tác động lên động cơ.
 
-Bên cạnh nhánh công suất cấp cho động cơ, mạch BEC (Battery Eliminator Circuit) tích hợp trong ESC2 cung cấp nguồn 5 V cho bo STM32 và bộ thu ELRS.
+Bên cạnh nhánh công suất cấp cho động cơ, mạch BEC (Battery Eliminator Circuit) tích hợp trong ESC cung cấp nguồn 5 V cho bo STM32 và bộ thu ELRS.
 
 \clearpage
 \subsection{Pin LiPo 3S 5200 mAh}
@@ -133,7 +133,7 @@ Pin được sử dụng có cấu hình 3S1P, gồm ba cell mắc nối tiếp 
 		Điện áp danh định & 11,1 V \\
 		Dung lượng & 5200 mAh (5,2 Ah) \\
 		Năng lượng danh định & 57,72 Wh \\
-		Hệ số xả công bố & 90C \\
+		Hệ số xả  & 90C \\
 	\end{thesistable}
 \end{table}
 

@@ -10,7 +10,7 @@
 	\label{fig:design-electrical-blocks}
 \end{figure}
 
-Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm ba khối chức năng: khối nguồn, khối điều khiển và khối cơ cấu chấp hành. Pin LiPo 3S cấp nguồn cho bốn ESC, còn STM32 gửi lệnh PWM đến từng ESC để điều khiển động cơ. Nhánh BEC của ESC2 cấp nguồn 5 V cho khối điều khiển. Các khối đều sử dụng chung GND.
+Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm ba khối chức năng: khối nguồn, khối điều khiển và khối cơ cấu chấp hành. Pin LiPo 3S cấp nguồn cho bốn ESC, còn STM32 gửi lệnh PWM đến từng ESC để điều khiển động cơ. Nhánh BEC của ESC cấp nguồn 5 V cho khối điều khiển. Các khối đều sử dụng chung GND.
 
 \subsection{Khối nguồn}
 \label{subsec:design-power-block}
@@ -22,7 +22,7 @@ Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm ba khối c
 	\label{fig:design-power-block-schematic}
 \end{figure}
 
-Pin LiPo 3S cấp trực tiếp cho bốn ESC qua đường \texttt{VBAT\_LIPO}. Đường 5 V cấp cho bo STM32 và bộ thu ELRS được lấy từ mạch BEC tích hợp của ESC2; đầu ra BEC của ba ESC còn lại không kết nối. Tầng nguồn trên bo STM32 tạo đường 3,3 V cấp cho BMI160. Ba khối dùng chung GND làm mức điện áp tham chiếu cho nguồn và tín hiệu.
+Pin LiPo 3S cấp trực tiếp cho bốn ESC qua đường \texttt{VBAT\_LIPO}. Đường 5 V cấp cho bo STM32 và bộ thu ELRS được lấy từ mạch BEC tích hợp của ESC; đầu ra BEC của ba ESC còn lại không kết nối. Tầng nguồn trên bo STM32 tạo đường 3,3 V cấp cho BMI160. Ba khối dùng chung GND làm mức điện áp tham chiếu cho nguồn và tín hiệu.
 
 \clearpage
 \subsection{Khối điều khiển}

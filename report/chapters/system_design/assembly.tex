@@ -1,7 +1,20 @@
 % !TEX root = ../../main.tex
-\section{Lắp ráp hoàn thiện sản phẩm}
+\section{Tích hợp và hoàn thiện mô hình quadrotor}
 \label{sec:design-final-assembly}
 
+\subsection{Lắp ráp cụm cơ khí và nguồn}
+\label{subsec:design-mechanical-assembly}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[trim=0 100bp 0 300bp,clip,width=0.90\linewidth,height=12.5cm,keepaspectratio]{figures/ch03/mechanical-power-assembly.jpg}
+	\caption{Cụm cơ khí, hệ động lực và nguồn sau khi lắp ráp.}
+	\label{fig:design-mechanical-assembly}
+\end{figure}
+
+Bốn động cơ được lắp tại đầu các tay đòn của khung F450, đưa các cánh quạt ra ngoài vùng trung tâm thân. Dây nối động cơ được dẫn dọc theo tay đòn và giữ sát khung bằng dây rút. Pin nằm ở vùng giữa thân, bên dưới tấm khung trung tâm; dây nguồn được đưa ra cạnh thân để kết nối với hệ động lực. Các thành phần này tạo thành cụm cơ khí và nguồn trước khi lắp thêm bo điều khiển.
+
+\clearpage
 \subsection{Lắp ráp cụm điều khiển}
 \label{subsec:design-control-assembly}
 
@@ -15,7 +28,7 @@
 Bo STM32 và module cảm biến được bố trí trên cùng một bo mạch lỗ, tạo thành cụm điều khiển để lắp vào thân quadrotor. Các hàng chân cắm đưa kết nối của bo xử lý ra ngoài, còn dây nối liên kết bộ thu vô tuyến với cụm mạch. Bộ thu được bọc bảo vệ và nối với anten chữ T đặt tách khỏi bo. Các vị trí bắt vít ở góc bo tạo điểm liên kết cơ khí khi đưa cụm điều khiển lên khung.
 
 \clearpage
-\subsection{Lắp ráp quadrotor}
+\subsection{Tích hợp các cụm trên khung quadrotor}
 
 \begin{figure}[H]
 	\centering
@@ -26,4 +39,4 @@ Bo STM32 và module cảm biến được bố trí trên cùng một bo mạch 
 
 Cụm điều khiển được gắn trên tấm gá trung tâm, phía trên vị trí pin. Bốn cụm động cơ--cánh quạt phân bố quanh thân theo cấu hình chữ X. Dây nối các cụm được giữ dọc theo tay đòn và đưa về vùng giữa thân; bộ thu vô tuyến cùng anten được bố trí trên một tay đòn, nối với bo điều khiển bằng dây dẫn.
 
-Sau khi tích hợp, hệ động lực, nguồn điện và cụm điều khiển cùng nằm trên một kết cấu khung. Bo xử lý ở phía trên thuận tiện cho việc tiếp cận các chân kết nối, còn pin và đường cấp nguồn tập trung ở thân giữa. Cấu hình lắp ráp này tạo thành mô hình quadrotor phục vụ triển khai chương trình trên STM32 và thử nghiệm điều khiển cân bằng.
+Sau khi tích hợp, hệ động lực, nguồn điện và cụm điều khiển cùng nằm trên một kết cấu khung. Bo xử lý ở phía trên thuận tiện cho việc tiếp cận các chân kết nối, còn pin và đường cấp nguồn tập trung ở thân giữa. Cấu hình lắp ráp này tạo thành mô hình quadrotor được sử dụng trong các thử nghiệm điều khiển cân bằng ở \charef{chap:evaluation}.

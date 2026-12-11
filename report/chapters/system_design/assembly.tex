@@ -8,7 +8,7 @@
 \begin{figure}[H]
 	\centering
 	\includegraphics[trim=0 100bp 0 300bp,clip,width=0.90\linewidth,height=12.5cm,keepaspectratio]{figures/ch03/mechanical-power-assembly.jpg}
-	\caption{Cụm cơ khí, hệ động lực và nguồn sau khi lắp ráp.}
+	\caption{Cụm cơ khí, động lực và nguồn đã lắp ráp.}
 	\label{fig:design-mechanical-assembly}
 \end{figure}
 
@@ -21,11 +21,33 @@ Bốn động cơ được lắp tại đầu các tay đòn của khung F450, �
 \begin{figure}[H]
 	\centering
 	\includegraphics[width=0.85\linewidth,height=14cm,keepaspectratio]{figures/ch03/bodieukhien.jpg}
-	\caption{Cụm điều khiển được lắp trên bo mạch lỗ.}
+	\caption{Cụm điều khiển trên bo mạch lỗ.}
 	\label{fig:design-control-assembly}
 \end{figure}
 
 Bo STM32 và module cảm biến được bố trí trên cùng một bo mạch lỗ, tạo thành cụm điều khiển để lắp vào thân quadrotor. Các hàng chân cắm đưa kết nối của bo xử lý ra ngoài, còn dây nối liên kết bộ thu vô tuyến với cụm mạch. Bộ thu được bọc bảo vệ và nối với anten chữ T đặt tách khỏi bo. Các vị trí bắt vít ở góc bo tạo điểm liên kết cơ khí khi đưa cụm điều khiển lên khung.
+
+\clearpage
+\subsection{Gá bo điều khiển lên khung quadrotor}
+\label{subsec:design-control-mount}
+
+Cụm gá liên kết bo điều khiển với phần trung tâm của khung F450. Hình~\ref{fig:design-control-mount} trình bày hai chi tiết của cụm gá. Tấm gá dưới có các gờ quanh vùng đặt mạch, còn tấm gá trên có dạng khung rỗng. Bốn lỗ đường kính 5~mm ở các góc dùng để lắp đệm cao su, giúp hạn chế rung động truyền từ khung đến bo điều khiển.
+
+\begin{figure}[H]
+	\centering
+	\begin{minipage}[t]{0.46\linewidth}
+		\centering
+		\includegraphics[trim=640bp 30bp 620bp 15bp,clip,height=6.5cm]{../hardware/cad/pcb-mount/exports/mount-bot.jpg}\par
+		(a) Tấm gá dưới
+	\end{minipage}\hfill
+	\begin{minipage}[t]{0.46\linewidth}
+		\centering
+		\includegraphics[trim=380bp 145bp 380bp 145bp,clip,height=6.5cm]{../hardware/cad/pcb-mount/exports/mount-top.jpg}\par
+		(b) Tấm gá trên
+	\end{minipage}
+	\caption{Hai chi tiết gá bo điều khiển lên khung F450.}
+	\label{fig:design-control-mount}
+\end{figure}
 
 \clearpage
 \subsection{Tích hợp các cụm trên khung quadrotor}
@@ -33,10 +55,8 @@ Bo STM32 và module cảm biến được bố trí trên cùng một bo mạch 
 \begin{figure}[H]
 	\centering
 	\includegraphics[width=0.95\linewidth,height=13cm,keepaspectratio]{figures/ch03/sanphamhoanthien.jpg}
-	\caption{Quadrotor sau khi tích hợp cụm cơ khí, nguồn và điều khiển.}
+	\caption{Quadrotor sau khi lắp ráp.}
 	\label{fig:design-assembled-quadrotor}
 \end{figure}
 
-Cụm điều khiển được gắn trên tấm gá trung tâm, phía trên vị trí pin. Bốn cụm động cơ--cánh quạt phân bố quanh thân theo cấu hình chữ X. Dây nối các cụm được giữ dọc theo tay đòn và đưa về vùng giữa thân; bộ thu vô tuyến cùng anten được bố trí trên một tay đòn, nối với bo điều khiển bằng dây dẫn.
-
-Sau khi tích hợp, hệ động lực, nguồn điện và cụm điều khiển cùng nằm trên một kết cấu khung. Bo xử lý ở phía trên thuận tiện cho việc tiếp cận các chân kết nối, còn pin và đường cấp nguồn tập trung ở thân giữa. Cấu hình lắp ráp này tạo thành mô hình quadrotor được sử dụng trong các thử nghiệm điều khiển cân bằng ở \charef{chap:evaluation}.
+Cụm điều khiển được gắn ở giữa khung bằng cụm gá trong Hình~\ref{fig:design-control-mount}, phía trên vị trí pin. Bốn cụm động cơ--cánh quạt phân bố quanh thân theo cấu hình chữ X. Dây nối các cụm được giữ dọc theo tay đòn và đưa về vùng giữa thân; bộ thu vô tuyến cùng anten được bố trí trên một tay đòn, nối với bo điều khiển bằng dây dẫn.

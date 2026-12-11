@@ -18,11 +18,11 @@ Trên mỗi trục, sai số góc được tính bằng hiệu giữa góc ướ
 
 \subsection{Mô hình và kịch bản mô phỏng}
 
-Trong MuJoCo, quadrotor F450 được biểu diễn bằng một vật rắn có sáu bậc tự do. Hình dạng khung lấy từ mô hình CAD. Các hình khối đơn giản biểu diễn thân, tay, chân và vùng quét của cánh quạt để tính tiếp xúc với sàn. Quadrotor khởi tạo nằm ngang, đứng yên, với gốc hệ trục thân ở độ cao $0{,}5$~m so với sàn. Mô hình dùng khối lượng đo được là $1{,}09$~kg, gia tốc trọng trường $g=9{,}81$~m/s$^2$ và các mômen quán tính chính quanh trọng tâm ước lượng là $I_{xx}=0{,}00923$, $I_{yy}=0{,}00977$ và $I_{zz}=0{,}01890$~kg$\cdot$m$^2$.
+Các lượt chạy sử dụng hai cấu hình F450 trình bày ở Mục~\ref{sec:design-mujoco}. Quadrotor khởi tạo nằm ngang, đứng yên, ở độ cao $0{,}5$~m so với sàn. MuJoCo tích phân chuyển động với bước $0{,}25$~ms và lấy mẫu con quay, gia tốc kế ở $800$~Hz.
 
-Bốn lực đẩy tác dụng tại các vị trí gá động cơ theo cấu hình Quad X. Lực đẩy của động cơ thứ $i$ có độ lớn $F_i=u_iF_{i,\max}$, với $u_i$ là lệnh chuẩn hóa trong khoảng $[0,1]$ và $F_{i,\max}$ là giới hạn lực đẩy tính bằng newton. Mô hình tính mômen phản lực theo chiều quay của từng cánh quạt và bỏ qua độ trễ động cơ, lực cản khí động cùng hiệu ứng mặt đất.
+Tần số cập nhật danh định của bộ lọc Mahony và vòng tư thế lần lượt là $200$~Hz và $100$~Hz. Chương trình gọi bộ điều khiển mỗi $2$~ms. Vòng vận tốc góc cập nhật khi có mẫu con quay mới thỏa điều kiện thời gian.
 
-Mô phỏng vòng kín dùng mã C của bộ điều khiển trên STM32, biên dịch thành thư viện chạy trên máy tính. Bộ lọc Mahony ước lượng tư thế, vòng ngoài dùng luật tỉ lệ P để tạo lệnh vận tốc góc, còn vòng trong dùng PID để tạo lệnh điều khiển đưa vào bộ phân bổ Quad X. MuJoCo tích phân chuyển động với bước $0{,}25$~ms và cấp mẫu con quay, gia tốc kế ở $800$~Hz. Tín hiệu đo được đổi từ hệ thân Trước--Trái--Lên (FLU) sang Trước--Phải--Xuống (FRD) bằng cách giữ nguyên thành phần $X$ và đảo dấu $Y$, $Z$. Tần số cập nhật danh định của bộ lọc Mahony và vòng tư thế lần lượt là $200$~Hz và $100$~Hz. Chương trình gọi bộ điều khiển mỗi $2$~ms, còn vòng vận tốc góc cập nhật khi có mẫu con quay mới thỏa điều kiện thời gian.
+Các lệnh được nhận qua UDP. Thời gian trên đồ thị tính từ lúc bắt đầu mô phỏng. Mức ga được giữ cố định trong từng đoạn và vận tốc yaw đặt bằng $0$~rad/s.
 
 \begin{figure}[H]
 	\centering
@@ -31,14 +31,14 @@ Mô phỏng vòng kín dùng mã C của bộ điều khiển trên STM32, biên
 	\label{fig:mujoco-replay-commands}
 \end{figure}
 
-Các lượt mô phỏng nhận lệnh góc qua UDP và giữ ga cố định trong từng đoạn. Trong điều kiện lý tưởng, lệnh trên trục khảo sát giảm đến $-20^\circ$ rồi trở về $0^\circ$. Trong điều kiện không lý tưởng, lượt roll dùng lệnh dương trước khi trở về $0^\circ$, còn lượt pitch có hai mức giữ ở $-20^\circ$ và $+20^\circ$ (\fref{fig:mujoco-replay-commands}). Khoảng thời gian của từng lượt được giữ thống nhất giữa đồ thị góc đặt và đồ thị đáp ứng. Mốc thời gian tính từ lúc bắt đầu mô phỏng.
+Trong điều kiện lý tưởng, lệnh trên trục khảo sát giảm đến $-20^\circ$ rồi trở về $0^\circ$. Trong điều kiện không lý tưởng, lượt roll dùng lệnh dương trước khi trở về $0^\circ$, còn lượt pitch có hai mức giữ ở $-20^\circ$ và $+20^\circ$ (\fref{fig:mujoco-replay-commands}). Khoảng thời gian của từng lượt được giữ thống nhất giữa đồ thị góc đặt và đồ thị đáp ứng.
 
-Góc đặt và góc ước lượng được ghi ở $100$~mẫu/s, còn vận tốc đặt, vận tốc từ con quay sau lọc, đầu ra PID và lệnh động cơ được ghi khoảng $300$~mẫu/s. Góc thật, khi có, được quy về cùng hệ trục với góc ước lượng. Các lượt mô phỏng có chuỗi lệnh và mức ga khác nhau, nên đáp ứng được đánh giá theo từng lượt.
+Góc đặt và góc ước lượng được ghi ở $100$~mẫu/s, còn vận tốc đặt, vận tốc từ con quay sau lọc, đầu ra PID và lệnh động cơ được ghi khoảng $300$~mẫu/s. Các lượt mô phỏng có chuỗi lệnh và mức ga khác nhau, nên đáp ứng được đánh giá theo từng lượt.
 
 \subsection{Kết quả mô phỏng trong điều kiện lý tưởng}
 \label{sec:mujoco-ideal}
 
-Trong điều kiện lý tưởng, mô hình F450 đối xứng sử dụng vận tốc góc và gia tốc riêng do MuJoCo tính cho cảm biến quán tính (IMU). Chuỗi nhiễu BMI160 được tắt. Đáp ứng góc được đánh giá qua góc ước lượng.
+Ở lượt lý tưởng, chuỗi nhiễu BMI160 được tắt. Đáp ứng góc được đánh giá qua góc ước lượng.
 
 Đáp ứng roll được khảo sát trong khoảng $19$--$22$~s ở mức ga $50{,}00\%$. Đáp ứng pitch được khảo sát trong khoảng $46$--$53$~s ở mức ga $71{,}74\%$.
 
@@ -71,7 +71,7 @@ Hai lượt còn dư biên điều khiển khi đổi góc. Độ lớn cực đ
 % Dành chỗ cho dòng phụ lục cuối mục lục sau khi thêm tiểu mục đối chiếu.
 \addtocontents{toc}{\protect\enlargethispage{\baselineskip}}
 
-Mô hình không lý tưởng đặt trọng tâm lệch $10$~mm về trước và $7$~mm sang trái. Giới hạn lực đẩy của M1--M4 lần lượt là $5{,}9185$, $6{,}1054$, $6{,}5415$ và $6{,}3546$~N, tương ứng với các mức lệch $-5\%$, $-2\%$, $+5\%$ và $+2\%$ so với $6{,}23$~N. Chuỗi nhiễu con quay và gia tốc kế lấy từ $16\,288$ mẫu BMI160 ghi khi cảm biến đứng yên. Chuỗi đã được hiệu chuẩn, quy về hệ FRD, trừ trung bình theo từng trục và phát tuần hoàn ở $800$~Hz.
+Ở lượt không lý tưởng, mô hình lệch trọng tâm và giới hạn lực đẩy theo Mục~\ref{sec:design-mujoco}. Chuỗi nhiễu con quay và gia tốc kế lấy từ $16\,288$ mẫu BMI160 ghi khi cảm biến đứng yên. Chuỗi đã được hiệu chuẩn, trừ trung bình theo từng thành phần và phát tuần hoàn ở $800$~Hz.
 
 Đáp ứng roll được khảo sát trong khoảng $9$--$15$~s ở mức ga $41{,}85\%$. Đáp ứng pitch được khảo sát trong khoảng $23$--$31$~s ở mức ga $65{,}76\%$.
 
@@ -94,7 +94,7 @@ Trong các đoạn khảo sát, vận tốc roll sau lọc nằm trong khoảng 
 
 \subsection{Mô hình, cấu hình điều khiển và phương pháp thử}
 
-Mô hình quadrotor đã lắp ráp ở \fref{fig:design-assembled-quadrotor} sử dụng khung F450, bốn cụm động cơ--ESC--cánh quạt, pin LiPo 3S và bo STM32F103VET6. Bộ thu ELRS chuyển lệnh tay điều khiển qua giao thức CRSF. Cảm biến BMI160 lấy mẫu con quay và gia tốc kế ở $800$~Hz, với dải đo lần lượt là $\pm2\,000^\circ$/s và xấp xỉ $\pm157$~m/s$^2$. Sau hiệu chuẩn, vận tốc góc được biểu diễn theo rad/s trong hệ thân FRD.
+Mô hình quadrotor đã lắp ráp ở \fref{fig:design-assembled-quadrotor} sử dụng khung F450, bốn cụm động cơ--ESC--cánh quạt, pin LiPo 3S và bo STM32F103VET6. Bộ thu ELRS chuyển lệnh tay điều khiển qua giao thức CRSF. Cảm biến BMI160 lấy mẫu con quay và gia tốc kế ở $800$~Hz, với dải đo lần lượt là $\pm2\,000^\circ$/s và xấp xỉ $\pm157$~m/s$^2$. Sau hiệu chuẩn, vận tốc góc được biểu diễn theo rad/s.
 
 Bộ lọc Mahony ước lượng tư thế ở tần số danh định $200$~Hz. Vòng tư thế ở $100$~Hz tạo yêu cầu vận tốc góc roll và pitch từ sai lệch hướng trọng lực. Sau khâu giới hạn, các yêu cầu này trở thành vận tốc đặt cho vòng trong. Lệnh vận tốc yaw đến từ tay điều khiển. Vòng vận tốc góc có chu kỳ cập nhật tối thiểu $2$~ms, kết hợp với bộ phân bổ Quad X để tạo bốn lệnh lực đẩy chuẩn hóa trong khoảng $[0,1]$.
 

@@ -47,8 +47,8 @@ Lực đẩy và mô men motor lấy từ vị trí, hướng site motor và th�
 ## Cấu hình đối chứng và sai lệch
 
 [f450.xml](f450.xml) là cấu hình danh định.
-[f450-asymmetric.xml](f450-asymmetric.xml) dịch trọng tâm **5 mm về trước**
-theo +X thân FLU và dùng bốn giới hạn lực đẩy cố định khác nhau.
+[f450-asymmetric.xml](f450-asymmetric.xml) dịch trọng tâm **10 mm về trước và 7 mm sang trái**
+theo +X và +Y trong hệ thân FLU và dùng bốn giới hạn lực đẩy cố định khác nhau.
 
 | Motor | Sai lệch so với 6,23 N | Giới hạn lực đẩy |
 | ----- | ---------------------- | ---------------- |

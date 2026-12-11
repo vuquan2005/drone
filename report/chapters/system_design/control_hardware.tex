@@ -59,8 +59,6 @@ Module BMI160 trong \fref{fig:control-bmi160} đưa các chân nguồn và tín 
 	\end{thesistable}
 \end{table}
 
-Trong bảng, $g$ là gia tốc trọng trường, được dùng làm mốc biểu diễn dải đo gia tốc. Dải đo cho biết biên độ gia tốc hoặc vận tốc quay mà cảm biến có thể ghi nhận, vì thế dải đo sử dụng được lựa chọn theo mức chuyển động của quadrotor trong thí nghiệm.
-
 \clearpage
 \subsection{Tay điều khiển Jumper T20 V2}
 
@@ -83,11 +81,9 @@ Tay điều khiển Jumper T20 V2 tạo lệnh điều khiển thông qua hai c�
 		Nguồn pin & Hai cell loại 21700 \\
 		Màn hình & OLED 1,3 inch \\
 		Độ phân giải màn hình & $128\times64$ điểm ảnh \\
-		Khối lượng công bố & 443 g, chưa bao gồm pin \\
+		Khối lượng & 443 g, chưa bao gồm pin \\
 	\end{thesistable}
 \end{table}
-
-Các cần điều khiển cung cấp lệnh ga và lệnh thay đổi tư thế, còn các công tắc được gán cho những chức năng vận hành. Sự tương thích giữa tay điều khiển và bộ thu được xác lập theo cùng hệ liên lạc ELRS và băng tần sử dụng.
 
 \clearpage
 \subsection{Bộ thu ExpressLRS 2,4 GHz}
@@ -114,5 +110,3 @@ Bộ thu nhận lệnh vô tuyến từ tay điều khiển Jumper T20 V2 và ch
 		Các chân kết nối thể hiện trên module & TX, RX, VCC và GND \\
 	\end{thesistable}
 \end{table}
-
-Ở phía vô tuyến, bộ thu tiếp nhận tín hiệu từ tay điều khiển qua anten ngoài. Lệnh nhận được chuyển đến STM32 qua cặp chân TX và RX, còn hai chân VCC và GND cấp nguồn cho bộ thu. Như vậy, đường truyền lệnh và đường cấp nguồn có các chân kết nối riêng; điện áp cấp và dòng tiêu thụ được xác định theo loại module sử dụng.

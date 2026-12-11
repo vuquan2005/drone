@@ -12,27 +12,18 @@ Khả năng giữ tư thế gần nằm ngang của quadrotor được đánh gi
 
 \subsection{Mô hình và kịch bản mô phỏng}
 
-Trong MuJoCo, quadrotor F450 được biểu diễn bằng một vật rắn có sáu bậc tự do. Hình dạng khung lấy từ mô hình CAD. Các hình khối đơn giản biểu diễn thân, tay, chân và vùng quét của cánh quạt để tính tiếp xúc với sàn. Quadrotor khởi tạo nằm ngang, đứng yên, với gốc hệ trục thân ở độ cao $0{,}5$~m so với sàn. Mô hình dùng khối lượng đo được là $1{,}09$~kg, gia tốc trọng trường $g=9{,}81$~m/s$^2$ và các mômen quán tính chính quanh trọng tâm ước lượng là $I_{xx}=0{,}00923$, $I_{yy}=0{,}00977$ và $I_{zz}=0{,}01890$~kg$\cdot$m$^2$.
+Các lượt chạy sử dụng hai cấu hình F450 trình bày ở Mục~\ref{sec:design-mujoco}. Quadrotor khởi tạo nằm ngang, đứng yên, với gốc hệ trục thân ở độ cao $0{,}5$~m so với sàn. MuJoCo tích phân chuyển động với bước $0{,}25$~ms và lấy mẫu con quay, gia tốc kế ở $800$~Hz. Tín hiệu đo được đổi từ hệ thân Trước--Trái--Lên (FLU) sang Trước--Phải--Xuống (FRD) bằng cách giữ nguyên thành phần $X$ và đảo dấu $Y$, $Z$.
 
-Bốn lực đẩy tác dụng tại các vị trí gá động cơ theo cấu hình Quad X. Lực đẩy của động cơ thứ $i$ có độ lớn $F_i=u_{i}F_{i,\max}$, với $u_i$ là lệnh chuẩn hóa trong khoảng $[0,1]$ và $F_{i,\max}$ là giới hạn lực đẩy tính bằng newton. Mô hình tính mômen phản lực theo chiều quay của từng cánh quạt và bỏ qua độ trễ động cơ, lực cản khí động cùng hiệu ứng mặt đất.
+Tần số cập nhật danh định của bộ lọc Mahony và vòng tư thế lần lượt là $200$~Hz và $100$~Hz. Chương trình gọi bộ điều khiển mỗi $2$~ms. Vòng vận tốc góc cập nhật khi có mẫu con quay mới thỏa điều kiện thời gian.
 
-Mô phỏng vòng kín dùng mã C của bộ điều khiển trên STM32, biên dịch thành thư viện chạy trên máy tính. Bộ lọc Mahony ước lượng tư thế, vòng ngoài dùng luật tỉ lệ P để tạo lệnh vận tốc góc, còn vòng trong dùng PID để tạo lệnh điều khiển đưa vào bộ phân bổ Quad X. MuJoCo tích phân chuyển động với bước $0{,}25$~ms và cấp mẫu con quay, gia tốc kế ở $800$~Hz. Tín hiệu đo được đổi từ hệ thân Trước--Trái--Lên (FLU) sang Trước--Phải--Xuống (FRD) bằng cách giữ nguyên thành phần $X$ và đảo dấu $Y$, $Z$. Tần số cập nhật danh định của bộ lọc Mahony và vòng tư thế lần lượt là $200$~Hz và $100$~Hz. Chương trình gọi bộ điều khiển mỗi $2$~ms, còn vòng vận tốc góc cập nhật khi có mẫu con quay mới thỏa điều kiện thời gian.
-
-\fref{fig:mujoco-replay-commands} biểu diễn góc đặt roll và pitch trong các lượt mô phỏng nhận lệnh qua UDP. Mỗi ô dùng cùng khoảng thời gian với đồ thị đáp ứng của trục tương ứng ở hai mục sau. Thời gian tính từ lúc bắt đầu mô phỏng. Mức ga được giữ cố định trong từng đoạn.
-
-\begin{figure}[!htbp]
-	\centering
-	\input{figures/ch04/mujoco-replay-commands}
-	\caption{Góc đặt roll và pitch trong hai điều kiện mô phỏng.}
-	\label{fig:mujoco-replay-commands}
-\end{figure}
+Các lệnh được nhận qua UDP. Thời gian trên đồ thị tính từ lúc bắt đầu mô phỏng. Mức ga được giữ cố định trong từng đoạn và vận tốc yaw đặt bằng $0$~rad/s.
 
 Góc đặt và góc ước lượng được ghi ở $100$~mẫu/s, còn vận tốc đặt, vận tốc từ con quay sau lọc, đầu ra PID và lệnh động cơ được ghi khoảng $300$~mẫu/s. Góc thật, khi có, được quy về cùng hệ trục với góc ước lượng. Các lượt mô phỏng có chuỗi lệnh và mức ga khác nhau, nên đáp ứng được đánh giá theo từng lượt.
 
 \subsection{Kết quả mô phỏng trong điều kiện lý tưởng}
 \label{sec:mujoco-ideal}
 
-Trong điều kiện lý tưởng, mô hình F450 đối xứng sử dụng vận tốc góc và gia tốc riêng do MuJoCo tính cho cảm biến quán tính (IMU). Chuỗi nhiễu BMI160 được tắt. Đáp ứng góc được đánh giá qua góc ước lượng.
+Ở lượt lý tưởng, chuỗi nhiễu BMI160 được tắt. Đáp ứng góc được đánh giá qua góc ước lượng.
 
 Đáp ứng roll được khảo sát trong khoảng $19$--$22$~s ở mức ga $50{,}00\%$. Đáp ứng pitch được khảo sát trong khoảng $46$--$53$~s ở mức ga $71{,}74\%$.
 
@@ -60,7 +51,7 @@ Trong điều kiện lý tưởng, mô hình F450 đối xứng sử dụng vậ
 	\par
 \end{samepage}
 
-Góc pitch ước lượng tiến đến $-20{,}00^\circ$ trong khoảng giữ lệnh. Khi lệnh đổi chiều, phản hồi vận tốc pitch đổi dấu và nằm trong khoảng $-1{,}08$ đến $+1{,}09$~rad/s trong cả đoạn (\fref{fig:mujoco-ideal-pitch-angle} và \fref{fig:mujoco-ideal-pitch-rate}). Vận tốc yaw đặt giữ ở $0$~rad/s trong cả hai đoạn (\fref{fig:mujoco-ideal-yaw-rate}).
+Góc pitch ước lượng tiến đến $-20{,}00^\circ$ trong khoảng giữ lệnh. Khi lệnh đổi chiều, phản hồi vận tốc pitch đổi dấu và nằm trong khoảng $-1{,}08$ đến $+1{,}09$~rad/s trong cả đoạn (\fref{fig:mujoco-ideal-pitch-angle} và \fref{fig:mujoco-ideal-pitch-rate}).
 
 Độ lớn cực đại của đầu ra PID là $0{,}075$ trên trục roll và $0{,}093$ trên trục pitch khi thay đổi lệnh tương ứng. Lệnh động cơ nằm trong khoảng $0{,}461$--$0{,}539$ khi thay đổi lệnh roll và $0{,}671$--$0{,}764$ khi thay đổi lệnh pitch. Các tín hiệu đều cách biên điều khiển trong hai đoạn (\fref{fig:mujoco-ideal-pid-output} và \fref{fig:mujoco-ideal-motor-thrust}).
 
@@ -69,7 +60,7 @@ Góc pitch ước lượng tiến đến $-20{,}00^\circ$ trong khoảng giữ l
 % Dành chỗ cho dòng phụ lục cuối mục lục sau khi thêm tiểu mục đối chiếu.
 \addtocontents{toc}{\protect\enlargethispage{\baselineskip}}
 
-Mô hình không lý tưởng đặt trọng tâm lệch $10$~mm về trước và $7$~mm sang trái. Giới hạn lực đẩy của M1--M4 lần lượt là $5{,}9185$, $6{,}1054$, $6{,}5415$ và $6{,}3546$~N, tương ứng với các mức lệch $-5\%$, $-2\%$, $+5\%$ và $+2\%$ so với $6{,}23$~N. Chuỗi nhiễu con quay và gia tốc kế lấy từ $16\,288$ mẫu BMI160 ghi khi cảm biến đứng yên. Chuỗi đã được hiệu chuẩn, quy về hệ FRD, trừ trung bình theo từng trục và phát tuần hoàn ở $800$~Hz.
+Ở lượt không lý tưởng, mô hình lệch trọng tâm và giới hạn lực đẩy theo Mục~\ref{sec:design-mujoco}. Chuỗi nhiễu con quay và gia tốc kế lấy từ $16\,288$ mẫu BMI160 ghi khi cảm biến đứng yên. Chuỗi đã được hiệu chuẩn, quy về hệ FRD, trừ trung bình theo từng trục và phát tuần hoàn ở $800$~Hz.
 
 Đáp ứng roll được khảo sát trong khoảng $9$--$15$~s ở mức ga $41{,}85\%$. Đáp ứng pitch được khảo sát trong khoảng $23$--$31$~s ở mức ga $65{,}76\%$.
 
@@ -85,11 +76,11 @@ Mô hình không lý tưởng đặt trọng tâm lệch $10$~mm về trước v
 \mujocoplot{nonideal}{motor-thrust}{Lệnh lực đẩy chuẩn hóa M1--M4 khi đổi lệnh roll (trên) và pitch (dưới) trong điều kiện không lý tưởng.}
 \endgroup
 
-Góc roll đặt đạt $+12{,}83^\circ$, góc ước lượng đạt $+8{,}65^\circ$, còn góc thật đạt $+35{,}39^\circ$. Khi lệnh về $0^\circ$, góc ước lượng về gần $0^\circ$ trong khi góc thật duy trì gần $+30^\circ$ đến cuối đoạn. Vận tốc roll sau lọc nằm trong khoảng $-0{,}48$ đến $+0{,}50$~rad/s. Góc thật cho thấy thân vẫn nghiêng sau khi góc ước lượng đã trở về gần lệnh (\fref{fig:mujoco-nonideal-roll-angle} và \fref{fig:mujoco-nonideal-roll-rate}).
+Góc roll đặt đạt $+12{,}83^\circ$, góc ước lượng đạt $+8{,}65^\circ$, còn góc thật đạt $+35{,}39^\circ$. Khi lệnh về $0^\circ$, góc ước lượng về gần $0^\circ$ trong khi góc thật duy trì gần $+30^\circ$ đến cuối đoạn. Vận tốc roll sau lọc nằm trong khoảng $-0{,}48$ đến $+0{,}50$~rad/s. (\fref{fig:mujoco-nonideal-roll-angle} và \fref{fig:mujoco-nonideal-roll-rate}).
 
 Góc pitch đặt thay đổi từ $-20{,}00^\circ$ đến $+20{,}00^\circ$. Góc thật nằm trong khoảng $-16{,}69^\circ$ đến $+15{,}61^\circ$, còn góc ước lượng nằm trong khoảng $-14{,}41^\circ$ đến $+17{,}89^\circ$. Khi đổi lệnh, vận tốc pitch đặt chạm giới hạn dương $1{,}50$~rad/s, còn phản hồi sau lọc đạt $1{,}55$~rad/s (\fref{fig:mujoco-nonideal-pitch-angle} và \fref{fig:mujoco-nonideal-pitch-rate}).
 
-Vận tốc yaw đặt giữ bằng $0$~rad/s và độ lớn vận tốc yaw sau lọc dưới $0{,}006$~rad/s (\fref{fig:mujoco-nonideal-yaw-rate}). Đầu ra PID có độ lớn cực đại $0{,}108$ khi đổi lệnh roll và $0{,}269$ khi đổi lệnh pitch (\fref{fig:mujoco-nonideal-pid-output}). Lệnh động cơ nằm trong khoảng $0{,}334$--$0{,}503$ khi đổi lệnh roll và $0{,}504$--$0{,}811$ khi đổi lệnh pitch (\fref{fig:mujoco-nonideal-motor-thrust}).
+Độ lớn vận tốc yaw sau lọc dưới $0{,}006$~rad/s (\fref{fig:mujoco-nonideal-yaw-rate}). Đầu ra PID có độ lớn cực đại $0{,}108$ khi đổi lệnh roll và $0{,}269$ khi đổi lệnh pitch (\fref{fig:mujoco-nonideal-pid-output}). Lệnh động cơ nằm trong khoảng $0{,}334$--$0{,}503$ khi đổi lệnh roll và $0{,}504$--$0{,}811$ khi đổi lệnh pitch (\fref{fig:mujoco-nonideal-motor-thrust}).
 
 \section{Thực nghiệm trên mô hình quadrotor}
 \label{sec:evaluation-model-setup}

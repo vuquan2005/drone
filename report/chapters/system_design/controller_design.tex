@@ -1,0 +1,67 @@
+% !TEX root = ../../main.tex
+\section{Thiết kế bộ điều khiển cân bằng}
+\label{sec:design-controller}
+
+\subsection{Vòng vận tốc góc và phản hồi bão hòa}
+
+\begin{figure}[H]
+	\centering
+	\input{figures/ch03/rate_control}
+	\caption{Chế độ điều khiển vận tốc góc. Vòng PID được biểu diễn cho một trục.}
+	\label{fig:design-control-rate}
+\end{figure}
+
+Trong \fref{fig:design-control-rate}, sơ đồ biểu diễn một trong ba vòng PID cho roll, pitch và yaw quanh các trục $x_B$, $y_B$ và $z_B$. Sai lệch của mỗi vòng là $e=\omega_d-\omega_f$, với $\omega_d$ và $\omega_f$ lần lượt là vận tốc góc đặt và vận tốc góc đo đã xử lý, tính bằng $\mathrm{rad/s}$.
+
+Trong mô hình thiết kế, bộ phân bổ Quad X nhận tổng lực đẩy yêu cầu $T^*$ (N) và ba mômen yêu cầu để tính lực đẩy cho từng rôto.
+
+\subsubsection{Bộ PID vận tốc góc}
+
+Áp dụng luật PID ở công thức~\eqref{eq:background-rate-pid}, mômen yêu cầu tại mẫu $k$ là
+\[
+	\tau_k^*=\operatorname{sat}_{[-\tau_{\max},\tau_{\max}]}
+	\bigl(K_{P}e_k+I_k-K_{D}d_{f,k}\bigr).
+\]
+Giới hạn $\tau_{\max}$ và thành phần tích phân $I_k$ có đơn vị $\mathrm{N\,m}$. Nhánh D có hàm truyền $s/(1+\tau_{D}s)$ từ $\omega_f$ đến $d_f$, với $s$ là biến Laplace, $\tau_D$ tính bằng giây và $d_f$ tính bằng $\mathrm{rad/s^2}$.
+
+\subsubsection{Chống tích lũy khi bão hòa}
+
+Bộ điều khiển áp dụng tích phân có điều kiện theo công thức~\eqref{eq:background-conditional-integration}. Gọi $\Delta t_k$ là khoảng thời gian giữa hai lần cập nhật liên tiếp, tính bằng giây. Bước tích phân dự kiến là $\Delta I_k=K_{I}e_k\Delta t_k$. Giá trị dự kiến $I_k^*=\operatorname{sat}_{[-I_{\max},I_{\max}]}(I_{k-1}+\Delta I_k)$ có giới hạn biên độ $I_{\max}$.
+
+Đặt $v_k^*=K_{P}e_k+I_k^*-K_{D}d_{f,k}$ là mômen trước khi giới hạn nếu nhận bước tích phân. Bộ điều khiển giữ $I_k=I_{k-1}$ nếu $v_k^*>\tau_{\max}$ và $\Delta I_k>0$, nếu $v_k^*<-\tau_{\max}$ và $\Delta I_k<0$, hoặc nếu $\Delta I_k r_{\tau,k-1}>0$. Trong đó, $r_\tau=\tau^*-\tau_a$ là phần mômen còn thiếu theo mô hình phân bổ và được lấy từ mẫu trước. Trong các trường hợp còn lại, $I_k=I_k^*$.
+
+\subsubsection{Phân bổ lực đẩy Quad X}
+
+Bộ phân bổ dùng công thức~\eqref{eq:background-inverse-allocation} và xử lý giới hạn lực đẩy theo ba bước.
+
+Với bốn rôto có cùng miền lực đẩy $[f_{\min},f_{\max}]$, trước hết giảm các thành phần roll và pitch theo cùng tỉ lệ nếu độ chênh lực đẩy vượt $f_{\max}-f_{\min}$. Sau đó, giữ thành phần yaw ở mức lớn nhất theo chiều yêu cầu sao cho độ chênh vẫn trong giới hạn. Gọi $c_i$ là phần lực đẩy chênh lệch của rôto $i$ sau hai bước, tính bằng N. Giới hạn mức chung $T^*/4$ trong đoạn $[f_{\min}-\min_i c_i,\,f_{\max}-\max_i c_i]$ rồi cộng với $c_i$ để thu được $f_{i,a}$. Mômen $\tau_a$ trên mỗi trục được lấy từ $\mathbf U_a=\mathbf A\mathbf f_a$.
+
+\subsection{Vòng tư thế}
+
+Chế độ góc dùng lại vòng PID vận tốc góc và bộ phân bổ Quad X trong \fref{fig:design-control-rate}. Vòng tư thế tạo hai thành phần đặt roll và pitch, ký hiệu $\boldsymbol\omega_{d,xy}$. Giá trị đặt vận tốc góc yaw $\omega_{d,z}$ và tổng lực đẩy yêu cầu $T^*$ vẫn do người điều khiển đặt.
+
+\begin{figure}[H]
+	\centering
+	\input{figures/ch03/angle_control}
+	\caption{Chế độ điều khiển góc. Vòng vận tốc góc tạo mômen yêu cầu $\boldsymbol\tau^*$ cho bộ phân bổ Quad X trong \fref{fig:design-control-rate}.}
+	\label{fig:design-control-angle}
+\end{figure}
+
+Lệnh RC xác định góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Bộ lọc Mahony ở Mục~\ref{subsec:background-mahony} ước lượng phép quay $R$ từ hệ thân sang hệ FRU. Bộ lọc dùng vận tốc góc trung bình tính từ các mẫu trước lọc thông thấp và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp, theo Mục~\ref{sec:design-flow}. Gọi $\mathbf e_3$ là hướng xuống trong hệ Bắc--Đông--Xuống. Hướng xuống hiện tại $\mathbf d$ và hướng xuống đặt $\mathbf d_d$ trong hệ thân được xác định như sau.
+\[
+	\mathbf{d}=R^\mathsf{T}\mathbf{e}_3,\qquad
+	\mathbf{d}_d =
+	\begin{bmatrix}
+		-\sin\theta_d          \\
+		\sin\phi_d\cos\theta_d \\
+		\cos\phi_d\cos\theta_d
+	\end{bmatrix}.
+\]
+Cách biểu diễn này loại ảnh hưởng của góc hướng khỏi sai lệch nghiêng. Vectơ sai lệch nghiêng bằng hai lần phần vectơ của quaternion biểu diễn phép quay ngắn nhất giữa hai hướng xuống.
+\[
+	\mathbf{e}_{\mathrm{tilt}} =
+	\frac{\mathbf{d}_d \times \mathbf{d}}
+	{\sqrt{(1+\mathbf{d}_d^\mathsf{T}\mathbf{d})/2}}.
+\]
+
+Hai thành phần $\mathbf e_{\mathrm{tilt},xy}$ theo $x_B,y_B$ được nhân với hệ số $K_{P,\mathrm{góc}}$ và giới hạn để tạo lệnh vận tốc góc roll và pitch theo $\mathrm{rad/s}$. Vòng tư thế bỏ qua phép tính sai lệch khi hai hướng gần đối nhau vì mẫu số tiến về không.

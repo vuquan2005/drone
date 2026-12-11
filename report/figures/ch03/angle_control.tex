@@ -1,0 +1,47 @@
+\begin{tikzpicture}[
+	font=\small,
+	block/.style={draw, thick, align=center, minimum height=13mm, inner xsep=2mm},
+	sig/.style={thick, -{Latex[length=2mm]}},
+	vsig/.style={line width=1.3pt, -{Latex[length=2.5mm]}},
+	]
+	\node[block] (tilt) {Sai lệch\\nghiêng};
+	\node[block, right=14mm of tilt] (angle) {$K_{P,\mathrm{góc}}$\\và giới hạn};
+	\node[block, right=30mm of angle] (rate) {Vòng\\tốc độ góc};
+	\coordinate (command) at ([xshift=-22mm]tilt.west);
+	\draw[vsig] (command) -- node[above] {$\boldsymbol{(\phi_d,\theta_d)}$} (tilt.west);
+	\draw[vsig] (tilt.east) -- node[above] {$\mathbf e_{\mathrm{tilt},xy}$} (angle.west);
+	\draw[vsig] (angle.east) -- node[above] {$\boldsymbol\omega_{d,xy}$} (rate.west);
+	\draw[vsig] (rate.east) -- node[above] {$\boldsymbol\tau^*$} ++(11mm,0);
+
+	\coordinate (yaw) at ([yshift=11mm]command);
+	\coordinate (yaw-port) at ([yshift=2.2mm]rate.west);
+	\coordinate (yaw-turn) at ([xshift=-9mm]yaw-port);
+	\draw[sig] (yaw) -- node[above, near start] {$\omega_{d,z}$} (yaw -| yaw-turn)
+	-- (yaw-turn) -- (yaw-port);
+
+	\node[block, below=20mm of tilt] (calibration) {Hiệu chuẩn\\và đổi trục};
+	\node[block, right=14mm of calibration] (imu-filter) {Lọc IMU};
+	\node[block, right=18mm of imu-filter] (mahony) {Mahony};
+	\coordinate (imu-input) at (command |- calibration.center);
+
+	\draw[vsig] ([yshift=3.5mm]imu-input) -- node[above] {$\mathbf a_m$} ([yshift=3.5mm]calibration.west);
+	\draw[vsig] ([yshift=-3.5mm]imu-input) -- node[above] {$\boldsymbol\omega_m$} ([yshift=-3.5mm]calibration.west);
+	\draw[vsig] ([yshift=3.5mm]calibration.east) -- node[above] {$\mathbf a_B$} ([yshift=3.5mm]imu-filter.west);
+	\draw[vsig] ([yshift=-3.5mm]calibration.east) -- node[above] {$\boldsymbol\omega_B$} ([yshift=-3.5mm]imu-filter.west);
+
+	\draw[vsig] ([yshift=3.5mm]imu-filter.east)
+	-- node[above] {$\mathbf a_f$} ([yshift=3.5mm]mahony.west);
+	\coordinate (gyro-port) at ([yshift=-3.5mm]imu-filter.east);
+	\coordinate (gyro-branch) at ([xshift=9mm]gyro-port);
+	\draw[line width=1.3pt] (gyro-port) -- (gyro-branch);
+	\draw[vsig] (gyro-branch) -- ([yshift=-3.5mm]mahony.west);
+	\coordinate (gyro-return) at ([yshift=-9mm]mahony.south);
+	\draw[vsig] (gyro-branch) -- (gyro-branch |- gyro-return)
+	-- (gyro-return -| rate.south) -- (rate.south);
+	\fill (gyro-branch) circle[radius=1.4pt];
+	\node[above] at (gyro-branch) {$\boldsymbol\omega_f$};
+
+	\coordinate (attitude-return) at ([yshift=8mm]mahony.north);
+	\draw[vsig] (mahony.north) -- (attitude-return)
+	-- node[above] {$\mathbf q$} (attitude-return -| tilt.south) -- (tilt.south);
+\end{tikzpicture}

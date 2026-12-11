@@ -1,0 +1,24 @@
+\begin{tikzpicture}[
+	font=\small, node distance=7mm,
+	process/.style={draw, align=center, text width=46mm, minimum height=8mm},
+	decision/.style={draw, diamond, aspect=3.4, align=center, text width=36mm, inner sep=0pt},
+	terminal/.style={draw, rounded corners=4mm, align=center, minimum height=8mm, inner xsep=4mm},
+	flow/.style={thick, -{Latex[length=2mm]}},
+	]
+	\node[terminal] (start) {Bắt đầu};
+	\node[process, below=of start] (max) {Phát xung mức cao $2000\,\mu\mathrm{s}$};
+	\node[decision, below=of max] (abort) {Mất tín hiệu điều khiển?};
+	\node[decision, below=of abort] (switch) {Đã gạt công tắc hiệu chuẩn?};
+	\node[process, below=of switch] (min) {Phát xung mức thấp $1000\,\mu\mathrm{s}$};
+	\node[terminal, below=of min] (done) {Kết thúc};
+	\node[terminal, right=16mm of abort] (cancel) {Hủy hiệu chuẩn};
+
+	\draw[flow] (start) -- (max);
+	\draw[flow] (max) -- (abort);
+	\draw[flow] (abort) -- node[above] {Có} (cancel);
+	\draw[flow] (abort) -- node[right] {Không} (switch);
+	\draw[flow] (switch) -- node[right] {Có} (min);
+	\draw[flow] (switch.west) -- ++(-13mm,0) node[above, midway] {Không}
+	|- (abort.west);
+	\draw[flow] (min) -- (done);
+\end{tikzpicture}

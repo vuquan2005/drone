@@ -1,0 +1,39 @@
+\begin{tikzpicture}[
+	font=\small, node distance=7mm,
+	process/.style={draw, align=center, text width=46mm, minimum height=8mm},
+	decision/.style={draw, diamond, aspect=3.4, align=center, text width=42mm, inner sep=0pt},
+	terminal/.style={draw, rounded corners=4mm, align=center, minimum height=8mm, inner xsep=4mm},
+	flow/.style={thick, -{Latex[length=2mm]}},
+	]
+	\node[terminal] (start) {Bắt đầu hiệu chuẩn IMU};
+	\node[process, below=of start] (pwm) {Giữ đầu ra PWM tắt};
+	\node[decision, below=of pwm] (still) {Đứng yên đủ $3\,\mathrm{s}$?};
+	\node[process, below=of still] (gyro) {Tính độ lệch gyro};
+	\node[decision, below=of gyro] (pose) {Tư thế mới ổn định đủ $1\,\mathrm{s}$?};
+	\node[process, below=of pose] (capture) {Ghi trung bình mẫu gia tốc};
+	\node[decision, below=of capture] (complete) {Đủ sáu tư thế?};
+	\node[process, below=of complete] (calculate) {Tính hệ số gia tốc kế};
+	\node[decision, below=of calculate] (valid) {Bộ hệ số hợp lệ?};
+	\node[process, below=of valid] (save) {Lưu bộ hệ số};
+	\node[terminal, below=of save] (done) {Hoàn tất hiệu chuẩn};
+
+	\node[terminal, right=16mm of valid] (abort) {Hủy hiệu chuẩn};
+
+	\draw[flow] (start) -- (pwm);
+	\draw[flow] (pwm) -- (still);
+	\draw[flow] (still) -- node[right] {Có} (gyro);
+	\draw[flow] (still.west) -- ++(-16mm,0) node[above, midway] {Không}
+	|- ($(pwm.south)!0.5!(still.north)$);
+	\draw[flow] (gyro) -- (pose);
+	\draw[flow] (pose) -- node[right] {Có} (capture);
+	\draw[flow] (pose.east) -- ++(16mm,0) node[above, midway] {Không}
+	|- ($(gyro.south)!0.5!(pose.north)$);
+	\draw[flow] (capture) -- (complete);
+	\draw[flow] (complete) -- node[right] {Có} (calculate);
+	\draw[flow] (complete.west) -- ++(-21mm,0) node[above, midway] {Không}
+	|- (pose.west);
+	\draw[flow] (calculate) -- (valid);
+	\draw[flow] (valid) -- node[right] {Có} (save);
+	\draw[flow] (valid) -- node[above] {Không} (abort);
+	\draw[flow] (save) -- (done);
+\end{tikzpicture}

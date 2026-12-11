@@ -10,12 +10,11 @@ Bốn cụm động cơ--cánh quạt tạo lực đẩy cho quadrotor. Bộ đi
 Xét khung chữ X với bốn trục rôto đối xứng quanh trọng tâm. Chọn hệ tọa độ thân $B$ có trục $x_B$ hướng về mũi, $y_B$ sang phải và $z_B$ xuống dưới. Góc lăn (roll), góc chúc ngóc (pitch) và góc hướng (yaw) mô tả tư thế của thân. Gần trạng thái nằm ngang, biến thiên của ba góc lần lượt gắn với chuyển động quay quanh $x_B$, $y_B$ và $z_B$. Quy ước này được dùng xuyên suốt khi tính góc từ cảm biến và xác định dấu lệnh điều khiển.
 
 Nhìn từ trên xuống, đánh số rôto theo chiều kim đồng hồ, bắt đầu từ vị trí trước bên phải. Rôto 1, 2, 3 và 4 lần lượt nằm ở trước phải, sau phải, sau trái và trước trái. Chọn rôto 1 và 3 quay ngược chiều kim đồng hồ (CCW), rôto 2 và 4 quay cùng chiều kim đồng hồ (CW). Hai rôto đối diện quay cùng chiều, còn hai rôto kề nhau quay ngược chiều.
-% Cần bổ sung: đối chiếu cấu hình khung, số thứ tự và chiều quay động cơ với mô hình lắp ráp thực tế.
 
 \begin{figure}[H]
 	\centering
 	\input{figures/ch02/quadrotor_layout.tex}
-	\caption{Quy ước cấu hình quadrotor chữ X, chiều quay rôto và hệ trục tọa độ thân khi nhìn từ trên xuống.}
+	\caption{Hệ trục thân và chiều quay rôto của Quad X (nhìn từ trên).}
 	\label{fig:background-layout}
 \end{figure}
 
@@ -41,15 +40,6 @@ Gọi $f_i$ là độ lớn lực đẩy của rôto thứ $i$. Trong miền là
 	\label{eq:background-rotor-force}
 \end{equation}
 Tốc độ góc $\Omega_i$ tính bằng rad/s, lực đẩy $f_i$ bằng N và mômen cản $Q_i$ bằng N$\cdot$m. Hệ số $c_T$ có đơn vị $\mathrm{N\,s^2/rad^2}$, còn $c_Q$ có đơn vị $\mathrm{N\,m\,s^2/rad^2}$. Để lập mô hình đối xứng, coi bốn cụm động lực có cùng $c_T$, $c_Q$ và giữ các hệ số này không đổi trong miền đang xét. Sai khác giữa các cụm sẽ xuất hiện dưới dạng sai lệch lực đẩy và mômen khi hệ thống vận hành.
-% Cần bổ sung: thông số hoặc dữ liệu đo để xác định c_T, c_Q cho cụm động cơ--cánh quạt sử dụng.
-
-Ảnh hưởng của đường kính cánh có thể thấy rõ khi viết lực đẩy theo mật độ không khí và tốc độ quay. Với hệ số lực đẩy không thứ nguyên $C_T$, ta có
-\begin{equation}
-	f_i=C_T\rho n_i^2D^4,\qquad n_i=\frac{\Omega_i}{2\pi},\qquad
-	c_T=\frac{C_T\rho D^4}{4\pi^2}.
-	\label{eq:background-propeller-scaling}
-\end{equation}
-Trong biểu thức trên, $\rho$ tính bằng kg/m$^3$, đường kính $D$ bằng m và tốc độ quay $n_i$ bằng vòng/s. Khi giữ $n_i$, $\rho$ và $C_T$ cố định, lực đẩy tăng theo $D^4$. Tuy nhiên, $C_T$ còn thay đổi theo hình dạng cánh, số Reynolds và dòng khí tới~\cite{deters2014reynolds}. Mặt khác, cánh lớn hơn làm thay đổi tải động cơ, nên cùng một mức lệnh ESC có thể cho tốc độ quay khác. Vì thế, quan hệ theo đường kính được dùng để phân tích xu hướng, còn đặc tính lực đẩy của cụm động lực được xác định theo điều kiện vận hành của cụm đó.
 
 Cộng lực đẩy của bốn rôto thu được
 \begin{equation}

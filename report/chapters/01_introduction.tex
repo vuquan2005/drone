@@ -52,21 +52,21 @@ Các nhiệm vụ chuyên môn gồm thiết lập mô hình động lực học
 \begingroup
 \setlength{\intextsep}{4pt plus 1pt minus 1pt}
 
-Cách bố trí bốn rôto quyết định cánh tay đòn của lực đẩy khi tạo mômen lăn (roll) quanh trục dọc và mômen chúc ngóc (pitch) quanh trục ngang. Bên cạnh hai cấu hình cơ bản Quad X và Quad + được Zhang và cộng sự mô tả~\cite{zhang2014quadrotorSurvey}, phần khảo sát xét thêm Quad H và Quad V. Trong các hình nhìn từ trên xuống, mỗi vòng tròn đánh dấu một cụm động cơ--cánh quạt, còn hai mũi tên xuất phát từ gốc biểu diễn các trục thân theo quy ước Trước--Phải--Xuống (FRD). Chiều dương của $x$ hướng về phía trước và của $y$ hướng sang phải.
+Cách bố trí bốn rôto quyết định cánh tay đòn của lực đẩy khi tạo mômen lăn (roll) quanh trục dọc và mômen chúc ngóc (pitch) quanh trục ngang. Phần khảo sát xét bốn cấu hình Quad X, Quad +, Quad H và Quad V. Trong các hình nhìn từ trên xuống, mỗi vòng tròn đánh dấu một cụm động cơ--cánh quạt, còn hai mũi tên xuất phát từ gốc biểu diễn các trục thân theo quy ước Trước--Phải--Xuống (FRD). Chiều dương của $x$ hướng về phía trước và của $y$ hướng sang phải.
 
 \input{figures/ch01/quadrotor_frames}
 
 \begin{samepage}
-\subsubsection{Quad X}
+	\subsubsection{Quad X}
 
-Khung Quad X có bốn tay đòn tỏa chéo từ tấm trung tâm, tạo thành hình chữ X khi nhìn từ trên xuống. Mỗi tay đòn mang một động cơ ở đầu ngoài, với hai động cơ phía trước và hai động cơ phía sau. Hướng tiến nằm dọc theo đường phân giác giữa hai tay đòn phía trước~\cite{px4QuadrotorXAirframes}.
-\par\nobreak
-\begin{figure}[H]
-	\centering
-	\quadrotorframeview{(-1.15,-1.15) -- (1.15,1.15) (-1.15,1.15) -- (1.15,-1.15)}{-1.15/1.15,1.15/1.15,-1.15/-1.15,1.15/-1.15}
-	\caption{Cấu hình Quad X.}
-	\label{fig:introduction-quad-x}
-\end{figure}
+	Khung Quad X có bốn tay đòn tỏa chéo từ tấm trung tâm, tạo thành hình chữ X khi nhìn từ trên xuống. Mỗi tay đòn mang một động cơ ở đầu ngoài, với hai động cơ phía trước và hai động cơ phía sau. Hướng tiến nằm dọc theo đường phân giác giữa hai tay đòn phía trước.
+	\par\nobreak{}
+	\begin{figure}[H]
+		\centering
+		\quadrotorframeview{(-1.15,-1.15) -- (1.15,1.15) (-1.15,1.15) -- (1.15,-1.15)}{-1.15/1.15,1.15/1.15,-1.15/-1.15,1.15/-1.15}
+		\caption{Cấu hình Quad X.}
+		\label{fig:introduction-quad-x}
+	\end{figure}
 \end{samepage}
 
 Ưu điểm của Quad X là cả bốn rôto cùng tham gia tạo mômen hiệu chỉnh cho từng trục roll và pitch. Khi bốn động cơ nằm ở các đỉnh của hình vuông có tâm trùng với trọng tâm, các cánh tay đòn có cùng độ lớn trên hai trục, giúp đơn giản hóa việc xác định hệ số phân bổ lực đẩy.
@@ -75,16 +75,16 @@ Nhược điểm là khi hiệu chỉnh đồng thời roll và pitch, lệnh c�
 
 \newpage
 \begin{samepage}
-\subsubsection{Quad +}
+	\subsubsection{Quad +}
 
-Khung Quad + có bốn tay đòn xếp hình chữ cộng dọc theo hai trục thân. Các động cơ nằm ở đầu tay đòn trước, sau, trái và phải. Hướng tiến trùng với tay đòn mang động cơ trước.
-\par\nobreak
-\begin{figure}[H]
-	\centering
-	\quadrotorframeview{(-1.4,0) -- (1.4,0) (0,-1.4) -- (0,1.4)}{-1.4/0,1.4/0,0/1.4,0/-1.4}
-	\caption{Cấu hình Quad +.}
-	\label{fig:introduction-quad-plus}
-\end{figure}
+	Khung Quad + có bốn tay đòn xếp hình chữ cộng dọc theo hai trục thân. Các động cơ nằm ở đầu tay đòn trước, sau, trái và phải. Hướng tiến trùng với tay đòn mang động cơ trước.
+	\par\nobreak{}
+	\begin{figure}[H]
+		\centering
+		\quadrotorframeview{(-1.4,0) -- (1.4,0) (0,-1.4) -- (0,1.4)}{-1.4/0,1.4/0,0/1.4,0/-1.4}
+		\caption{Cấu hình Quad +.}
+		\label{fig:introduction-quad-plus}
+	\end{figure}
 \end{samepage}
 
 Ưu điểm là phân bổ lực đẩy đơn giản vì mỗi trục có một cặp động cơ riêng. Cặp trái--phải tạo mômen roll, còn cặp trước--sau tạo mômen pitch.
@@ -93,16 +93,16 @@ Nhược điểm là mỗi trục chỉ huy động được hai rôto, nên mô
 
 \pagebreak[0]
 \begin{samepage}
-\subsubsection{Quad H}
+	\subsubsection{Quad H}
 
-Khung Quad H gồm hai thanh dọc song song nối với nhau ở giữa bằng một thân ngang. Hai đầu của mỗi thanh là tay đòn mang động cơ, đưa bốn động cơ đến bốn góc của một hình chữ nhật. Hướng tiến song song với hai thanh dọc và đi giữa cặp động cơ trước.
-\par\nobreak
-\begin{figure}[H]
-	\centering
-	\quadrotorframeview{(-0.95,-1.25) -- (-0.95,1.25) (0.95,-1.25) -- (0.95,1.25) (-0.95,0) -- (0.95,0)}{-0.95/1.25,0.95/1.25,-0.95/-1.25,0.95/-1.25}
-	\caption{Cấu hình Quad H.}
-	\label{fig:introduction-quad-h}
-\end{figure}
+	Khung Quad H gồm hai thanh dọc song song nối với nhau ở giữa bằng một thân ngang. Hai đầu của mỗi thanh là tay đòn mang động cơ, đưa bốn động cơ đến bốn góc của một hình chữ nhật. Hướng tiến song song với hai thanh dọc và đi giữa cặp động cơ trước.
+	\par\nobreak{}
+	\begin{figure}[H]
+		\centering
+		\quadrotorframeview{(-0.95,-1.25) -- (-0.95,1.25) (0.95,-1.25) -- (0.95,1.25) (-0.95,0) -- (0.95,0)}{-0.95/1.25,0.95/1.25,-0.95/-1.25,0.95/-1.25}
+		\caption{Cấu hình Quad H.}
+		\label{fig:introduction-quad-h}
+	\end{figure}
 \end{samepage}
 
 Ưu điểm là phần thân ngang tạo mặt lắp thuận tiện cho pin và bo điều khiển gần trọng tâm.
@@ -111,16 +111,16 @@ Nhược điểm là khung có thể xoắn dưới tải lệch nếu các than
 
 \pagebreak[0]
 \begin{samepage}
-\subsubsection{Quad V}
+	\subsubsection{Quad V}
 
-Ở dạng Quad V mở về phía trước, hai nhánh khung đối xứng qua trục dọc và loe dần về phía mũi. Mỗi nhánh có một tay đòn trước và một tay đòn sau mang động cơ ở đầu ngoài. Cặp động cơ trước cách nhau xa hơn cặp sau, tạo thành bố trí hình thang khi nhìn từ trên xuống. Hướng tiến trùng với trục đối xứng và đi qua khoảng giữa cặp động cơ trước.
-\par\nobreak
-\begin{figure}[H]
-	\centering
-	\quadrotorframeview{(-0.78,-1.15) -- (-1.48,1.15) (0.78,-1.15) -- (1.48,1.15) (-1.13,0) -- (1.13,0)}{-1.48/1.15,1.48/1.15,-0.78/-1.15,0.78/-1.15}
-	\caption{Cấu hình Quad V.}
-	\label{fig:introduction-quad-v}
-\end{figure}
+	Ở dạng Quad V mở về phía trước, hai nhánh khung đối xứng qua trục dọc và loe dần về phía mũi. Mỗi nhánh có một tay đòn trước và một tay đòn sau mang động cơ ở đầu ngoài. Cặp động cơ trước cách nhau xa hơn cặp sau, tạo thành bố trí hình thang khi nhìn từ trên xuống. Hướng tiến trùng với trục đối xứng và đi qua khoảng giữa cặp động cơ trước.
+	\par\nobreak{}
+	\begin{figure}[H]
+		\centering
+		\quadrotorframeview{(-0.78,-1.15) -- (-1.48,1.15) (0.78,-1.15) -- (1.48,1.15) (-1.13,0) -- (1.13,0)}{-1.48/1.15,1.48/1.15,-0.78/-1.15,0.78/-1.15}
+		\caption{Cấu hình Quad V.}
+		\label{fig:introduction-quad-v}
+	\end{figure}
 \end{samepage}
 
 Ưu điểm là cặp tay đòn loe ra tạo thêm khoảng trống giữa hai cụm động cơ phía trước để bố trí thiết bị ở vùng mũi, đồng thời giữ phần đuôi gọn theo phương ngang.
@@ -131,13 +131,13 @@ Nhược điểm là rôto trước có cánh tay đòn đối với trục roll
 
 \pagebreak[0]
 \begin{samepage}
-\subsection{Lựa chọn cấu hình cho đề tài}
-\label{subsec:introduction-configuration-selection}
+	\subsection{Lựa chọn cấu hình cho đề tài}
+	\label{subsec:introduction-configuration-selection}
 
-Về phân bổ lực đẩy, Quad + có ưu điểm là mỗi trục dùng một cặp rôto riêng. Quad H dạng chữ nhật có cánh tay đòn khác nhau giữa hai trục, còn Quad V có cánh tay đòn tạo mômen roll khác nhau giữa cặp rôto trước và cặp rôto sau. Quad X huy động cả bốn rôto để tạo mômen trên từng trục. Khi các rôto nằm ở bốn đỉnh của hình vuông có tâm trùng với trọng tâm, các cánh tay đòn có cùng độ lớn, giúp đơn giản hóa việc phân bổ lực đẩy.
+	Về phân bổ lực đẩy, Quad + có ưu điểm là mỗi trục dùng một cặp rôto riêng. Quad H dạng chữ nhật có cánh tay đòn khác nhau giữa hai trục, còn Quad V có cánh tay đòn tạo mômen roll khác nhau giữa cặp rôto trước và cặp rôto sau. Quad X huy động cả bốn rôto để tạo mômen trên từng trục. Khi các rôto nằm ở bốn đỉnh của hình vuông có tâm trùng với trọng tâm, các cánh tay đòn có cùng độ lớn, giúp đơn giản hóa việc phân bổ lực đẩy.
 
-Ở Quad X, lệnh hiệu chỉnh đồng thời roll và pitch có thể cộng dồn và làm lực đẩy của một rôto chạm giới hạn. Xét khả năng huy động rôto trên từng trục và cách phân bổ lực đẩy, Quad X phù hợp hơn với mục tiêu khảo sát cân bằng quanh tư thế nằm ngang của đề tài.
-\par
+	Ở Quad X, lệnh hiệu chỉnh đồng thời roll và pitch có thể cộng dồn và làm lực đẩy của một rôto chạm giới hạn. Xét khả năng huy động rôto trên từng trục và cách phân bổ lực đẩy, Quad X phù hợp hơn với mục tiêu khảo sát cân bằng quanh tư thế nằm ngang của đề tài.
+	\par
 \end{samepage}
 
 \section{Đối tượng và phạm vi nghiên cứu}
@@ -149,7 +149,6 @@ Trong phạm vi lý thuyết đang khảo sát, cân bằng được hiểu là 
 
 Chuyển động yaw được xét trong mô hình tổng quát để mô tả mômen phản lực và quan hệ giữa các chuyển động quay. Phần tổng hợp luật điều khiển tập trung vào roll và pitch. Ổn định hai góc này không đồng thời bảo đảm giữ độ cao hoặc vị trí, vì chuyển động tịnh tiến còn phụ thuộc vào tổng lực đẩy và các lực bên ngoài.
 
-% Cần bổ sung: xác nhận cấu hình phần cứng thực tế, phạm vi điều khiển yaw và hình thức kiểm chứng của nhóm.
 Phạm vi trình bày hiện gồm cơ sở mô hình hóa và phương án thiết kế điều khiển. Các tham số phần cứng, mức độ triển khai chương trình và điều kiện kiểm chứng cụ thể cần được xác lập từ hệ thống của đề tài. Kết luận về khả năng vận hành được giới hạn theo mô hình và dữ liệu kiểm chứng tương ứng; với phép thử trên bệ, ảnh hưởng của liên kết cơ khí phải được xét cùng chuyển động quay.
 
 \section{Phương pháp nghiên cứu}
@@ -163,7 +162,6 @@ Mô hình động lực học được thiết lập theo phương pháp Newton-
 
 Chương trình điều khiển thực hiện việc thu nhận dữ liệu, ước lượng tư thế, tính toán điều khiển và cập nhật lệnh động cơ theo chu kỳ. Việc kiểm chứng từng khối tập trung vào chiều trục cảm biến, dấu phản hồi, chiều mômen và thời gian thực hiện. Các điều kiện này giúp phân biệt sai lệch do quy ước hoặc kết nối với sai lệch do hệ số điều khiển.
 
-% Cần bổ sung: hình thức kiểm chứng, điều kiện thử, dữ liệu đã thu được và các ngưỡng chất lượng điều khiển được chấp nhận.
 Phương án đánh giá dự kiến xét đáp ứng khi có góc lệch ban đầu, thay đổi nhỏ của góc đặt hoặc tác động gây nhiễu mômen. Góc đặt, góc phản hồi, vận tốc góc và lệnh động cơ là các đại lượng phục vụ phân tích. Sai lệch bám, dao động trong trạng thái xác lập, độ quá điều chỉnh và thời gian khôi phục được tính theo cùng điều kiện đánh giá. Các chỉ tiêu này phản ánh đáp ứng của vòng điều khiển; việc xác định độ chính xác tuyệt đối của góc đòi hỏi phép đo tham chiếu độc lập.
 \par
 \endgroup

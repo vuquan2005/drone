@@ -7,7 +7,7 @@
 \begin{figure}[H]
 	\centering
 	\input{figures/ch03/rate_control}
-	\caption{Chế độ điều khiển vận tốc góc. Vòng PID được biểu diễn cho một trục.}
+	\caption{Sơ đồ điều khiển vận tốc góc.}
 	\label{fig:design-control-rate}
 \end{figure}
 
@@ -38,12 +38,12 @@ Với bốn rôto có cùng miền lực đẩy $[f_{\min},f_{\max}]$, trước 
 
 \subsection{Vòng tư thế}
 
-Chế độ góc dùng lại vòng PID vận tốc góc và bộ phân bổ Quad X trong \fref{fig:design-control-rate}. Vòng tư thế tạo hai thành phần đặt roll và pitch, ký hiệu $\boldsymbol\omega_{d,xy}$. Giá trị đặt vận tốc góc yaw $\omega_{d,z}$ và tổng lực đẩy yêu cầu $T^*$ vẫn do người điều khiển đặt.
+Chế độ góc dùng lại vòng PID vận tốc góc và bộ phân bổ Quad X trong \fref{fig:design-control-rate}. Vòng vận tốc góc tạo mômen yêu cầu $\boldsymbol\tau^*$ cho bộ phân bổ. Vòng tư thế tạo hai thành phần đặt roll và pitch, ký hiệu $\boldsymbol\omega_{d,xy}$. Giá trị đặt vận tốc góc yaw $\omega_{d,z}$ và tổng lực đẩy yêu cầu $T^*$ vẫn do người điều khiển đặt.
 
 \begin{figure}[H]
 	\centering
 	\input{figures/ch03/angle_control}
-	\caption{Chế độ điều khiển góc. Vòng vận tốc góc tạo mômen yêu cầu $\boldsymbol\tau^*$ cho bộ phân bổ Quad X trong \fref{fig:design-control-rate}.}
+	\caption{Sơ đồ điều khiển góc.}
 	\label{fig:design-control-angle}
 \end{figure}
 

@@ -5,11 +5,11 @@
 \section{Mục tiêu và tiêu chí đánh giá}
 \label{sec:evaluation-setup}
 
-Quá trình đánh giá tập trung vào khả năng giữ tư thế của quadrotor sử dụng bộ điều khiển trên STM32. Phạm vi khảo sát gồm góc lăn (roll) $\phi$ và góc chúc ngóc (pitch) $\theta$ quanh tư thế nằm ngang. Các đoạn giữ nguyên lệnh dùng để đánh giá độ lệch và mức dao động quanh góc đặt. Các đoạn đổi lệnh dùng để đánh giá khả năng bám góc mới và trở về gần tư thế nằm ngang khi góc đặt về $0^\circ$.
+Quá trình đánh giá tập trung vào khả năng giữ tư thế của quadrotor sử dụng bộ điều khiển trên STM32. Phạm vi khảo sát gồm góc lăn (roll) $\phi$ và góc chúc ngóc (pitch) $\theta$ quanh tư thế cân bằng.
 
-Bộ điều khiển trước hết được khảo sát trên MuJoCo trong điều kiện lý tưởng và không lý tưởng. Trong thực nghiệm, bộ gá gimbal giới hạn chuyển động tịnh tiến của quadrotor, cho phép khảo sát chuyển động quay để phục vụ hiệu chỉnh tham số điều khiển. Thử nghiệm bay tự do nhằm đánh giá đáp ứng tư thế khi quadrotor chuyển động ngoài bộ gá.
+Bộ điều khiển trước hết được khảo sát trong môi trường mô phỏng MuJoCo trên mô hình lý tưởng và không lý tưởng. Trong thực nghiệm, bộ gá gimbal giới hạn chuyển động tịnh tiến của quadrotor, cho phép khảo sát chuyển động quay để phục vụ hiệu chỉnh tham số điều khiển. Thử nghiệm bay tự do nhằm đánh giá đáp ứng tư thế khi quadrotor hoạt động.
 
-Trên mỗi trục, sai số góc được tính bằng hiệu giữa góc ước lượng và góc đặt tại cùng thời điểm. Với đoạn giữ lệnh, đáp ứng được đánh giá qua sai số trung bình, khoảng biến thiên của góc ước lượng và căn bậc hai của trung bình bình phương sai số (RMSE), tính theo độ. Với đoạn có đổi lệnh, đối chiếu biên độ góc ước lượng với biên độ lệnh và xét sai lệch còn lại sau khi góc đặt trở về $0^\circ$.
+Trên mỗi trục, sai số góc được tính bằng hiệu giữa góc ước lượng và góc đặt tại cùng thời điểm. Với đoạn có đổi lệnh, đối chiếu biên độ góc ước lượng với biên độ lệnh và xét sai lệch còn lại sau khi góc đặt trở về $0^\circ$.
 
 Đồ thị vận tốc góc cho biết đáp ứng vòng trong theo lệnh trên cả ba trục. Đầu ra bộ điều khiển và lệnh động cơ cho biết mức điều khiển cần thiết khi đổi góc hoặc giữ tư thế, đồng thời giúp nhận biết thời điểm tín hiệu chạm giới hạn.
 

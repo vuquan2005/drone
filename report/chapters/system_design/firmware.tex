@@ -1,68 +1,35 @@
 % !TEX root = ../../main.tex
-\section{Xây dựng firmware điều khiển trên STM32}
+\section{Triển khai firmware điều khiển trên STM32}
 \label{sec:design-firmware}
 
-Chương trình khởi tạo ngoại vi tại \texttt{Core/main}, sau đó chuyển việc điều phối cho \texttt{runtime}. Trong chế độ vận hành, \texttt{runtime} tiếp nhận lệnh CRSF từ bộ thu ExpressLRS qua UART và chuyển lệnh đã giải mã cho \texttt{App}. Lớp \texttt{App} quản lý trạng thái hệ thống, xử lý mẫu IMU và điều phối cập nhật đầu ra. Lớp \texttt{BSP} giao tiếp với IMU qua SPI và phát PWM qua TIM4. Các thuật toán lọc, ước lượng và điều khiển nằm trong \texttt{Control}, nhận dữ liệu và thời gian qua đối số hàm.
+\subsection{Cấu hình và thực thi điều khiển}
 
-Sau khi reset, firmware chờ chọn chế độ và giữ PWM tắt. Yêu cầu chọn từ bộ thu phải ổn định qua các khung lệnh mới trong ít nhất $500\,\mathrm{ms}$. Khi đã chọn, firmware giữ chế độ đó đến lần reset tiếp theo.\ \tref{tab:design-runtime-modes} tóm tắt các chế độ ở cấp \texttt{runtime}. Mục~\ref{sec:design-flow} trình bày luồng xử lý khi vận hành và khi hiệu chuẩn IMU, ESC.
+STM32CubeMX được dùng để cấu hình xung nhịp và ngoại vi. Firmware được biên dịch bằng GNU Arm thông qua CMake và Ninja. IMU BMI160 giao tiếp qua SPI, còn bộ định thời TIM4 phát PWM cho bốn ESC.
 
-\begin{table}[htbp]
+\begin{table}[H]
 	\centering
-	\caption{Các chế độ hoạt động của firmware.}
-	\label{tab:design-runtime-modes}
-	\begin{tabular}{@{}lp{0.68\linewidth}@{}}
-		\hline
-		Chế độ                 & Chức năng                                                                             \\
-		\hline
-		\texttt{BOOT\_SELECT}  & Chờ yêu cầu chọn chế độ sau reset và giữ PWM tắt.                                     \\
-		\texttt{FLIGHT}        & Chạy ứng dụng điều khiển. Trạng thái an toàn quyết định lệnh xuất ra động cơ.         \\
-		\texttt{IMU\_CALIB}    & Hiệu chuẩn IMU theo Mục~\ref{subsec:design-imu-calibration} và giữ PWM tắt.           \\
-		\texttt{ESC\_CALIB}    & Phát chuỗi xung hiệu chuẩn ESC theo Mục~\ref{subsec:design-esc-calibration}.          \\
-		\texttt{FLASH\_EXPORT} & Xuất bản ghi thí nghiệm qua giao diện gỡ lỗi SEGGER RTT nếu firmware hỗ trợ. PWM tắt. \\
-		\texttt{FLASH\_ERASE}  & Xóa vùng lưu bản ghi sau một bước xác nhận riêng. PWM tắt.                            \\
-		\hline
-	\end{tabular}
-\end{table}
-
-Cấu hình biên dịch mặc định chọn BMI160, phù hợp với module trình bày trong phần phần cứng. Trong chế độ điều khiển, trạng thái lệnh vô tuyến và phản hồi IMU tham gia quyết định cho phép xuất lệnh động cơ. Khi điều kiện vận hành bị mất, ứng dụng thực hiện xử lý lỗi và dừng đầu ra theo trạng thái hệ thống.
-
-\begin{table}[htbp]
-	\centering
-	\caption{Lịch cập nhật danh định trong cấu hình firmware.}
+	\caption{Tốc độ lấy mẫu và điều kiện cập nhật điều khiển.}
 	\label{tab:design-control-schedule}
-	\begin{tabular}{@{}lll@{}}
+	\begin{tabular}{|l|p{0.60\linewidth}|}
 		\hline
-		Khối             & Tần số             & Căn cứ trong mã                \\
-		\hline
-		IMU              & $800\,\mathrm{Hz}$ & \texttt{BSP\_IMU\_ODR\_HZ}     \\
-		Ước lượng Mahony & $200\,\mathrm{Hz}$ & \texttt{MAHONY\_HZ}            \\
-		Vòng tư thế      & $100\,\mathrm{Hz}$ & \texttt{ATTITUDE\_CONTROL\_HZ} \\
-		Vòng vận tốc góc & $500\,\mathrm{Hz}$ & \texttt{RATE\_PERIOD\_US}      \\
-		\hline
+		\textbf{Khối}    & \textbf{Tần số hoặc điều kiện cập nhật}                                     \\ \hline
+		IMU BMI160       & Tốc độ dữ liệu đầu ra $800\,\mathrm{Hz}$.                                   \\ \hline
+		Ước lượng Mahony & $200\,\mathrm{Hz}$.                                                         \\ \hline
+		Vòng tư thế      & $100\,\mathrm{Hz}$.                                                         \\ \hline
+		Vòng vận tốc góc & Có mẫu IMU mới và đã qua ít nhất $2\,\mathrm{ms}$ kể từ lần cập nhật trước. \\ \hline
 	\end{tabular}
 \end{table}
 
-Ở lịch danh định trong \tref{tab:design-control-schedule}, Mahony cập nhật sau mỗi bốn khoảng mẫu IMU và vòng tư thế dùng mỗi hai lần cập nhật ước lượng. Vòng vận tốc góc chạy khi có mẫu IMU mới và dấu thời gian đọc mẫu đã cách lần cập nhật trước ít nhất $2\,\mathrm{ms}$. Chênh lệch hai dấu thời gian đọc được đổi từ micro giây sang giây để làm $\Delta t_k$ cho cả nhánh I và nhánh D. Mẫu đầu tiên dùng để thiết lập mốc thời gian. Nếu hai dấu thời gian trùng nhau tại đầu vào của khối tính toán hoặc khoảng cách vượt $20\,\mathrm{ms}$, khối đặt lại trạng thái vòng vận tốc góc.
+Mahony cập nhật sau mỗi bốn khoảng mẫu IMU và vòng tư thế dùng mỗi hai lần cập nhật ước lượng. Với vòng vận tốc góc, ngưỡng $2\,\mathrm{ms}$ xác định khoảng chờ tối thiểu. Thời điểm chạy còn phụ thuộc vào việc có mẫu IMU mới hay không.
 
-Lệnh cần roll, pitch và yaw sau giải mã được biểu diễn trong đoạn $[-1,1]$. Trong chế độ vận tốc góc, firmware nhân từng lệnh cần với giới hạn vận tốc góc của trục tương ứng để tạo $\omega_d$. Kênh ga cho giá trị $u_{\mathrm{ga}}\in[0,1]$ làm mức lệnh chung cho bốn động cơ.
+Vòng vận tốc góc lấy hiệu hai dấu thời gian đọc mẫu để xác định bước tính $\Delta t_k$ theo giây cho nhánh I và D. Nhánh D dùng sai phân của vận tốc góc đo và bộ lọc bậc nhất rời rạc hóa bằng Euler lùi. Trạng thái vòng vận tốc góc được đặt lại nếu khoảng thời gian đưa vào khối tính toán bằng không hoặc vượt $20\,\mathrm{ms}$.
 
-Nhánh D dùng sai phân của vận tốc góc đo và rời rạc hóa bộ lọc bậc nhất bằng Euler lùi
-\[
-	d_{f,k}=d_{f,k-1}+\frac{\Delta t_k}{\tau_D+\Delta t_k}
-	\left(\frac{\omega_{f,k}-\omega_{f,k-1}}{\Delta t_k}-d_{f,k-1}\right).
-\]
-Sai phân được đặt bằng không ở lần tính PID đầu tiên. Phần lệnh còn thiếu từ bộ phân bổ cũng được khởi tạo bằng không.
+Firmware đổi lệnh chuẩn hóa của mỗi rôto trong đoạn $[0,1]$ sang độ rộng xung từ $1000$ đến $2000\,\mu\mathrm{s}$. TIM4 áp dụng đồng thời giá trị mới cho bốn kênh PWM.
 
-PID dùng số dấu phẩy động để tính lệnh chuẩn hóa $u_j$ theo từng trục. Các hệ số $K_{P,j}^{(u)}$, $K_{I,j}^{(u)}$ và $K_{D,j}^{(u)}$ ở thang lệnh này lần lượt có đơn vị $\mathrm{s/rad}$, $\mathrm{rad^{-1}}$ và $\mathrm{s^2/rad}$. Giới hạn đầu ra và giới hạn tích phân cũng được đặt trên cùng thang lệnh. Khi tổ hợp lệnh nằm trong miền khả thi, bộ phân bổ tính
-\[
-	\mathbf m=u_{\mathrm{ga}}\mathbf 1+\tfrac12 S\mathbf u,
-	\qquad
-	\mathbf u_{\mathrm{th}}=\tfrac12 S^\mathsf{T}\mathbf m.
-\]
-Ở đây $\mathbf u$ là vectơ lệnh roll, pitch và yaw, $\mathbf 1$ là vectơ bốn phần tử bằng một, còn mỗi cột của $S$ lấy dấu từ hàng mômen tương ứng của ma trận $\mathbf A$ trong công thức~\eqref{eq:background-allocation-matrix}. Khi có bão hòa, bộ phân bổ áp dụng thứ tự ưu tiên roll và pitch, yaw, rồi ga chung như trong thiết kế, với miền lệnh động cơ $m_i\in[0,1]$. Hiệu $\mathbf u-\mathbf u_{\mathrm{th}}$ được đưa về PID ở mẫu sau. Quan hệ lực đẩy trong mục thiết kế dùng để xác định dấu và nguyên tắc phân bổ. Khi vận hành, firmware tính trực tiếp trên lệnh ESC và không đo lực đẩy hay mômen.
+\subsection{Gỡ lỗi, thu thập và xuất dữ liệu}
 
-Trước khi phân bổ, firmware lượng tử hóa lệnh theo dạng điểm cố định Q15 trong số nguyên có dấu 32 bit. Giá trị nguyên $n$ biểu diễn lệnh $n/32768$. Các phép làm tròn và chia nguyên tạo sai khác lượng tử hóa so với biểu thức số thực. Phần lệnh còn thiếu sau phân bổ được đổi lại sang số dấu phẩy động cho lần cập nhật PID kế tiếp.
+Khi thử trên bàn, máy tính kết nối với STM32 qua bộ gỡ lỗi ST-LINK và giao diện SWD. OpenOCD đọc dữ liệu SEGGER RTT trong RAM của vi điều khiển để chuyển đến công cụ hiển thị. RTT dùng hai kênh riêng cho thông báo chẩn đoán và dữ liệu dạng nhị phân. Cả hai cấu hình biên dịch \texttt{Debug} và \texttt{Release} đều bật RTT. Cấu hình \texttt{Debug} xuất các dữ liệu gỡ lỗi để theo dõi trạng thái và sự kiện, còn \texttt{Release} sẽ tắt các thông tin gỡ lỗi này.
 
-Khi được phép xuất lệnh động cơ, mỗi $m_i$ được đổi thành độ rộng xung PWM theo $p_i=p_{\min}+\operatorname{round}((p_{\max}-p_{\min})m_i)$, với $p_{\min}=1000\,\mu\mathrm{s}$ và $p_{\max}=2000\,\mu\mathrm{s}$. Các giá trị được ghi vào thanh ghi đệm để TIM4 áp dụng cả bốn kênh trong cùng một sự kiện cập nhật. Theo thứ tự M1--M4, xung được đưa ra PB8, PB9, PB6 và PB7, tương ứng các đầu nối ESC2, ESC1, ESC4 và ESC3 trong \fref{fig:design-actuator-block-schematic}.
+Công cụ trên máy tính có thể hiển thị và lưu dữ liệu trực tiếp khi bo đang kết nối. Để thu dữ liệu trong lúc quadrotor vận hành độc lập, người vận hành bật chế độ ghi vào bộ nhớ Flash ngoài. Bản ghi gồm các tín hiệu phục vụ phân tích như lệnh vô tuyến, tư thế ước lượng, vận tốc góc và lệnh từng rôto. Đồng thời, firmware gửi trạng thái vận hành, tư thế và điện áp pin qua CRSF để người vận hành theo dõi trên tay điều khiển.
 
-Dữ liệu do firmware cung cấp phục vụ đối chiếu lệnh và phản hồi gồm lệnh vô tuyến, ước lượng tư thế, vận tốc góc và đầu ra của bộ phân bổ. Đầu ra bộ phân bổ ghi trong khung dữ liệu là lệnh chuẩn hóa theo từng rôto. Khi phân tích, cần dùng dấu thời gian và đơn vị của từng loại bản ghi để ghép các tín hiệu có lịch cập nhật khác nhau.
+Công cụ xuất dữ liệu bay qua RTT cho phép xuất riêng từng phiên hoặc sao lưu toàn bộ bộ nhớ Flash. Khi xuất từng phiên, công cụ lưu bản nhị phân gốc cùng dữ liệu đã giải mã ở dạng CSV và thông tin phiên. Với bản sao toàn bộ Flash, công cụ kiểm tra số trang và mã kiểm tra tính toàn vẹn dữ liệu trước khi lưu dữ liệu hoàn chỉnh. Dấu thời gian của vi điều khiển được dùng để ghép lệnh với phản hồi, giúp dễ dang đối chiếu dữ liệu.

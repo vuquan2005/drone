@@ -1,0 +1,75 @@
+name: Build report PDF
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "report/**"
+      - "!report/build/**"
+      - "!report/**/*.md"
+      - "!report/.chktexrc"
+      - "hardware/cad/pcb-mount/exports/mount-bot.jpg"
+      - "hardware/cad/pcb-mount/exports/mount-bot.pdf"
+      - "hardware/cad/pcb-mount/exports/mount-top.jpg"
+      - "hardware/cad/pcb-mount/exports/mount-top.pdf"
+      - "Makefile"
+      - ".github/workflows/report.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: report-latest
+
+jobs:
+  report:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install LaTeX dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y latexmk texlive-xetex \
+            texlive-latex-extra texlive-pictures texlive-fonts-recommended fonts-texgyre fonts-texgyre-math
+
+      - name: Build PDF
+        run: make report
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: report/build/main.pdf
+          archive: false
+          if-no-files-found: error
+
+      - name: Publish PDF
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Keep older reruns from replacing the PDF after report inputs change.
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+              fetch --no-tags --depth=1 origin "$main_sha"
+            if ! git diff --quiet "$GITHUB_SHA" "$main_sha" -- report Makefile .github/workflows/report.yml \
+              'hardware/cad/pcb-mount/exports/mount-bot.jpg' 'hardware/cad/pcb-mount/exports/mount-bot.pdf' \
+              'hardware/cad/pcb-mount/exports/mount-top.jpg' 'hardware/cad/pcb-mount/exports/mount-top.pdf' \
+              ':(exclude,glob)report/**/*.md' ':(exclude)report/build' ':(exclude)report/.chktexrc'; then
+              echo "Report inputs have changed on main. Keeping the PDF in this run's artifacts."
+              exit 0
+            fi
+          fi
+
+          tag=report-latest
+          pdf=report/build/main.pdf
+          notes="Built from $GITHUB_SHA. Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if gh release view "$tag" >/dev/null; then
+            gh release upload "$tag" "$pdf" --clobber
+            gh release edit "$tag" --notes "$notes"
+          else
+            gh release create "$tag" "$pdf" --target "$GITHUB_SHA" \
+              --title 'Báo cáo mới nhất' --notes "$notes" --prerelease --latest=false
+          fi

@@ -88,7 +88,6 @@ cmake-build-*/
 *.toc
 *.xdv
 /report/build/*
-!/report/build/main.pdf
 
 # KiCad local state, locks, automatic backups and recovery files
 **/.history/

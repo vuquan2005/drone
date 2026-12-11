@@ -8,6 +8,26 @@ Môi trường MuJoCo được xây dựng để khảo sát đáp ứng roll v�
 
 Mô hình được khai báo bằng MJCF (MuJoCo XML Format), gồm thân cứng chuyển động tự do, bốn điểm đặt lực của rôto và một mặt sàn. Hình học hiển thị của khung lấy từ mô hình CAD. Thân, tay đòn, chân và vùng quét của cánh được xấp xỉ bằng các hình đơn giản để tính tiếp xúc. Khối lượng, trọng tâm và mômen quán tính được khai báo trực tiếp tại thân.
 
+\fref{fig:design-mujoco-geometry} minh họa hai nhóm hình học ở cùng trạng thái F450 tựa trên sàn. Các dấu vàng ở ảnh bên phải đánh dấu những điểm MuJoCo phát hiện tiếp xúc giữa chân đỡ và mặt sàn.
+
+\begin{figure}[H]
+	\centering
+	\begin{minipage}[t]{0.48\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{figures/ch03/mujoco-f450-visual.png}
+
+		{\small (a) Hình học hiển thị}
+	\end{minipage}\hfill
+	\begin{minipage}[t]{0.48\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{figures/ch03/mujoco-f450-collision.png}
+
+		{\small (b) Hình học va chạm}
+	\end{minipage}
+	\caption{Mô hình F450 trong MuJoCo khi tiếp xúc với mặt sàn.}
+	\label{fig:design-mujoco-geometry}
+\end{figure}
+
 Trong cấu hình danh định, khối lượng toàn bộ quadrotor dùng cho mô phỏng được ước lượng là $1{,}09\,\mathrm{kg}$ và trọng tâm được giả định ở tâm mặt phẳng gá động cơ. Từ phân bố khối lượng ước tính của các cụm, mômen quán tính quanh ba trục thân lần lượt được lấy là $I_{xx}=0{,}00923$, $I_{yy}=0{,}00977$ và $I_{zz}=0{,}01890\,\mathrm{kg\,m^2}$. Bốn điểm đặt lực được bố trí đối xứng theo hình học danh định của khung, với độ lệch so với tâm theo mỗi phương dọc và ngang xấp xỉ $0{,}1589\,\mathrm{m}$.
 
 Lực đẩy của mỗi động cơ được xấp xỉ bằng tích của lệnh chuẩn hóa và giới hạn lực đẩy tương ứng. Cấu hình danh định dùng giới hạn ước lượng $6{,}23\,\mathrm{N}$ cho mỗi động cơ. Mômen phản lực quanh trục yaw được giả định tỷ lệ với lực đẩy, với dấu theo chiều quay của từng rôto. Mô hình bỏ qua lực cản khí động, hiệu ứng mặt đất và độ trễ động cơ. Để khảo sát độ nhạy với sai lệch lắp ráp và hệ động lực, một cấu hình đối chứng giả định trọng tâm dịch $5\,\mathrm{mm}$ về trước và thay đổi giới hạn lực đẩy của M1 đến M4 lần lượt $-5\%$, $-2\%$, $+5\%$ và $+2\%$ so với cấu hình danh định.

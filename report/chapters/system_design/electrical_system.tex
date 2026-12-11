@@ -21,7 +21,7 @@ Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm ba khối c
 	\label{fig:design-power-block-schematic}
 \end{figure}
 
-Pin LiPo 3S cấp trực tiếp cho bốn ESC qua đường \texttt{VBAT\_LIPO}. Đường 5 V cấp cho bo STM32 và bộ thu ELRS được lấy từ mạch BEC tích hợp của ESC; đầu ra BEC của ba ESC còn lại không kết nối. Tầng nguồn trên bo STM32 tạo đường 3,3 V cấp cho BMI160. Ba khối dùng chung GND làm mức điện áp tham chiếu cho nguồn và tín hiệu.
+Pin LiPo 3S cấp trực tiếp cho bốn ESC qua đường \texttt{VBAT\_LIPO}. BEC của ESC2 cấp 5 V cho DevKit và bộ thu ELRS. Đầu ra BEC của ba ESC còn lại để hở. DevKit tích hợp bộ ổn áp tuyến tính (LDO) và các tụ lọc nguồn. Đường 3,3 V từ LDO được đưa ra hàng chân cắm để cấp cho BMI160. Các khối dùng chung GND làm mức điện áp tham chiếu cho nguồn và tín hiệu.
 
 \clearpage
 \subsection{Khối điều khiển}
@@ -33,7 +33,7 @@ Pin LiPo 3S cấp trực tiếp cho bốn ESC qua đường \texttt{VBAT\_LIPO}.
 	\label{fig:design-control-block-schematic}
 \end{figure}
 
-Trong \fref{fig:design-control-block-schematic}, STM32F103VET6 nhận dữ liệu gia tốc và vận tốc góc từ BMI160 qua SPI, đồng thời nhận lệnh từ bộ thu ELRS qua UART. Từ dữ liệu phản hồi và lệnh nhận được, STM32 tạo bốn tín hiệu PWM để điều khiển các ESC. Nhánh đo điện áp pin dùng bộ chia áp và tụ lọc để đưa tín hiệu về đầu vào ADC. Hai LED được nối qua điện trở hạn dòng và dùng để hiển thị trạng thái.
+Trong \fref{fig:design-control-block-schematic}, A1 biểu diễn toàn bộ DevKit. STM32F103VET6 nhận dữ liệu gia tốc và vận tốc góc từ BMI160 qua SPI1 và nhận lệnh từ bộ thu ELRS qua UART. Từ dữ liệu phản hồi và lệnh nhận được, STM32 tạo bốn tín hiệu PWM để điều khiển các ESC. Bộ nhớ Flash W25Q128FV trên DevKit nối với STM32 qua SPI2 để ghi nhật ký bay. Nhánh đo điện áp pin dùng bộ chia áp và tụ lọc để đưa tín hiệu về đầu vào ADC. Hai LED được nối qua điện trở hạn dòng và dùng để hiển thị trạng thái.
 
 \clearpage
 \subsection{Khối cơ cấu chấp hành}
@@ -52,7 +52,7 @@ Khối cơ cấu chấp hành gồm bốn tổ hợp ESC--động cơ--cánh qu�
 \subsection{Thiết kế mạch in}
 \label{subsec:design-control-pcb}
 
-Từ sơ đồ nguyên lý, nhóm thiết kế mạch in (PCB) trong KiCad để bố trí các hàng chân cắm cho bo STM32, module BMI160, bộ thu ELRS và bốn đầu nối ESC. Mạch in cũng bố trí linh kiện cho nhánh đo điện áp pin, hai LED và các lỗ bắt vít để cố định bo lên khung.
+Mạch in (PCB) thiết kế trong KiCad là bo đế cho STM32 DevKit. Bo đế bố trí hàng chân cắm cho DevKit và BMI160, đầu nối bốn chân U2 cho bộ thu ELRS, bốn đầu nối ESC, nhánh đo điện áp pin và hai LED. Mẫu dùng trong thử nghiệm hiện thực các kết nối này trên bo mạch lỗ bằng dây hàn tay, như thể hiện ở \fref{fig:design-control-assembly}.
 
 \begin{figure}[H]
 	\centering

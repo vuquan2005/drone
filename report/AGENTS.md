@@ -24,7 +24,6 @@ report/
 - Sửa thông tin bìa trong `metadata.tex`.
 - Dùng tên file tiếng Anh, chữ thường, không có khoảng trắng và đường dẫn tương đối.
 - Lưu nguồn trích dẫn trong `bibliography/references.bib`. Khi lấy nguồn từ [thư viện nghiên cứu](../docs/references/papers/references.bib), giữ nguyên khóa BibTeX và cập nhật thông tin nhất quán ở cả hai nơi.
-- Thay hết placeholder trước khi nộp.
 
 ## Văn phong và mức độ chi tiết
 
@@ -35,6 +34,8 @@ report/
 - Không đưa lịch sử trao đổi, phương án đã bỏ, lời nhắc cho người viết hoặc hướng dẫn thao tác vào phần nội dung chính.
 - Tránh giọng ghi chú kỹ thuật: không liên tục viết “cần kiểm tra”, “chưa xác nhận”, “không được xem là…”. Nêu giới hạn có ảnh hưởng đến kết luận một lần, tại đúng chỗ.
 - Giữ mức chi tiết phù hợp đồ án. Không mở rộng thành quy trình chế tạo hoàn chỉnh hay chép toàn bộ datasheet khi người dùng chỉ cần tính chọn cơ bản.
+- Không đưa tên tệp, tên hàm, tên biến nội bộ, đoạn trích mã nguồn hoặc lệnh chạy firmware và mô phỏng vào nội dung chính. Trình bày chức năng, luồng xử lý, thuật toán và các thông số ảnh hưởng đến kết quả bằng sơ đồ, công thức, mã giả hoặc bảng tùy nội dung.
+- Không trích dẫn các file README, CHANGELOG, hướng dẫn sử dụng hoặc tài liệu nội bộ của dự án. Chỉ trích dẫn các nguồn công khai, có thể truy cập và kiểm chứng.
 
 ## Bảng thông số và hình minh họa
 
@@ -59,9 +60,9 @@ report/
 ## Đối chiếu nội dung giữa các chương
 
 - Khi viết hoặc sửa một mục, đọc các phần mà mục đó dựa vào. Đối chiếu thuật ngữ tiếng Việt và tiếng Anh, chữ viết tắt, ký hiệu, hệ trục, dấu và đơn vị giữa nội dung, công thức, hình và bảng.
+- Giữ trình tự nghiên cứu, thiết kế, chế tạo và đánh giá. Khi giới thiệu đề tài hoặc dẫn sang phần sau, nêu mục tiêu, chức năng và phạm vi. Trình bày lựa chọn, thông số thiết kế và kết quả tại mục có đủ căn cứ để giải thích chúng. Chẳng hạn, Chương 1 có thể nêu chức năng của khối đo và điều khiển, còn mã linh kiện xuất hiện ở mục tính chọn trong Chương 3. Chương 2 giải thích nguyên lý điều khiển, còn chu kỳ lấy mẫu của hệ thống được trình bày cùng thiết kế ở Chương 3. Nếu đã khảo sát và có căn cứ ngay trong Chương 1, có thể chốt cấu hình quadrotor tại mục đó.
 - Trong Chương 3, giải thích các lựa chọn chính theo mạch yêu cầu, căn cứ tính chọn và quyết định thiết kế.
-- Phân biệt thông số từ datasheet, giá trị tính toán và số đo thực nghiệm. Trong Chương 4, trình bày rõ điều kiện thử, quan sát và số đo. Khi so sánh kết quả, ghi rõ mốc so sánh và chỉ số. Giới hạn kết luận theo điều kiện đã kiểm chứng, chẳng hạn điều kiện thử trên gimbal. Dùng dữ liệu bay để hỗ trợ nhận định về bay.
-- Trong Chương 5, chỉ tổng hợp kết quả đã có căn cứ ở Chương 4. Khi rà nhiều nhận định cùng lúc, có thể dùng bảng Nhận định · Căn cứ · Phạm vi trong phần nhận xét biên tập.
+- Phân biệt thông số từ datasheet, giá trị tính toán và số đo thực nghiệm. Trong Chương 4, trình bày điều kiện thử, quan sát và số đo trước khi đưa ra nhận định. Khi so sánh kết quả, ghi rõ mốc so sánh và chỉ số. Giới hạn kết luận theo điều kiện đã kiểm chứng, chẳng hạn điều kiện thử trên gimbal. Dùng dữ liệu bay để hỗ trợ nhận định về bay.
 
 ## Kiểm tra trước khi bàn giao
 
@@ -80,7 +81,3 @@ Từ thư mục gốc dự án:
 ```sh
 make report
 ```
-
-Lệnh cần latexmk, XeLaTeX và BibTeX; cấu hình dùng chung nằm trong `report/latexmkrc`. Có thể build trực tiếp bằng `latexmk main.tex` khi đang ở thư mục `report/`.
-
-Trong VS Code, mở `report/main.tex` và chạy **LaTeX Workshop: Build LaTeX project**. Trên Overleaf, tải thư mục `report/` lên và chọn compiler **XeLaTeX**.

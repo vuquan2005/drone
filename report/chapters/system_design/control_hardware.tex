@@ -4,12 +4,12 @@
 
 \subsection{Vi điều khiển STM32F103VET6}
 
-STM32F103VET6 là bộ xử lý trung tâm, tiếp nhận dữ liệu từ cảm biến và bộ thu để tạo lệnh điều khiển. Các giao tiếp SPI, I\textsuperscript{2}C và USART phục vụ kết nối thiết bị; timer hỗ trợ phát PWM đến ESC~\cite{stm32f103veDatasheet}.
+Bo mạch phát triển STM32F103VET6 DevKit được sử dụng làm bộ xử lý chính. Vi điều khiển có các giao tiếp SPI, I\textsuperscript{2}C, USART và bộ định thời hỗ trợ phát PWM. Bo phát triển đưa các chân nguồn và tín hiệu ra hàng chân cắm, thuận tiện khi lắp mẫu thử.
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[height=4.0cm]{figures/ch03/stm32f103vet6.png}
-	\caption{IC vi điều khiển STM32F103VET6 dạng LQFP100.}
+	\includegraphics[height=4.0cm]{figures/ch03/stm32f103-devkit.png}
+	\caption{Bo STM32F103VET6 DevKit.}
 	\label{fig:control-stm32f103vet6}
 \end{figure}
 
@@ -21,13 +21,15 @@ STM32F103VET6 là bộ xử lý trung tâm, tiếp nhận dữ liệu từ cảm
 		Thông số & Giá trị \\
 		Nhân xử lý & Arm Cortex-M3, 32 bit \\
 		Tần số hoạt động tối đa & 72 MHz \\
-		Bộ nhớ Flash & 512 KiB \\
+		Bộ nhớ Flash tích hợp & 512 KiB \\
 		Bộ nhớ SRAM & 64 KiB \\
 		Điện áp cấp cho IC & 2,0--3,6 V \\
 		Giao tiếp nối tiếp & SPI, I\textsuperscript{2}C, USART \\
-		Ngoại vi hỗ trợ điều khiển & Timer có chế độ PWM; DMA \\
+		Ngoại vi hỗ trợ điều khiển & Timer, PWM, DMA \\
 	\end{thesistable}
 \end{table}
+
+Ngoài bộ nhớ flash tích hợp trong vi điều khiển, DevKit có chip flash W25Q128FV dung lượng 16 MiB, giao tiếp qua SPI2, cùng khe cắm thẻ microSD. Bộ nhớ flash trong vi điều khiển chứa chương trình điều khiển, chip flash ngoài và thẻ microSD có thể hỗ trợ lưu trữ dữ liệu.
 
 \clearpage
 \subsection{Cảm biến quán tính BMI160}

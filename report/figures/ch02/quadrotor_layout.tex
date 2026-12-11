@@ -5,10 +5,12 @@
 		font=\fontsize{11}{13}\selectfont,
 		every node/.style={align=center}
 	]
+	% Schematic convention for this figure; viewed from above.
 	\draw[gray!55,line width=8pt,line cap=round] (-2,-2) -- (2,2);
 	\draw[gray!55,line width=8pt,line cap=round] (-2,2) -- (2,-2);
 	\draw[fill=gray!10,rounded corners=2pt] (-0.48,-0.48) rectangle (0.48,0.48);
 
+	% Opposite rotors rotate in the same direction.
 	\foreach \x/\y/\n in {-2/2/4,2/-2/2}{
 			\begin{scope}[shift={(\x,\y)}]
 				\draw[fill=white] (0,0) circle (0.73);
@@ -24,6 +26,7 @@
 			\end{scope}
 		}
 
+	% Body frame: x points forward, y points right, z points into the page.
 	\draw[->] (0,0) -- (0,3.15) node[above] {$x_B$};
 	\draw[->] (0,0) -- (3.15,0) node[right] {$y_B$};
 	\draw[fill=white] (0,0) circle (0.13);

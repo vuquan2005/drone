@@ -10,6 +10,7 @@ Bốn cụm động cơ--cánh quạt tạo lực đẩy cho quadrotor. Bộ đi
 Xét khung chữ X với bốn trục rôto đối xứng quanh trọng tâm. Chọn hệ tọa độ thân $B$ có trục $x_B$ hướng về mũi, $y_B$ sang phải và $z_B$ xuống dưới. Góc lăn (roll), góc chúc ngóc (pitch) và góc hướng (yaw) mô tả tư thế của thân. Gần trạng thái nằm ngang, biến thiên của ba góc lần lượt gắn với chuyển động quay quanh $x_B$, $y_B$ và $z_B$. Quy ước này được dùng xuyên suốt khi tính góc từ cảm biến và xác định dấu lệnh điều khiển.
 
 Nhìn từ trên xuống, đánh số rôto theo chiều kim đồng hồ, bắt đầu từ vị trí trước bên phải. Rôto 1, 2, 3 và 4 lần lượt nằm ở trước phải, sau phải, sau trái và trước trái. Chọn rôto 1 và 3 quay ngược chiều kim đồng hồ (CCW), rôto 2 và 4 quay cùng chiều kim đồng hồ (CW). Hai rôto đối diện quay cùng chiều, còn hai rôto kề nhau quay ngược chiều.
+% Cần bổ sung: đối chiếu cấu hình khung, số thứ tự và chiều quay động cơ với mô hình lắp ráp thực tế.
 
 \begin{figure}[H]
 	\centering
@@ -40,6 +41,7 @@ Gọi $f_i$ là độ lớn lực đẩy của rôto thứ $i$. Trong miền là
 	\label{eq:background-rotor-force}
 \end{equation}
 Tốc độ góc $\Omega_i$ tính bằng rad/s, lực đẩy $f_i$ bằng N và mômen cản $Q_i$ bằng N$\cdot$m. Hệ số $c_T$ có đơn vị $\mathrm{N\,s^2/rad^2}$, còn $c_Q$ có đơn vị $\mathrm{N\,m\,s^2/rad^2}$. Để lập mô hình đối xứng, coi bốn cụm động lực có cùng $c_T$, $c_Q$ và giữ các hệ số này không đổi trong miền đang xét. Sai khác giữa các cụm sẽ xuất hiện dưới dạng sai lệch lực đẩy và mômen khi hệ thống vận hành.
+% Cần bổ sung: thông số hoặc dữ liệu đo để xác định c_T, c_Q cho cụm động cơ--cánh quạt sử dụng.
 
 Ảnh hưởng của đường kính cánh có thể thấy rõ khi viết lực đẩy theo mật độ không khí và tốc độ quay. Với hệ số lực đẩy không thứ nguyên $C_T$, ta có
 \begin{equation}

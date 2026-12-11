@@ -2,11 +2,11 @@
 \section{Xây dựng môi trường mô phỏng quadrotor trên MuJoCo}
 \label{sec:design-mujoco}
 
-Môi trường MuJoCo được xây dựng để khảo sát đáp ứng roll và pitch của quadrotor F450 với cùng thuật toán điều khiển dùng trên STM32. Mô phỏng cho phép lặp lại lệnh đặt và điều kiện ban đầu, đồng thời ghi cả tư thế thật của mô hình và tư thế ước lượng từ tín hiệu IMU.
+Môi trường MuJoCo được xây dựng để khảo sát đáp ứng roll và pitch của quadrotor F450. Mô phỏng sử dụng chung mã nguồn điều khiển với firmware STM32. Có thể chạy lại cùng một kịch bản lệnh và xuất dữ liệu đáp ứng dưới dạng CSV để so sánh giữa các lần chạy.
 
 \subsection{Mô hình F450 và hệ động lực}
 
-Mô hình được khai báo bằng MJCF (MuJoCo XML Format), gồm thân cứng chuyển động tự do, bốn điểm đặt lực của rôto và một mặt sàn. Hình học hiển thị của khung lấy từ mô hình CAD. Thân, tay đòn, chân và vùng quét của cánh được xấp xỉ bằng các hình đơn giản để tính tiếp xúc. Khối lượng, trọng tâm và mômen quán tính được khai báo trực tiếp tại thân.
+Mô hình được khai báo bằng MJCF (MuJoCo XML Format), gồm thân cứng chuyển động tự do, bốn điểm đặt lực của rôto và một mặt sàn. Hình học hiển thị của khung lấy từ mô hình CAD. Thân, tay đòn, chân và vùng quét của cánh được xấp xỉ bằng các hình đơn giản để tính tiếp xúc. Khối lượng, trọng tâm và mômen quán tính được khai báo trong file cấu hình.
 
 \fref{fig:design-mujoco-geometry} minh họa hai nhóm hình học ở cùng trạng thái F450 tựa trên sàn. Các dấu vàng ở ảnh bên phải đánh dấu những điểm MuJoCo phát hiện tiếp xúc giữa chân đỡ và mặt sàn.
 
@@ -46,12 +46,4 @@ Bảng~\ref{tab:mujoco-model-parameters} trình bày các tham số của mô h�
 
 Mô hình không lý tưởng xét hai sai lệch giả định ở trọng tâm và giới hạn lực đẩy. Trọng tâm dịch $5\,\mathrm{mm}$ về trước. Giới hạn lực đẩy của M1 đến M4 thay đổi lần lượt $-5\%$, $-2\%$, $+5\%$ và $+2\%$ so với giá trị danh định.
 
-Lực đẩy của mỗi động cơ được xấp xỉ bằng tích của lệnh chuẩn hóa và giới hạn lực đẩy tương ứng. Mômen phản lực quanh trục yaw được giả định tỷ lệ với lực đẩy, với dấu theo chiều quay của từng rôto. Mô hình bỏ qua lực cản khí động, hiệu ứng mặt đất và độ trễ động cơ.
-
-\subsection{Tích hợp bộ điều khiển và thiết lập phiên mô phỏng}
-
-Mã C của khối lọc, ước lượng và điều khiển được biên dịch thành thư viện dùng chung để chương trình Python gọi trực tiếp. MuJoCo tạo mẫu vận tốc góc và gia tốc theo hệ thân FLU (trước, trái, lên). Trước khi truyền vào bộ điều khiển, chương trình giữ thành phần $X$ và đảo dấu hai thành phần $Y$, $Z$ để chuyển sang hệ thân FRD (trước, phải, xuống). Vận tốc góc được truyền theo $\mathrm{rad/s}$ và gia tốc theo $\mathrm{m/s^2}$. Sau khi phân bổ, bốn lệnh động cơ được đổi thành lực đẩy và áp lại vào mô hình, khép kín vòng điều khiển.
-
-Thư viện quyết định thời điểm cập nhật vòng vận tốc góc theo dấu thời gian của mẫu IMU. Vì vậy, một lần gọi thư viện có thể giữ lại đầu ra từ lần cập nhật trước. Cấu hình mặc định cộng chuỗi nhiễu lấy từ dữ liệu BMI160 đo khi đứng yên, sau khi hiệu chuẩn, đổi sang FRD và trừ giá trị trung bình theo từng trục. Có thể dùng IMU lý tưởng để khảo sát ảnh hưởng của chuỗi nhiễu với cùng kịch bản lệnh.
-
-Chương trình có thể chạy với cửa sổ quan sát hoặc chạy không giao diện. Lệnh đặt được phát lại từ tệp CSV theo đồng hồ mô phỏng. Mỗi phiên lưu dữ liệu đáp ứng và cấu hình chạy, gồm điều kiện ban đầu và nội dung kịch bản phát lại. Dấu thời gian chung cho phép đối chiếu góc đặt, trạng thái thật của mô hình, tư thế ước lượng và lệnh động cơ trên cùng trục thời gian.
+Mômen phản lực quanh trục yaw được giả định tỷ lệ với lực đẩy, với dấu theo chiều quay của từng rôto. Mô hình bỏ qua lực cản khí động, hiệu ứng mặt đất và độ trễ động cơ.

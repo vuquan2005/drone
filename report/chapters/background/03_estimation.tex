@@ -68,6 +68,41 @@ Hàm $\operatorname{atan2}$ sử dụng dấu của hai đối số để xác �
 
 Trong biểu thức~\eqref{eq:background-gravity-components}, góc yaw đã bị triệt tiêu. Quay thân quanh phương trọng lực giữ nguyên hướng tham chiếu này, nên gia tốc kế chỉ ràng buộc độ nghiêng. Với IMU sáu trục, yaw được theo dõi tương đối bằng con quay và vẫn chịu trôi theo thời gian.
 
+\subsection{Hiệu chuẩn gia tốc kế theo sáu tư thế}
+\label{subsec:background-accel-calibration}
+
+Sau khi đổi đơn vị và ánh xạ về hệ thân, số đo gia tốc kế được mô tả bằng mô hình tuyến tính có độ lệch điểm không
+\begin{equation}
+	\mathbf a_m=\mathbf S_a\mathbf f_B+\mathbf b_a+\mathbf n_a.
+	\label{eq:background-accel-measurement}
+\end{equation}
+Các vectơ $\mathbf a_m$, $\mathbf b_a$ và $\mathbf n_a$ lần lượt là số đo, độ lệch điểm không và nhiễu đo, cùng tính bằng $\mathrm{m/s^2}$. Ma trận đáp ứng $\mathbf S_a$ kích thước $3\times3$ không thứ nguyên. Các phần tử đường chéo biểu diễn độ nhạy theo từng trục, còn các phần tử ngoài đường chéo biểu diễn đáp ứng chéo giữa các trục. Khi cảm biến đứng yên ở các tư thế đã biết, thành phần $\mathbf f_B$ được xác định theo công thức~\eqref{eq:background-specific-force}, tạo cơ sở để tính các hệ số hiệu chuẩn.
+
+Với mỗi trục $i\in\{x,y,z\}$, đặt quadrotor đứng yên ở hai tư thế đối diện để gia tốc riêng tham chiếu lần lượt bằng $+g\mathbf e_i$ và $-g\mathbf e_i$, trong đó $\mathbf e_i$ là vectơ đơn vị theo trục $i$ của hệ thân và $g=9{,}80665\,\mathrm{m/s^2}$. Chẳng hạn, khi quadrotor nằm ngang với trục $Z$ hướng xuống, gia tốc riêng tương ứng với tư thế $-Z$. Gọi $\bar{\mathbf a}_{i,+}$ và $\bar{\mathbf a}_{i,-}$ là các vectơ trung bình đo được, mỗi vectơ gồm đủ ba thành phần.
+
+Theo mô hình~\eqref{eq:background-accel-measurement}, khi ảnh hưởng của nhiễu sau lấy trung bình đủ nhỏ, hai số đo ở mỗi cặp tư thế thỏa mãn
+\begin{equation}
+	\bar{\mathbf a}_{i,+}\approx\mathbf b_a+g\mathbf S_a\mathbf e_i,
+	\qquad
+	\bar{\mathbf a}_{i,-}\approx\mathbf b_a-g\mathbf S_a\mathbf e_i.
+\end{equation}
+Lấy tổng hai số đo để triệt tiêu thành phần đổi dấu theo tư thế. Lấy hiệu để loại độ lệch điểm không và xác định cột thứ $i$ của ma trận đáp ứng. Từ ba cặp tư thế, các hệ số được xác định theo
+\begin{equation}
+	\widehat{\mathbf b}_a=
+	\frac{1}{3}\sum_{i\in\{x,y,z\}}
+	\frac{\bar{\mathbf a}_{i,+}+\bar{\mathbf a}_{i,-}}{2},
+	\qquad
+	\widehat{\mathbf S}_a\mathbf e_i=
+	\frac{\bar{\mathbf a}_{i,+}-\bar{\mathbf a}_{i,-}}{2g}.
+	\label{eq:background-accel-calibration-coefficients}
+\end{equation}
+Nếu ma trận đáp ứng khả nghịch, đặt $\mathbf M_a=\widehat{\mathbf S}_a^{-1}$. Gia tốc riêng sau hiệu chỉnh được tính theo
+\begin{equation}
+	\mathbf a_c[k]=\mathbf M_a\bigl(\mathbf a_m[k]-\widehat{\mathbf b}_a\bigr).
+	\label{eq:background-accel-calibration-correction}
+\end{equation}
+Vectơ $\widehat{\mathbf b}_a$ có đơn vị $\mathrm{m/s^2}$, còn $\mathbf M_a$ không thứ nguyên.
+
 \subsection{Lý do phối hợp hai nguồn đo}
 \label{subsec:background-sensor-fusion}
 

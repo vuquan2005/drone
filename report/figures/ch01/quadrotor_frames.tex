@@ -1,14 +1,15 @@
-% Top views of the four rotor layouts. The arguments specify the frame
-% paths and the rotor centers as a comma-separated list of x/y pairs.
 \newcommand{\quadrotorframeview}[2]{%
 	\begin{tikzpicture}[scale=0.88,font=\small,>=latex]
-		\path[use as bounding box] (-2,-1.86) rectangle (2,2.58);
+		\path[use as bounding box] (-2.15,-1.86) rectangle (2.48,2.58);
 		\draw[gray!65,line width=4pt,line cap=round,line join=round] #1;
 		\draw[fill=gray!15,rounded corners=2pt] (-0.32,-0.25) rectangle (0.32,0.25);
 		\foreach \rotorx/\rotory in {#2}{
-			\draw[draw=blue!45!black,fill=blue!4,line width=0.65pt] (\rotorx,\rotory) circle (0.38);
-			\fill[blue!45!black] (\rotorx,\rotory) circle (0.06);
-		}
-		\draw[->,line width=0.75pt] (0,1.86) -- (0,2.15) node[above=1.5pt,inner sep=0pt] {Hướng tiến};
+				\draw[draw=blue!45!black,fill=blue!4,line width=0.65pt] (\rotorx,\rotory) circle (0.38);
+				\fill[blue!45!black] (\rotorx,\rotory) circle (0.06);
+			}
+		\draw[->,line width=0.75pt] (0,0) -- (0,2.15)
+		node[above,inner sep=1pt] {$x$};
+		\draw[->,line width=0.75pt] (0,0) -- (2.02,0)
+		node[right,inner sep=1pt] {$y$};
 	\end{tikzpicture}%
 }

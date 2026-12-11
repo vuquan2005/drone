@@ -38,7 +38,9 @@ report/
 
 ## Bảng thông số và hình minh họa
 
-- Giữ kiểu bảng thống nhất, có chú thích và `\label`; tránh hàng bị chia trang, chữ tràn ô và tiêu đề bảng đứng tách khỏi bảng.
+- Mọi bảng dữ liệu trong nội dung báo cáo phải có viền ngoài và đường kẻ ngang, dọc phân cách các ô. Dùng môi trường `thesistable` trong `styles/thesis.sty` khi thêm hoặc sửa bảng. Quy tắc này áp dụng cho bảng thông số, bảng so sánh và bảng kết quả, còn trang bìa và các danh mục đầu báo cáo dùng bố cục riêng.
+- Dùng `\begin{thesistable}{}` cho bảng hai cột mặc định, hoặc truyền `colspec` để chọn số cột, độ rộng và cách căn. Xem [bảng thông số STM32](chapters/system_design/control_hardware.tex) để lấy mẫu. Nếu bảng cần trải qua nhiều trang, giữ viền và đường phân ô ở mỗi trang, đồng thời lặp hàng tiêu đề.
+- Đặt `\caption` trên bảng và `\label` ngay sau `\caption`. Khi xem PDF, kiểm tra cả viền và đường phân ô, chữ tràn ô, ngắt trang và vị trí chú thích.
 - Xem ảnh trước khi chèn. Chú thích phải đúng đối tượng; ảnh chip không gọi là ảnh cả bo mạch, ảnh của một dòng sản phẩm không khẳng định là đúng mọi biến thể.
 - Trước khi thay hoặc chỉnh ảnh, đối chiếu nội dung liên quan trong báo cáo: đoạn mô tả, chú thích, tham chiếu, quy ước trục, chiều quay, ký hiệu, thông số và công thức sử dụng hình. Ảnh thay thế phải thể hiện đủ thông tin cần thiết và nhất quán với các nội dung này; cập nhật phần liên quan khi cần.
 - Dùng ảnh trong `figures/chXX/` ở đúng phần mô tả thiết bị. Giữ nguyên tỉ lệ, cắt lề trắng khi cần và không che mất nội dung ảnh.

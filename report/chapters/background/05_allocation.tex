@@ -44,10 +44,21 @@ Khi $T=4f_{\min}$ hoặc $T=4f_{\max}$, mọi rôto đều ở cùng một biên
 
 Khi các yêu cầu không thể đồng thời thực hiện, có thể phân bổ theo thứ tự ưu tiên. Một hướng đã được nghiên cứu là ưu tiên mômen roll và pitch, sau đó đến tổng lực đẩy và yaw bằng bài toán bình phương tối thiểu có trọng số~\cite{smeur2017prioritized}. Đối với mô hình ở đây, ý nghĩa của ưu tiên là chấp nhận sai lệch ở một yêu cầu để dành lực đẩy cho yêu cầu khác. Cách xử lý bão hòa vì thế ảnh hưởng trực tiếp đến khả năng giữ tư thế.
 
-Bão hòa còn tác động đến nhánh I của bộ điều khiển. Nếu vẫn tích phân sai lệch theo chiều tăng một mômen đã vượt giới hạn, giá trị I sẽ tiếp tục lớn lên dù động cơ không thể tăng tác động tương ứng. Khi sai lệch đổi chiều, phần tích lũy này kéo dài thời gian hồi phục. Để giảm hiện tượng đó, dùng phương pháp hồi tiếp chênh lệch đầu ra sau giới hạn, hay back-calculation~\cite{astrom2021feedback}. Luật cập nhật trở thành
+Bão hòa còn tác động đến nhánh I của bộ điều khiển. Nếu vẫn tích phân sai lệch theo chiều tăng một mômen đã vượt giới hạn, giá trị I sẽ tiếp tục lớn lên dù động cơ không thể tăng tác động tương ứng. Khi sai lệch đổi chiều, phần tích lũy này kéo dài thời gian hồi phục. Một phương pháp chống bão hòa tích phân là hồi tiếp chênh lệch đầu ra sau giới hạn, còn gọi là back-calculation~\cite{astrom2021feedback}. Với phương pháp này, luật cập nhật có dạng
 \begin{equation}
 	I_j[k+1]=I_j[k]+T_s\left(K_{I,j}e_j[k]
 	+K_{\mathrm{aw},j}\bigl(\tau_{j,a}[k]-\tau_j^*[k]\bigr)\right).
 	\label{eq:background-anti-windup}
 \end{equation}
 Hệ số $K_{\mathrm{aw},j}>0$ có đơn vị $\mathrm{s^{-1}}$. Khi lệnh được thực hiện đầy đủ, hiệu $\tau_{j,a}-\tau_j^*$ bằng không và I được cập nhật theo sai lệch thông thường. Khi yêu cầu lớn hơn mômen sau giới hạn, hiệu này tạo tác động đưa I về phía mômen khả dụng. Hai mômen trong phép trừ phải dùng cùng đơn vị hoặc cùng thang chuẩn hóa.
+
+Một phương pháp khác là tích phân có điều kiện. Gọi $r_j[k]=\tau_j^*[k]-\tau_{j,a}[k]$ là phần mômen yêu cầu còn thiếu sau giới hạn và $\Delta I_j[k]=T_s K_{I,j}e_j[k]$ là bước tích phân dự kiến. Luật cập nhật có dạng
+\begin{equation}
+	I_j[k+1]=
+	\begin{cases}
+		I_j[k],               & \Delta I_j[k]r_j[k]>0,     \\
+		I_j[k]+\Delta I_j[k], & \Delta I_j[k]r_j[k]\leq 0.
+	\end{cases}
+	\label{eq:background-conditional-integration}
+\end{equation}
+Khi hai đại lượng cùng dấu, bước tích phân làm tăng yêu cầu theo chiều mà cơ cấu chấp hành đang thiếu khả năng đáp ứng, nên giá trị tích phân được giữ lại. Khi phần mômen thiếu bằng không hoặc bước tích phân đi theo chiều ngược lại, phép cập nhật được thực hiện.

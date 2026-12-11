@@ -1,0 +1,49 @@
+% !TEX root = ../../main.tex
+\section{Xây dựng môi trường mô phỏng quadrotor trên MuJoCo}
+\label{sec:design-mujoco}
+
+Môi trường MuJoCo được xây dựng để khảo sát đáp ứng roll và pitch của quadrotor F450. Mô phỏng sử dụng chung mã nguồn điều khiển với firmware STM32. Có thể chạy lại cùng một kịch bản lệnh và xuất dữ liệu đáp ứng dưới dạng CSV để so sánh giữa các lần chạy.
+
+\subsection{Mô hình F450 và hệ động lực}
+
+Mô hình được khai báo bằng MJCF (MuJoCo XML Format), gồm thân cứng chuyển động tự do, bốn điểm đặt lực của rôto và một mặt sàn. Hình học hiển thị của khung lấy từ mô hình CAD. Thân, tay đòn, chân và vùng quét của cánh được xấp xỉ bằng các hình đơn giản để tính tiếp xúc. Khối lượng, trọng tâm và mômen quán tính được khai báo trong file cấu hình.
+
+\fref{fig:design-mujoco-geometry} minh họa hai nhóm hình học ở cùng trạng thái F450 tựa trên sàn. Các dấu vàng ở ảnh bên phải đánh dấu những điểm MuJoCo phát hiện tiếp xúc giữa chân đỡ và mặt sàn.
+
+\begin{figure}[H]
+	\centering
+	\begin{minipage}[t]{0.48\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{figures/ch03/mujoco-f450-visual.png}
+
+		{\small (a) Hình học hiển thị}
+	\end{minipage}\hfill
+	\begin{minipage}[t]{0.48\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{figures/ch03/mujoco-f450-collision.png}
+
+		{\small (b) Hình học va chạm}
+	\end{minipage}
+	\caption{Mô hình F450 trong MuJoCo.}
+	\label{fig:design-mujoco-geometry}
+\end{figure}
+
+Bảng~\ref{tab:mujoco-model-parameters} trình bày các tham số của mô hình lý tưởng, trong đó trọng tâm nằm ở tâm khung và bốn động cơ có cùng giới hạn lực đẩy. Khối lượng, mômen quán tính và giới hạn lực đẩy là các giá trị ước lượng.
+
+\begin{table}[H]
+	\centering
+	\caption{Thông số mô hình F450 trong MuJoCo.}
+	\label{tab:mujoco-model-parameters}
+	\begin{thesistable}{}
+		Thông số & Giá trị danh định \\
+		Khối lượng toàn bộ & $1{,}09\,\mathrm{kg}$ \\
+		Trọng tâm & Tâm mặt phẳng gá động cơ \\
+		Mômen quán tính quanh ba trục thân & $I_{xx}=0{,}00923\,\mathrm{kg\,m^2}$, $I_{yy}=0{,}00977\,\mathrm{kg\,m^2}$, $I_{zz}=0{,}01890\,\mathrm{kg\,m^2}$ \\
+		Vị trí đặt lực & $x=\pm 0{,}1589\,\mathrm{m}$ theo phương dọc, $y=\pm 0{,}1589\,\mathrm{m}$ theo phương ngang. Gốc tọa độ tại tâm khung. \\
+		Giới hạn lực đẩy mỗi động cơ & $6{,}23\,\mathrm{N}$ \\
+	\end{thesistable}
+\end{table}
+
+Mô hình không lý tưởng xét hai sai lệch giả định ở trọng tâm và giới hạn lực đẩy. Trọng tâm dịch $5\,\mathrm{mm}$ về trước. Giới hạn lực đẩy của M1 đến M4 thay đổi lần lượt $-5\%$, $-2\%$, $+5\%$ và $+2\%$ so với giá trị danh định.
+
+Mômen phản lực quanh trục yaw được giả định tỷ lệ với lực đẩy, với dấu theo chiều quay của từng rôto. Mô hình bỏ qua lực cản khí động, hiệu ứng mặt đất và độ trễ động cơ.

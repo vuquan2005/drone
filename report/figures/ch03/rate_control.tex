@@ -1,0 +1,38 @@
+\begin{tikzpicture}[
+	font=\small,
+	block/.style={draw, thick, align=center, minimum height=9mm, inner xsep=3mm},
+	sum/.style={draw, thick, circle, inner sep=0pt, minimum size=6mm},
+	branch/.style={circle, fill, inner sep=0pt, minimum size=3pt},
+	sig/.style={thick, -{Latex[length=2mm]}},
+	vsig/.style={line width=1.3pt, -{Latex[length=2.5mm]}},
+	sgn/.style={font=\scriptsize},
+	]
+	\node[sum] (rate-error) {};
+	\node[block, right=9mm of rate-error] (pid) {PID vận tốc góc\\$\operatorname{sat}(\cdot)$};
+	\node[block, right=18mm of pid] (allocation) {Quad X};
+	\draw[sig] ([xshift=-18mm]rate-error.west) -- node[above] {$\omega_d$} (rate-error.west);
+	\draw[sig] (rate-error.east) -- node[above] {$e$} (pid.west);
+	\draw[sig] (pid.east) -- node[above] {$\tau^*$} (allocation.west);
+	\draw[vsig] (allocation.east) -- node[above] {$\mathbf f_a$} ++(22mm,0);
+	\coordinate (throttle-input) at ([xshift=-18mm,yshift=11mm]rate-error.west);
+	\coordinate (throttle-port) at ([yshift=2.5mm]allocation.west);
+	\coordinate (throttle-turn) at ([xshift=-3mm]throttle-port);
+	\draw[sig] (throttle-input)
+	-- node[above, near start] {$T^*$} (throttle-input -| throttle-turn)
+	-- (throttle-turn) -- (throttle-port);
+	\node[sgn] at ([xshift=1.5mm]rate-error.west) {$+$};
+	\node[sgn] at ([yshift=1.5mm]rate-error.south) {$-$};
+
+	\node[block, below=20mm of pid, xshift=23mm] (d-filter) {Lọc nhánh D};
+	\node[block, left=6mm of d-filter] (derivative) {$\dfrac{\Delta\omega_f}{\Delta t}$};
+	\coordinate (gyro-branch) at (rate-error |- derivative.west);
+	\draw[thick] ([xshift=-18mm]gyro-branch) -- node[above] {$\omega_f$} (gyro-branch);
+	\draw[sig] (gyro-branch) -- (rate-error.south);
+	\draw[sig] (gyro-branch) -- (derivative.west);
+	\node[branch] at (gyro-branch) {};
+	\draw[sig] (derivative.east) -- (d-filter.west);
+	\draw[sig] (d-filter.north) -- ++(0,4mm)
+	-| node[pos=.25, above] {$d_f$} ([xshift=-7mm]pid.south);
+	\draw[sig] (allocation.south) -- ++(0,-7mm)
+	-| node[pos=.25, above] {$r_{\tau,k-1}$} ([xshift=7mm]pid.south);
+\end{tikzpicture}

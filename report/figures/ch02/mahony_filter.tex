@@ -9,7 +9,7 @@
 	\node[block] (error) {$w_a(\mathbf v_a\times\hat{\mathbf v}_a)$};
 	\node[block, right=14mm of error] (correction) {$k_P\mathbf e-\hat{\mathbf b}_r$};
 	\node[sum, above=14mm of correction] (sum) {};
-	\node[block, right=18mm of sum] (quaternion) {Động học\\quaternion};
+	\node[block, right=18mm of sum] (quaternion) {Cập nhật\\quaternion};
 	\coordinate (attitude-branch) at ([xshift=10mm]quaternion.east);
 	\node[block, below=38mm of attitude-branch] (prediction) {$\hat R^{\mathsf T}\mathbf e_3$};
 	\coordinate (accel-input) at ([xshift=-14mm]error.west);

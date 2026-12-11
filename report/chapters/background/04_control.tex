@@ -2,34 +2,13 @@
 \section{Cấu trúc và luật điều khiển cân bằng}
 \label{sec:background-control}
 
-Mô hình quay cho thấy mômen tác dụng quyết định gia tốc góc. Nếu chỉ kéo thân về góc đặt mà chưa hãm vận tốc quay, thân có thể vượt qua vị trí cân bằng rồi dao động trở lại. Vì vậy, luật điều khiển được xây dựng từ cả sai lệch góc lẫn thông tin chuyển động. Xét hai cách tổ chức phản hồi, gồm PID tư thế và hai vòng P--PID xếp tầng, trên cùng mô hình gần nằm ngang.
-
-\subsection{Bộ điều khiển PID}
-\label{subsec:background-attitude-pd}
-
-Trước hết xét một bộ điều khiển nhận trực tiếp góc đặt $\alpha_d$ và góc ước lượng $\hat\alpha$, với $\alpha$ là roll hoặc pitch. Đặt $e_\alpha=\alpha_d-\hat\alpha$. Chọn mômen yêu cầu gồm thành phần tỉ lệ theo sai lệch, tích phân sai lệch và thành phần hãm theo tốc độ biến thiên góc. Với trục $j\in\{x,y\}$, luật PID tư thế có dạng
-\begin{equation}
-	\tau_j^*(t)=K_{P,\alpha}e_\alpha(t)
-	+K_{I,\alpha}\int_0^t e_\alpha(\xi)\,\mathrm d\xi
-	-K_{D,\alpha}\frac{\mathrm d\hat\alpha}{\mathrm dt}.
-	\label{eq:background-single-loop-attitude-pd}
-\end{equation}
-Thành phần P tăng tác động đưa thân về góc đặt khi sai lệch lớn. Thành phần D tạo mômen ngược chiều chuyển động, giúp giảm vận tốc quay khi thân tiến gần góc đặt. Thành phần I bổ sung mômen để bù tác động kéo dài, chẳng hạn một mômen nhiễu gần hằng. Khi đầu ra tính bằng $\mathrm{N\,m}$ và góc tính bằng radian, $K_{P,\alpha}$, $K_{I,\alpha}$, $K_{D,\alpha}$ lần lượt có đơn vị $\mathrm{N\,m/rad}$, $\mathrm{N\,m/(rad\,s)}$, $\mathrm{N\,m\,s/rad}$.
-
-Tốc độ biến thiên góc có thể tính bằng sai phân hai mẫu góc liên tiếp. Tuy nhiên, trong miền gần nằm ngang, $\dot\phi\approx p$ và $\dot\theta\approx q$, nên con quay đã hiệu chỉnh cung cấp trực tiếp tín hiệu gần đúng cho thành phần hãm. Khi dùng cách này, dấu phản hồi vận tốc phải phù hợp với dấu góc và mômen trên từng trục.
-
-Để khảo sát ổn định, thay luật PID vào $J_j\ddot\alpha=\tau_j$, đặt đầu vào bằng không và giả thiết phản hồi lý tưởng, mômen được thực hiện tức thời. Với $K_{I,\alpha}>0$, đa thức đặc trưng là
-\begin{equation}
-	J_j s^3+K_{D,\alpha}s^2+K_{P,\alpha}s+K_{I,\alpha}=0.
-	\label{eq:background-attitude-pid-characteristic}
-\end{equation}
-Với các hệ số PID dương, tiêu chuẩn Routh--Hurwitz cho điều kiện $K_{D,\alpha} K_{P,\alpha}>J_j K_{I,\alpha}$. Khi bỏ tích phân, phương trình đặc trưng của hệ góc là bậc hai, có tần số riêng $\sqrt{K_{P,\alpha}/J_j}$ và hệ số tắt dần $K_{D,\alpha}/(2\sqrt{J_j K_{P,\alpha}})$. Từ đó, tăng P làm đáp ứng nhanh hơn nhưng giảm tắt dần nếu D giữ nguyên. Tăng I quá mức cũng có thể đưa hệ ra ngoài miền ổn định. Các kết luận này được rút ra cho mô hình danh định, trước khi xét độ trễ chấp hành và lọc.
+Mô hình quay cho thấy mômen tác dụng quyết định gia tốc góc. Nếu chỉ kéo thân về góc đặt mà chưa hãm vận tốc quay, thân có thể vượt qua vị trí cân bằng rồi dao động trở lại. Vì vậy, luật điều khiển được xây dựng từ cả sai lệch góc lẫn thông tin chuyển động. Cấu trúc P--PID xếp tầng tổ chức phản hồi thành vòng tư thế bên ngoài và vòng vận tốc góc bên trong, dựa trên mô hình gần nằm ngang.
 
 \subsection{Phương án P--PID xếp tầng}
 
 \subsubsection{Vòng ngoài điều khiển tư thế}
 
-Một cách tổ chức khác xuất phát từ quan hệ góc là tích phân của vận tốc góc. Trước tiên, dùng sai lệch góc để xác định thân nên quay nhanh bao nhiêu về phía tư thế đặt. Sau đó, dùng sai lệch giữa vận tốc mong muốn và vận tốc đo để tạo mômen. Cách tách này tạo vòng tư thế bên ngoài và vòng vận tốc góc bên trong. Khi giữ cân bằng nằm ngang, chọn cả góc roll và pitch đặt bằng không.
+Cấu trúc xếp tầng xuất phát từ quan hệ góc là tích phân của vận tốc góc. Trước tiên, dùng sai lệch góc để xác định thân nên quay nhanh bao nhiêu về phía tư thế đặt. Sau đó, dùng sai lệch giữa vận tốc mong muốn và vận tốc đo để tạo mômen. Cách tách này tạo vòng tư thế bên ngoài và vòng vận tốc góc bên trong. Khi giữ cân bằng nằm ngang, chọn cả góc roll và pitch đặt bằng không.
 
 Chọn bộ điều khiển tỉ lệ P cho vòng ngoài. Góc ước lượng $\hat\phi$, $\hat\theta$ lấy từ bộ ước lượng tư thế, còn vận tốc $\hat p$, $\hat q$ lấy từ con quay sau bù sai lệch và lọc. Vòng ngoài tạo $p_d$, $q_d$, vòng trong dùng PID để tạo mômen yêu cầu.
 
@@ -86,16 +65,16 @@ So sánh với hệ bậc hai chuẩn, tần số riêng là $\omega_n=\sqrt{K_{
 
 Khi chỉ xét vòng trong dùng P, phương trình $J_j\dot\nu_j=K_{P,j}(\nu_{j,d}-\nu_j)$ cho hằng số thời gian $J_j/K_{P,j}$, tính bằng s. Quan hệ này dùng để chọn mức tác động ban đầu theo quán tính từng trục. Sau đó, xét thêm I nếu có sai lệch kéo dài và D theo đáp ứng quá độ cùng nhiễu phản hồi. Khi vòng trong đã được xác lập, thay đổi $K_\alpha$ để khảo sát đáp ứng góc. Các giá trị sử dụng cuối cùng được xác định theo điều kiện lấy mẫu, lọc và hệ động lực thực.
 
-\subsubsection{Quan hệ giữa hai cấu trúc điều khiển}
+\subsubsection{Luật phản hồi tương đương khi vòng trong chỉ dùng P}
 
 Khai triển luật điều khiển khi vòng trong chỉ dùng P và vòng ngoài chưa giới hạn vận tốc, mômen yêu cầu bằng
 \begin{equation}
 	\tau_j^*=K_{P,j}K_\alpha(\alpha_d-\hat\alpha)-K_{P,j}\hat\nu_j.
 	\label{eq:background-cascade-equivalent-pd}
 \end{equation}
-Với $\hat\nu_j\approx\dot{\hat\alpha}$, biểu thức này có dạng PD tư thế với $K_{P,\alpha}=K_{P,j}K_\alpha$ và $K_{D,\alpha}=K_{P,j}$. Trong điều kiện đó, hai cách tổ chức có thể cho cùng một luật phản hồi. Cấu trúc xếp tầng cho phép giới hạn vận tốc đặt và khảo sát riêng vòng vận tốc. PID tư thế có ít tín hiệu trung gian hơn. Khi bổ sung I ở vòng trong, sai lệch được tích phân là sai lệch vận tốc, nên kết quả cũng phụ thuộc cách tổ chức vòng ngoài.
+Với $\hat\nu_j\approx\dot{\hat\alpha}$, biểu thức này có dạng PD tư thế với $K_{P,\alpha}=K_{P,j}K_\alpha$ và $K_{D,\alpha}=K_{P,j}$. Cấu trúc xếp tầng cho phép giới hạn vận tốc đặt và khảo sát riêng vòng vận tốc. Khi bổ sung I ở vòng trong, đại lượng được tích phân là sai lệch vận tốc góc.
 
-Để lựa chọn giữa hai cấu trúc, dùng cùng miền góc đặt, giới hạn động cơ, chu kỳ lấy mẫu và điều kiện phản hồi. Đánh giá đồng thời sai lệch bám, quá điều chỉnh, thời gian xác lập, khả năng trở về cân bằng sau nhiễu và mức dao động lệnh động cơ. Cách đối chiếu này gắn kết luận với khả năng thực hiện mômen của hệ thống và điều kiện thử.
+Để đánh giá cấu trúc điều khiển, xét đồng thời sai lệch bám, quá điều chỉnh, thời gian xác lập, khả năng trở về cân bằng sau nhiễu và mức dao động lệnh động cơ. Các chỉ tiêu được xác định trong miền góc đặt, giới hạn động cơ, chu kỳ lấy mẫu và điều kiện phản hồi đã chọn.
 
 \subsubsection{Dạng rời rạc của luật điều khiển}
 

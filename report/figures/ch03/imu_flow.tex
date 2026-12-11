@@ -5,7 +5,7 @@
 	terminal/.style={draw, rounded corners=4mm, align=center, minimum height=8mm, inner xsep=4mm},
 	flow/.style={thick, -{Latex[length=2mm]}},
 	]
-	\node[terminal] (start) {Bắt đầu xử lý cảm biến IMU};
+	\node[terminal] (start) {Bắt đầu};
 	\node[process, below=of start] (read) {Đọc cảm biến};
 	\node[decision, below=of read] (sample) {Đọc được mẫu mới?};
 	\node[process, below=of sample] (convert) {Quy đổi, hiệu chuẩn cảm biến};
@@ -13,7 +13,7 @@
 	\node[process, below=of filter] (accumulate) {Tích lũy góc quay};
 	\node[decision, below=of accumulate] (due) {Đến chu kì cập nhật tư thế?};
 	\node[process, below=of due] (estimate) {Chạy bộ ước lượng tư thế};
-	\node[terminal, below=of estimate] (end) {Kết thúc bước xử lý IMU};
+	\node[terminal, below=of estimate] (end) {Kết thúc};
 
 	\node[decision, anchor=west, text width=21mm] (error) at ([xshift=20mm]sample.east) {Lỗi cảm biến IMU?};
 	\node[process, below=of error, text width=30mm] (invalidate) {Vô hiệu phản hồi lỗi};

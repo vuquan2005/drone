@@ -71,29 +71,33 @@ Sau khi bù, độ lớn của giá trị trung bình trên cả ba trục đề
 
 Để tạo chuỗi nhiễu cho MuJoCo, nhóm dùng toàn bộ $16\,288$ mẫu của phiên OSR2. Sau khi hiệu chuẩn, nhóm trừ giá trị trung bình toàn phiên trên từng trục của con quay và gia tốc kế. Bước này loại bỏ sai lệch trung bình còn lại của con quay và thành phần trọng lực khi bo đứng yên.
 
-\subsection{Khảo sát bộ lọc bên trong IMU}
+\subsection{Đối chiếu các chế độ lọc của BMI160}
+
+Ba phiên ghi khi bo đứng yên dùng cùng dải đo $\pm 2\,000^\circ/\mathrm{s}$ cho con quay và $\pm 16\,g$ cho gia tốc kế. Bảng~\ref{tab:imu-osr-sessions} phân biệt chế độ lọc của từng cảm biến. Trong phiên Gyro OSR4, chỉ con quay chuyển sang OSR4, còn gia tốc kế giữ cấu hình như phiên Normal.
 
 \begin{table}[H]
 	\centering
-	\caption{Điều kiện ba đoạn BMI160 dùng để đối chiếu.}
+	\caption{Cấu hình lọc của BMI160 và số mẫu trong mỗi đoạn khảo sát $2$~s.}
 	\label{tab:imu-osr-sessions}
-	\begin{thesistable}{colspec={X[c] X[c] X[c]}}
-		Chế độ gyro & Chế độ gia tốc kế & Số mẫu \\
-		Normal & Normal AVG4 & $1\,591$ \\
-		OSR4 & Normal AVG4 & $1\,606$ \\
-		OSR2 & OSR2 & $1\,616$ \\
+	\begin{thesistable}{colspec={X[c] X[c] X[c] X[c]}}
+		Phiên ghi & Con quay & Gia tốc kế & Số mẫu \\
+		Normal & Normal & Normal AVG4 & $1\,591$ \\
+		Gyro OSR4 & OSR4 & Normal AVG4 & $1\,606$ \\
+		OSR2 & OSR2 & OSR2 & $1\,616$ \\
 	\end{thesistable}
 \end{table}
 
-\fref{fig:imu-osr-gyro-time} và \fref{fig:imu-osr-accel-time} trình bày giá trị đo sau hiệu chuẩn và trước LPF phần mềm trên đoạn $0{,}50$--$0{,}75$~s của từng phiên. Các đường giữ nguyên mức trung bình. Trục thời gian tính từ mẫu đầu mỗi phiên, vì vậy các đường chồng lên nhau theo thời gian tương đối của từng lần ghi.
+\fref{fig:imu-osr-gyro-time} và \fref{fig:imu-osr-accel-time} minh họa tín hiệu sau hiệu chuẩn, trước LPF phần mềm từ $0{,}50$~s đến trước $0{,}75$~s tính từ mẫu đầu mỗi phiên. Các đường giữ nguyên giá trị trung bình để thể hiện cả mức tín hiệu và dao động quanh mức đó. Độ lệch chuẩn mẫu trong \fref{fig:imu-osr-noise} được tính trên toàn bộ đoạn $2$~s của từng phiên.
 
-\responseplot{imu-osr-gyro-time}{Giá trị vận tốc góc trên ba trục thân trong các phiên Normal, OSR2 và Gyro OSR4.}
+\responseplot{imu-osr-gyro-time}{Vận tốc góc trên ba trục thân khi bo đứng yên.}
 
-\responseplot{imu-osr-accel-time}{Giá trị gia tốc trên ba trục thân trong các phiên Normal, OSR2 và Gyro OSR4. Nhãn Gyro OSR4 chỉ chế độ của con quay.}
+\responseplot{imu-osr-accel-time}{Gia tốc trên ba trục thân khi bo đứng yên.}
 
-\responseplot{imu-osr-noise}{Độ lệch chuẩn theo từng trục sau hiệu chuẩn và trước LPF phần mềm. Nhãn Gyro OSR4 chỉ chế độ của con quay.}
+\responseplot{imu-osr-noise}{Độ lệch chuẩn mẫu của con quay (trên) và gia tốc kế (dưới) trước LPF phần mềm.}
 
-Trong các đoạn khảo sát, phiên gyro OSR4 có độ lệch chuẩn của con quay nhỏ nhất trên cả ba trục, từ $0{,}98\times10^{-3}$ đến $1{,}29\times10^{-3}$~rad/s (\fref{fig:imu-osr-noise}). Khi đọc kết quả gia tốc kế, cần xét cấu hình lọc của gia tốc kế trong Bảng~\ref{tab:imu-osr-sessions}. Hai phiên Normal và gyro OSR4 cùng dùng Normal AVG4 trên gia tốc kế, còn phiên OSR2 dùng OSR2 trên cả hai cảm biến.
+Trong ba đoạn ghi, độ lệch chuẩn của con quay nhỏ nhất ở phiên Gyro OSR4 trên cả ba trục, từ $0{,}98\times10^{-3}$ đến $1{,}29\times10^{-3}$~rad/s. So với phiên Normal, độ lệch chuẩn giảm lần lượt khoảng $45\%$, $52\%$ và $50\%$ trên các trục $x$, $y$ và $z$. Phiên OSR2 có giá trị nằm giữa hai phiên này trên từng trục.
+
+Với gia tốc kế, phiên OSR2 có độ lệch chuẩn nhỏ nhất trên trục $y$ và $z$ nhưng lớn nhất trên trục $x$. Các kết quả này mô tả độ phân tán khi bo đứng yên. Để lựa chọn chế độ lọc cho vòng điều khiển còn cần xét độ trễ khi tín hiệu thay đổi.
 
 \subsection{Khảo sát bộ lọc thông thấp}
 

@@ -271,7 +271,7 @@ def motors(run):
     ylabel = r"$u_f$"
     if run.throttle is not None:
         traces.append((run.throttle, 1, r"$u_{\mathrm{ga}}$", THROTTLE_LINE, True))
-        ylabel = r"$u_f, u_{\mathrm{ga}}$"
+        ylabel = r"$u_f, u_{\mathrm{thr}}$"
     return ylabel, traces
 
 
@@ -281,7 +281,7 @@ def save(fig, output, name):
 
 def response(output, name, panels, *, ylim=None):
     shared_time = all(run is panels[0][0] for run, _ in panels)
-    height = 1.25 * len(panels) + 0.25 if shared_time else 1.5 * len(panels)
+    height = 1.5 * len(panels) + 0.5
     fig = Figure(figsize=(6.4, height), layout="constrained")
     axes = fig.subplots(len(panels), sharex=shared_time, squeeze=False).ravel()
     for ax, (run, (ylabel, traces)) in zip(axes, panels):

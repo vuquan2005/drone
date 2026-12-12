@@ -54,7 +54,7 @@ Trong các lượt mô phỏng với mô hình lý tưởng, chuỗi nhiễu BMI
 \responseplot{mujoco-ideal-rates}{Vận tốc góc yêu cầu, đặt và đo trên hai trục roll và pitch với mô hình lý tưởng.}
 \responseplot{mujoco-ideal-yaw-rate}{Vận tốc góc yaw đặt và đo khi đổi lệnh roll (trên) và pitch (dưới) với mô hình lý tưởng.}
 \responseplot{mujoco-ideal-pid-output}{Đầu ra PID vận tốc góc khi đổi lệnh roll (trên) và pitch (dưới) với mô hình lý tưởng.}
-\responseplot{mujoco-ideal-motor-thrust}{Lệnh lực đẩy chuẩn hóa M1--M4 khi đổi lệnh roll (trên) và pitch (dưới) với mô hình lý tưởng.}
+\responseplot{mujoco-ideal-motor-thrust}{Mức ga và lệnh lực đẩy chuẩn hóa M1--M4 khi đổi lệnh roll (trên) và pitch (dưới) với mô hình lý tưởng.}
 \endgroup
 
 Trong giai đoạn giữ lệnh, góc ước lượng bám gần mức đặt $-20{,}00^\circ$, đạt $-19{,}82^\circ$ ở lượt roll và tiến đến $-20{,}00^\circ$ ở lượt pitch (\fref{fig:mujoco-ideal-angles}). Khi góc roll đặt trở về $0^\circ$, góc ước lượng cũng trở về gần mốc này. Trong quá trình đổi góc, vận tốc roll sau lọc biến thiên từ $-0{,}83$ đến $+1{,}12$~rad/s, với khoảng vận tốc đặt từ $-0{,}86$ đến $+1{,}35$~rad/s. Vận tốc pitch đo đổi dấu theo lệnh và nằm trong khoảng $-1{,}08$ đến $+1{,}09$~rad/s. Vận tốc yaw gần $0$~rad/s trong cả hai lượt, với độ lệch âm nhỏ và gần như không đổi ở lượt pitch (\fref{fig:mujoco-ideal-rates} và \fref{fig:mujoco-ideal-yaw-rate}).
@@ -74,7 +74,7 @@ Mô hình không lý tưởng xét sai lệch vị trí trọng tâm và giới 
 \responseplot{mujoco-nonideal-rates}{Vận tốc góc yêu cầu, đặt và đo trên hai trục roll và pitch với mô hình không lý tưởng.}
 \responseplot{mujoco-nonideal-yaw-rate}{Vận tốc góc yaw đặt và đo khi đổi lệnh roll (trên) và pitch (dưới) với mô hình không lý tưởng.}
 \responseplot{mujoco-nonideal-pid-output}{Đầu ra PID vận tốc góc khi đổi lệnh roll (trên) và pitch (dưới) với mô hình không lý tưởng.}
-\responseplot{mujoco-nonideal-motor-thrust}{Lệnh lực đẩy chuẩn hóa M1--M4 khi đổi lệnh roll (trên) và pitch (dưới) với mô hình không lý tưởng.}
+\responseplot{mujoco-nonideal-motor-thrust}{Mức ga và lệnh lực đẩy chuẩn hóa M1--M4 khi đổi lệnh roll (trên) và pitch (dưới) với mô hình không lý tưởng.}
 \endgroup
 
 Sai lệch giữa góc ước lượng và góc thật rõ nhất ở lượt roll. Góc thật đạt $+35{,}39^\circ$, trong khi góc đặt và góc ước lượng chỉ đạt lần lượt $+12{,}83^\circ$ và $+8{,}65^\circ$. Sau khi lệnh trở về $0^\circ$, góc thật vẫn duy trì gần $+30^\circ$ dù góc ước lượng đã về gần $0^\circ$. Ở lượt pitch, với lệnh đổi từ $-20{,}00^\circ$ đến $+20{,}00^\circ$, góc thật nằm trong khoảng $-16{,}69^\circ$ đến $+15{,}61^\circ$, còn góc ước lượng nằm trong khoảng $-14{,}41^\circ$ đến $+17{,}89^\circ$ (\fref{fig:mujoco-nonideal-angles}).

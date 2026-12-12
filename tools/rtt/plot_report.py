@@ -171,7 +171,12 @@ def main():
         simulations = {
             model: [
                 load_report_run(
-                    args.experiments_dir, session, kinds, simulation=True, truth=model == "nonideal"
+                    args.experiments_dir,
+                    session,
+                    kinds,
+                    simulation=True,
+                    truth=model == "nonideal",
+                    throttle=True,
                 )
                 for session in sessions
             ]
@@ -186,8 +191,10 @@ def main():
             output = Path(temporary)
             simulation_figures(output, simulations, kinds)
             experiment_figures(output, experiments, kinds, report_layout=args.kind is None)
-            for figure in sorted(output.glob("*.pdf")):
+            figures = sorted(output.glob("*.pdf"))
+            for figure in figures:
                 figure.replace(args.output_dir / figure.name)
+        print(f"Wrote {len(figures)} PDF figures to {args.output_dir}")
     except (OSError, ValueError, BadZipFile) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
 

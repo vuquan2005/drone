@@ -42,12 +42,20 @@ report/
 - Mọi bảng dữ liệu trong nội dung báo cáo phải có viền ngoài và đường kẻ ngang, dọc phân cách các ô. Dùng môi trường `thesistable` trong `styles/thesis.sty` khi thêm hoặc sửa bảng. Quy tắc này áp dụng cho bảng thông số, bảng so sánh và bảng kết quả, còn trang bìa và các danh mục đầu báo cáo dùng bố cục riêng.
 - Dùng `\begin{thesistable}{}` cho bảng hai cột mặc định, hoặc truyền `colspec` để chọn số cột, độ rộng và cách căn. Xem [bảng thông số STM32](chapters/system_design/control_hardware.tex) để lấy mẫu. Nếu bảng cần trải qua nhiều trang, giữ viền và đường phân ô ở mỗi trang, đồng thời lặp hàng tiêu đề.
 - Đặt `\caption` trên bảng và `\label` ngay sau `\caption`. Khi xem PDF, kiểm tra cả viền và đường phân ô, chữ tràn ô, ngắt trang và vị trí chú thích.
-- Xem ảnh trước khi chèn. Chú thích phải đúng đối tượng; ảnh chip không gọi là ảnh cả bo mạch, ảnh của một dòng sản phẩm không khẳng định là đúng mọi biến thể.
 - Trước khi thay hoặc chỉnh ảnh, đối chiếu nội dung liên quan trong báo cáo: đoạn mô tả, chú thích, tham chiếu, quy ước trục, chiều quay, ký hiệu, thông số và công thức sử dụng hình. Ảnh thay thế phải thể hiện đủ thông tin cần thiết và nhất quán với các nội dung này; cập nhật phần liên quan khi cần.
 - Dùng ảnh trong `figures/chXX/` ở đúng phần mô tả thiết bị. Giữ nguyên tỉ lệ, cắt lề trắng khi cần và không che mất nội dung ảnh.
 - Kích thước ảnh phải đủ để nhận biết linh kiện ở khổ A4. Có thể bắt đầu khoảng 0,4–0,6 chiều rộng dòng cho ảnh thiết bị, rồi điều chỉnh theo phần vật thể thực sự nhìn thấy và độ phân giải.
 - Có thể đặt hai ảnh liên quan cạnh nhau, như cell pin và BMS. Sơ đồ phải có chữ đọc được ở kích thước in.
 - Dùng tham chiếu tự động; không ghi cứng số hình, số bảng hoặc số công thức trong nguồn LaTeX.
+
+## Đồ thị dữ liệu Chương 4
+
+- Ghi nhãn trục bằng ký hiệu nhất quán với nội dung báo cáo, kèm đơn vị trong ngoặc khi đại lượng có đơn vị. Ví dụ dùng `t (s)`, `φ (°)` và `p (rad/s)`. Với đại lượng chuẩn hóa như `u_f`, chỉ ghi ký hiệu.
+- Dùng chú giải trong hình để phân biệt các đường bằng ký hiệu ngắn gọn. Giữ màu và kiểu nét nhất quán cho cùng vai trò tín hiệu. Nếu các ô dùng cùng một nhóm đường, có thể dùng chung chú giải.
+- Bỏ tiêu đề trong PDF đồ thị. Đặt tên hình, điều kiện thử vàtrong `\caption` của LaTeX bên dưới hình. Viết nhận xét, số liệu nổi bật và giải thích kết quả trong đoạn văn đi kèm.
+- Chỉnh phiên dữ liệu, segment, khoảng cắt và bố cục ghép hình trong [`plot_report.py`](../tools/rtt/plot_report.py). Chỉnh quy ước màu và kiểu nét dùng chung trong [`plot_session.py`](../tools/rtt/plot_session.py). CLI của file này dùng để xem một phiên riêng. Xem cú pháp trong [hướng dẫn công cụ](../tools/README.md#vẽ-một-phiên-dữ-liệu).
+- Chạy `make report-plots` từ gốc repo để tái tạo các PDF vector trong `report/figures/ch04/`. Sửa đồ thị ở mã nguồn và tạo lại PDF từ dữ liệu gốc trong `experiments/`.
+- Khi đổi phiên hoặc khoảng cắt, đối chiếu lại mốc thời gian, đơn vị trục và các số liệu được dẫn trong phần đánh giá. Sau khi tạo lại hình, biên dịch báo cáo và xem các trang bị ảnh hưởng để kiểm tra nhãn trục, chú giải và khả năng phân biệt các đường.
 
 ## Bố cục và phạm vi sửa
 

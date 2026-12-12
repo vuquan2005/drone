@@ -11,10 +11,12 @@
 	\end{figure}%
 }
 
-\section{Điều kiện thử và chỉ số đánh giá}
+\section{Điều kiện thử và phương pháp đánh giá}
 \label{sec:evaluation-setup}
 
-Quá trình đánh giá bắt đầu từ tín hiệu IMU ghi trên STM32, gồm sai lệch điểm không, độ phân tán và ảnh hưởng của lọc thông thấp. Trong MuJoCo, vòng vận tốc góc được thử riêng, còn bộ ước lượng được khảo sát bằng cách phát lại cùng dữ liệu cảm biến cho các cấu hình Mahony. Hai khối này được giữ cố định khi khảo sát vòng tư thế và đối chiếu hai mô hình F450. Nhật ký gimbal và ngoài trời dùng để đánh giá các cấu hình đã chạy trên thiết bị thật.
+Chương này đánh giá khả năng giữ thăng bằng và bám lệnh góc của quadrotor trên hai trục roll và pitch. Vận tốc góc yaw cho biết mức quay quanh trục đứng của thân khi quadrotor đáp ứng lệnh trên hai trục còn lại.
+
+Trong MuJoCo, nhóm giữ nguyên điều kiện ban đầu và chuỗi lệnh để so sánh đáp ứng giữa các cấu hình điều khiển. Để đánh giá bộ ước lượng Mahony, nhóm phát lại cùng một chuỗi mẫu IMU cho từng cấu hình. Dữ liệu ghi trên STM32 được dùng để đánh giá tín hiệu IMU khi đứng yên và đáp ứng của quadrotor trên bộ gá cũng như trong các chuyến bay thực tế.
 
 \begin{table}[H]
 	\centering
@@ -34,7 +36,13 @@ Các khoảng trong Bảng~\ref{tab:evaluation-windows} bao gồm mốc đầu v
 
 Góc được biểu diễn theo độ và vận tốc góc $p$, $q$, $r$ theo rad/s quanh các trục thân FRD. Chỉ số $d$ chỉ giá trị đặt, dấu mũ chỉ góc ước lượng hoặc vận tốc góc từ con quay sau lọc. Các ký hiệu $p_{\mathrm{req}}$ và $q_{\mathrm{req}}$ là yêu cầu vận tốc góc từ vòng ngoài trước khi giới hạn. $u_{\tau,j}$ là lệnh chuẩn hóa của vòng trong quanh trục $j$, $u_{f,i}$ là lệnh lực đẩy chuẩn hóa của động cơ $i$ và $u_{\mathrm{ga}}$ là mức ga trên thang $[0,1]$.
 
-Sai số vận tốc góc là hiệu giữa vận tốc từ con quay sau lọc và giá trị đặt. Sai số bám góc là hiệu giữa góc dùng để đánh giá và góc đặt. Góc dùng để đánh giá lấy từ trạng thái MuJoCo trong mô phỏng và từ bộ ước lượng trong nhật ký STM32. Căn sai số bình phương trung bình (RMSE) được tính riêng trên từng luồng từ $N$ mẫu hợp lệ theo $\mathrm{RMSE}=\sqrt{\sum_{k=1}^{N}e_k^2/N}$.
+Trong mô phỏng, sai số bám góc là hiệu giữa góc từ trạng thái MuJoCo và góc đặt. Sai số ước lượng là hiệu giữa góc ước lượng và góc từ trạng thái MuJoCo tại cùng thời điểm. Trên thiết bị thật, nhật ký STM32 chỉ cho phép tính độ lệch giữa góc ước lượng và góc đặt vì thiếu phép đo tư thế độc lập.
+
+Với vòng vận tốc góc, sai số là vận tốc góc từ con quay sau lọc trừ giá trị đặt. Trên mỗi trục, gọi $e_k$ là sai số hoặc độ lệch đang xét tại mẫu thứ $k$. Với $N$ mẫu hợp lệ trong đoạn đánh giá, căn sai số bình phương trung bình (RMSE) được tính theo
+\[
+	\mathrm{RMSE}=\sqrt{\frac{1}{N}\sum_{k=1}^{N}e_k^2}.
+\]
+RMSE có đơn vị độ đối với góc và rad/s đối với vận tốc góc. Giá trị trung bình có dấu cho biết hướng lệch trong đoạn khảo sát, còn giá trị nhỏ nhất và lớn nhất cho biết phạm vi biến thiên quan sát được.
 
 \section{Đánh giá tín hiệu IMU}
 \label{sec:evaluation-imu}

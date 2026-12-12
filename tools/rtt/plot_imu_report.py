@@ -41,8 +41,6 @@ class ImuCapture:
     time_us: np.ndarray
     uncalibrated: np.ndarray
     calibrated: np.ndarray
-    motor_peak: float | None
-    motor_scope: str
     filter_codes: tuple[int, int]
     timeout_us: int
 
@@ -94,25 +92,11 @@ def load_imu(directory):
             calibration["accel_matrix"]
         ).T
 
-    (rate_path,) = directory.glob("rate_*.csv")
-    with rate_path.open(newline="", encoding="utf-8") as source:
-        motor_rows = [
-            (
-                (int(row["t_sample_us"]) - stamp[0]) / 1e6,
-                max(float(row[f"motor_{i}_thrust_norm"]) for i in range(1, 5)),
-            )
-            for row in csv.DictReader(source)
-            if int(row["segment"]) == config["segment"]
-        ]
-    motor_window = [peak for time, peak in motor_rows if WINDOW[0] <= time < WINDOW[1]]
-    motor_peak = max(motor_window or [peak for _, peak in motor_rows], default=None)
     codes = imu["driver_codes"]
     return ImuCapture(
         stamp - stamp[0],
         uncalibrated,
         calibrated,
-        motor_peak,
-        "window" if motor_window else "session",
         (codes["gyro_filter_code"], codes["accel_filter_code"]),
         int(config["imu_timeout_us"]),
     )
@@ -239,7 +223,6 @@ def render_imu_figures(output, captures):
         deviations[label] = samples.std(axis=0, ddof=1)
         print(
             f"IMU {label}: N={len(samples)}, filter codes gyro/accel={capture.filter_codes}, "
-            f"logged motor peak ({capture.motor_scope})={capture.motor_peak}, "
             f"std={deviations[label].tolist()}"
         )
     print(

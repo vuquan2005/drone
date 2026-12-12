@@ -39,11 +39,11 @@ Sai số vận tốc góc là hiệu giữa vận tốc từ con quay sau lọc 
 \section{Đánh giá tín hiệu IMU}
 \label{sec:evaluation-imu}
 
-Các phép tính dùng mẫu BMI160 quy đổi sang đơn vị vật lý trong hệ thân FRD. Đoạn đánh giá lấy từ $0{,}5$~s đến trước $2{,}5$~s tính từ mẫu đầu của mỗi phiên. Mỗi phiên có một đoạn ghi với số thứ tự mẫu liên tiếp. Tên chế độ Normal, OSR2 và OSR4 mô tả cấu hình lọc trong cảm biến. Bộ lọc thông thấp (LPF) phần mềm được đánh giá ở một phép phát lại riêng.
+Trong cả ba phiên, bo điều khiển lấy nguồn từ máy tính và pin cấp cho ESC được ngắt. Các phép tính dùng mẫu BMI160 quy đổi sang đơn vị vật lý trong hệ thân FRD. Đoạn đánh giá lấy từ $0{,}5$~s đến trước $2{,}5$~s tính từ mẫu đầu của mỗi phiên. Mỗi phiên có một đoạn ghi với số thứ tự mẫu liên tiếp. Tên chế độ Normal, OSR2 và OSR4 mô tả cấu hình lọc trong cảm biến. Bộ lọc thông thấp (LPF) phần mềm được đánh giá ở một phép phát lại riêng.
 
 \subsection{Sai lệch điểm không và nhiễu khi đứng yên}
 
-Ở phiên OSR2 ghi khi quadrotor đứng yên, các bản ghi lệnh động cơ đều bằng $0$. Đoạn khảo sát có $1\,616$ mẫu. Trung bình vận tốc góc trên từng trục trước hiệu chuẩn biểu thị sai lệch điểm không trong đoạn này. Để tính sai lệch còn lại, các hệ số đã lưu trên STM32 được áp dụng lên cùng các mẫu. Độ lệch chuẩn mẫu quanh trung bình dùng để mô tả độ phân tán của tín hiệu trước LPF phần mềm.
+Đoạn đứng yên của phiên OSR2 có $1\,616$ mẫu. Trung bình vận tốc góc trên từng trục trước hiệu chuẩn biểu thị sai lệch điểm không trong đoạn này. Để tính sai lệch còn lại, các hệ số đã lưu trên STM32 được áp dụng lên cùng các mẫu. Độ lệch chuẩn mẫu quanh trung bình dùng để mô tả độ phân tán của tín hiệu trước LPF phần mềm.
 
 \begin{table}[H]
 	\centering
@@ -65,11 +65,11 @@ Phép trừ sai lệch điểm không đưa trung bình trên cả ba trục v�
 	\centering
 	\caption{Điều kiện ba đoạn BMI160 dùng để đối chiếu.}
 	\label{tab:imu-osr-sessions}
-	\begin{thesistable}{colspec={X[c] X[c] X[0.65,c] X[1.15,c]}}
-		Chế độ gyro & Chế độ gia tốc kế & Số mẫu & Lệnh động cơ lớn nhất \\
-		Normal & Normal AVG4 & $1\,591$ & $0{,}0245$ \\
-		OSR4 & Normal AVG4 & $1\,606$ & $0{,}0173$ \\
-		OSR2 & OSR2 & $1\,616$ & $0$ (toàn phiên) \\
+	\begin{thesistable}{colspec={X[c] X[c] X[c]}}
+		Chế độ gyro & Chế độ gia tốc kế & Số mẫu \\
+		Normal & Normal AVG4 & $1\,591$ \\
+		OSR4 & Normal AVG4 & $1\,606$ \\
+		OSR2 & OSR2 & $1\,616$ \\
 	\end{thesistable}
 \end{table}
 
@@ -81,7 +81,7 @@ Phép trừ sai lệch điểm không đưa trung bình trên cả ba trục v�
 
 \responseplot{imu-osr-noise}{Độ lệch chuẩn theo từng trục sau hiệu chuẩn và trước LPF phần mềm. Nhãn Gyro OSR4 chỉ chế độ của con quay.}
 
-Trong các đoạn khảo sát, phiên gyro OSR4 có độ lệch chuẩn của con quay nhỏ nhất trên cả ba trục, từ $0{,}98\times10^{-3}$ đến $1{,}29\times10^{-3}$~rad/s (\fref{fig:imu-osr-noise}). Các phiên có lệnh động cơ và cấu hình lọc gia tốc kế khác nhau. Ở phiên OSR2, các bản ghi lệnh động cơ có dấu thời gian mẫu bằng $0$, nên giá trị trong Bảng~\ref{tab:imu-osr-sessions} lấy trên toàn phiên. Các mức độ phân tán được diễn giải theo điều kiện của từng đoạn ghi.
+Trong các đoạn khảo sát, phiên gyro OSR4 có độ lệch chuẩn của con quay nhỏ nhất trên cả ba trục, từ $0{,}98\times10^{-3}$ đến $1{,}29\times10^{-3}$~rad/s (\fref{fig:imu-osr-noise}). Khi đọc kết quả gia tốc kế, cần xét cấu hình lọc của gia tốc kế trong Bảng~\ref{tab:imu-osr-sessions}. Hai phiên Normal và gyro OSR4 cùng dùng Normal AVG4 trên gia tốc kế, còn phiên OSR2 dùng OSR2 trên cả hai cảm biến.
 
 \subsection{Ảnh hưởng của LPF phần mềm}
 

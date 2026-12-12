@@ -304,7 +304,7 @@ def main():
                     with session_files(
                         args.experiments_dir,
                         session,
-                        ("imu_raw_*.csv", "rate_*.csv", "config.jsonl"),
+                        ("imu_raw_*.csv", "config.jsonl"),
                     ) as directory:
                         captures[name] = load_imu(directory)
                 render_imu_figures(output, captures)

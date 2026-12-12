@@ -161,14 +161,11 @@ def lpf_time_figure(output, capture, filtered_runs):
         before = capture.calibrated[mask, column]
         centre = before.mean()
         axis.plot(time, before - centre, color="0.65", linewidth=0.8, label="Trước LPF")
-        for (cutoffs, filtered), colour, style in zip(
-            filtered_runs, LPF_COLOURS, ("-", "--", "-.")
-        ):
+        for (cutoffs, filtered), colour in zip(filtered_runs, LPF_COLOURS):
             axis.plot(
                 time,
                 filtered[mask, column] - centre,
                 color=colour,
-                linestyle=style,
                 linewidth=1.0,
                 label=f"{cutoffs[0]}/{cutoffs[1]} Hz",
             )
@@ -188,7 +185,7 @@ def lpf_step_figure(output, time_us, step_runs):
             axis.plot(
                 time_ms, response[:, column], color=colour, label=f"{cutoffs[0]}/{cutoffs[1]} Hz"
             )
-        axis.axhline(0.9, color="0.45", linestyle="--", linewidth=0.8, label="90%")
+        axis.axhline(0.9, color="0.45", linewidth=0.8, zorder=1, label="90%")
         axis.set(ylabel=label)
         axis.grid(color="#dddddd", linewidth=0.5)
     axes[-1].set(xlabel=r"$t$ (ms)", xlim=(time_ms[0], 60))

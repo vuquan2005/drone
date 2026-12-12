@@ -359,3 +359,11 @@ Từ khoảng $5$ đến $9$~s, góc đặt roll gần $-20^\circ$ nhưng góc �
 \end{table}
 
 Trong hai đoạn giữ ngang, lượt dùng PID có RMSE góc thấp hơn trên cả hai trục (Bảng~\ref{tab:evaluation-rmse}). Hai lượt khác nhau cả về mức ga và giới hạn vận tốc đặt nên chưa thể tách riêng ảnh hưởng của bộ điều khiển. Khi thay đổi lệnh góc ngày 05/12, sai lệch bám lệnh lớn hơn và các lệnh động cơ thường xuyên chạm biên.
+
+\section{Nhận xét và hạn chế}
+
+Trong đoạn bay giữ ngang $10$~s ngày 27/11 với bộ điều khiển PID, góc ước lượng trên cả hai trục duy trì gần tư thế nằm ngang. RMSE so với lệnh $0^\circ$ là $0{,}19^\circ$ trên roll và $0{,}56^\circ$ trên pitch. Do thiếu phép đo tư thế độc lập, các giá trị này chưa cho biết độ lệch giữa góc ước lượng và góc thực của quadrotor.
+
+Khi thay đổi lệnh góc ngày 05/12, sai lệch vẫn xuất hiện trong khoảng giữ lệnh roll gần $-20^\circ$. Lệnh động cơ nhiều lần chạm giới hạn trong đoạn này (\fref{fig:experiment-moving-angles} và \fref{fig:experiment-moving-motor-thrust}). Vì vậy, kết quả giữ ngang ở lệnh $0^\circ$ chưa đủ để đánh giá khả năng bám lệnh khi quadrotor nghiêng góc lớn.
+
+Mô phỏng cho phép đối chiếu hai mô hình với cùng chuỗi lệnh và cùng nhiễu đầu vào. Tuy nhiên, chuỗi nhiễu lấy từ IMU đứng yên chưa phản ánh rung động khi động cơ hoạt động. Mô hình cũng bỏ qua độ trễ động cơ và lực cản khí động. Ngoài ra, các hệ số điều khiển dùng khi bay khác với cấu hình mô phỏng. Do đó, các lượt bay hiện có chưa kiểm chứng trực tiếp cấu hình đã khảo sát trên MuJoCo.

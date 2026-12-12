@@ -27,27 +27,25 @@ Gọi $e_k$ là sai số hoặc độ lệch tại mẫu thứ $k$ trên trục 
 \section{Xử lý tín hiệu IMU và ước lượng tư thế}
 \label{sec:evaluation-imu}
 
-Trong ba phiên đo tĩnh, bo điều khiển lấy nguồn từ máy tính và pin cấp cho ESC được ngắt. Các phép tính dùng mẫu BMI160 quy đổi sang đơn vị vật lý trong hệ thân FRD. Đoạn đánh giá lấy từ $0{,}5$~s đến trước $2{,}5$~s tính từ mẫu đầu của mỗi phiên. Mỗi phiên có một đoạn ghi với số thứ tự mẫu liên tiếp. Tên chế độ Normal, OSR2 và OSR4 mô tả cấu hình lọc trong cảm biến. Bộ lọc thông thấp (LPF) phần mềm được đánh giá ở một phép phát lại riêng.
+\subsection{Đánh giá sai lệch điểm không của con quay}
 
-\subsection{Sai lệch điểm không và nhiễu khi đứng yên}
-
-Khi bo điều khiển đứng yên, vận tốc góc quanh mỗi trục xấp xỉ bằng $0$. Nhóm dùng giá trị trung bình của $1\,616$ mẫu con quay trong đoạn từ $0{,}5$~s đến trước $2{,}5$~s của phiên OSR2 để ước lượng sai lệch điểm không. Trên cùng đoạn dữ liệu, nhóm trừ hệ số bù đã lưu trên STM32 cho từng trục rồi tính lại giá trị trung bình. Các thống kê trong Bảng~\ref{tab:imu-gyro-bias} đều được tính trước khi áp dụng LPF phần mềm.
+Khi bo điều khiển đứng yên và động cơ không hoạt động, vận tốc góc thực quanh mỗi trục xấp xỉ bằng $0$. Bảng~\ref{tab:imu-gyro-bias} so sánh giá trị trung bình của tín hiệu con quay trong cùng một đoạn $2$~s trước và sau khi áp dụng hệ số bù đã lưu trên STM32.
 
 \begin{table}[H]
 	\centering
-	\caption{Tín hiệu con quay khi đứng yên ở chế độ OSR2, đơn vị $10^{-3}\,\mathrm{rad/s}$.}
+	\caption{Tín hiệu con quay khi đứng yên, đơn vị $10^{-3}\,\mathrm{rad/s}$.}
 	\label{tab:imu-gyro-bias}
-	\begin{thesistable}{colspec={X[0.5,c] X[c] X[c] X[c]}}
-		Trục & Trung bình trước khi bù & Trung bình sau khi bù & Độ lệch chuẩn mẫu \\
-		$x$ & $-2{,}810$ & $-0{,}318$ & $1{,}746$ \\
-		$y$ & $-4{,}932$ & $-0{,}082$ & $1{,}556$ \\
-		$z$ & $-5{,}672$ & $+0{,}241$ & $1{,}544$ \\
+	\begin{thesistable}{colspec={X[0.5,c] X[c] X[c]}}
+		Trục & Trung bình trước khi bù & Trung bình sau khi bù \\
+		$x$ & $-2{,}810$ & $-0{,}318$ \\
+		$y$ & $-4{,}932$ & $-0{,}082$ \\
+		$z$ & $-5{,}672$ & $+0{,}241$ \\
 	\end{thesistable}
 \end{table}
 
-Sau khi bù, độ lớn của giá trị trung bình trên cả ba trục đều nhỏ hơn $0{,}32\times 10^{-3}\,\mathrm{rad/s}$. Vì mỗi mẫu trên cùng một trục được trừ đi cùng một hằng số, độ lệch chuẩn mẫu giữ nguyên. Phép bù làm giảm sai lệch điểm không nhưng không làm giảm độ phân tán của tín hiệu.
+Sau khi bù, độ lớn sai lệch trên mỗi trục đều dưới $0{,}32\times 10^{-3}\,\mathrm{rad/s}$.
 
-Để tạo chuỗi nhiễu cho MuJoCo, nhóm dùng toàn bộ $16\,288$ mẫu của phiên OSR2. Sau khi hiệu chuẩn, nhóm trừ giá trị trung bình toàn phiên trên từng trục của con quay và gia tốc kế. Bước này loại bỏ sai lệch trung bình còn lại của con quay và thành phần trọng lực khi bo đứng yên.
+Để mô phỏng nhiễu cảm biến trong MuJoCo, nhóm dùng toàn bộ phiên đo tĩnh. Sau khi hiệu chuẩn, nhóm trừ giá trị trung bình toàn phiên trên từng trục của con quay và gia tốc kế để loại bỏ sai lệch tĩnh còn lại và thành phần trọng lực.
 
 \subsection{Đối chiếu các chế độ lọc của BMI160}
 

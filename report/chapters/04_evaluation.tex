@@ -59,7 +59,7 @@ Trong cả ba phiên, bo điều khiển lấy nguồn từ máy tính và pin c
 
 Phép trừ sai lệch điểm không đưa trung bình trên cả ba trục về gần $0$~rad/s trong đoạn đã ghi, trong khi độ lệch chuẩn giữ nguyên (Bảng~\ref{tab:imu-gyro-bias}). Toàn phiên có $16\,288$ mẫu, được hiệu chuẩn và trừ trung bình theo từng trục để tạo chuỗi nhiễu đưa vào mô phỏng. Sai lệch điểm không ở bảng được tính trên đoạn khảo sát trước bước trừ trung bình tạo nhiễu.
 
-\subsection{Đối chiếu chế độ lọc trong BMI160}
+\subsection{Khảo sát bộ lọc bên trong IMU}
 
 \begin{table}[H]
 	\centering
@@ -83,7 +83,7 @@ Phép trừ sai lệch điểm không đưa trung bình trên cả ba trục v�
 
 Trong các đoạn khảo sát, phiên gyro OSR4 có độ lệch chuẩn của con quay nhỏ nhất trên cả ba trục, từ $0{,}98\times10^{-3}$ đến $1{,}29\times10^{-3}$~rad/s (\fref{fig:imu-osr-noise}). Khi đọc kết quả gia tốc kế, cần xét cấu hình lọc của gia tốc kế trong Bảng~\ref{tab:imu-osr-sessions}. Hai phiên Normal và gyro OSR4 cùng dùng Normal AVG4 trên gia tốc kế, còn phiên OSR2 dùng OSR2 trên cả hai cảm biến.
 
-\subsection{Ảnh hưởng của LPF phần mềm}
+\subsection{Khảo sát bộ lọc thông thấp}
 
 Phép thử LPF dùng lại phiên OSR2 trong Bảng~\ref{tab:imu-osr-sessions}, với cả gyro và gia tốc kế ở chế độ OSR2. Các cặp tần số cắt phần mềm xử lý cùng luồng IMU đã hiệu chuẩn và cập nhật theo khoảng thời gian giữa hai mẫu. Độ lệch chuẩn được tính trên $1\,616$ mẫu từ $0{,}5$~s đến trước $2{,}5$~s, cùng cửa sổ đã dùng để đối chiếu các chế độ BMI160.
 

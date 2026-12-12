@@ -8,6 +8,7 @@ Chạy các lệnh từ gốc repository; `make help` liệt kê đầy đủ.
 | `make format` / `make lint`                 | Format / lint các tệp Git theo dõi                                |
 | `make sync-papers` / `make sync-datasheets` | Trích xuất PDF sang Markdown và ảnh                               |
 | `make report`                               | Build PDF; xem [hướng dẫn báo cáo](../report/AGENTS.md#biên-dịch) |
+| `make report-plots`                         | Tạo lại đồ thị Chương 4 từ CSV trong `experiments/`               |
 | `make clean`                                | Xóa build firmware/báo cáo, gồm PDF đã build                      |
 
 ## Cài đặt
@@ -44,6 +45,41 @@ make telemetry
 
 Xem [hướng dẫn RTT](rtt/README.md) để cấu hình cổng, ghi CSV/log/raw,
 đọc timing và chạy kiểm thử.
+
+## Vẽ một phiên dữ liệu
+
+```sh
+uv run --locked --no-dev --group plots tools/rtt/plot_session.py \
+  --session experiments/raw/mujoco/udp-20261208-230620-407395/telemetry.csv \
+  --kind pid --start 19 --end 22 --output-dir /tmp/session-plots
+```
+
+[CLI vẽ một phiên](rtt/plot_session.py) nhận thư mục phiên STM32 hoặc MuJoCo, hoặc tệp `telemetry.csv` của MuJoCo. Mặc định dùng segment 1, vẽ toàn phiên và ghi PDF vector vào thư mục `plots/` tại nơi chạy lệnh. Có thể chọn segment bằng `--segment` và cắt theo `--start`, `--end` tính bằng giây. Mẫu tại mốc đầu được giữ, mẫu tại mốc cuối được loại. Trục thời gian dùng mốc mô phỏng hoặc mốc bộ điều khiển của phiên STM32.
+
+`--kind` nhận một hoặc nhiều nhóm tín hiệu, mặc định là cả bốn. Mỗi nhóm tạo một PDF.
+
+| Giá trị | Tệp PDF            | Đồ thị                              |
+| ------- | ------------------ | ----------------------------------- |
+| `angle` | `angles.pdf`       | Góc và lệnh góc roll, pitch         |
+| `rate`  | `rates.pdf`        | Vận tốc góc roll, pitch, yaw        |
+| `pid`   | `pid-output.pdf`   | Đầu ra bộ điều khiển vận tốc góc    |
+| `motor` | `motor-thrust.pdf` | Lệnh lực đẩy M1–M4 và mức ga nếu có |
+
+## Đồ thị Chương 4
+
+```sh
+make report-plots
+make report-plots REPORT_PLOT_ARGS="--kind rate motor --output-dir /tmp/ch04-plots"
+make report
+```
+
+[Script tái tạo hình Chương 4](rtt/plot_report.py) dùng chung hàm đọc và vẽ với CLI một phiên. Script ghi các hình PDF vector vào `report/figures/ch04/`. `make report` dùng các hình đã lưu trong Git và chạy được sau khi clone chỉ với bộ công cụ LaTeX.
+
+Khi dùng `--kind`, PID và động cơ được xuất thành các tệp riêng. Lệnh mặc định tạo đủ bộ hình của Chương 4, gồm các hình STM32 ghép hai nhóm tín hiệu này. Dùng `--output-dir` để xuất hình dùng riêng.
+
+Script lấy dữ liệu từ các thư mục phiên dưới `experiments/raw/mujoco/` và `experiments/raw/export/`. Nếu chưa giải nén phiên, script đọc CSV từ `experiments/raw.zip` cho MuJoCo, hoặc `experiments/raw/archive/raw (1).zip` và `experiments/raw/archive/raw.zip` cho STM32. Có thể dùng `--experiments-dir` để trỏ tới một cây dữ liệu khác có cùng cấu trúc.
+
+Tên phiên, segment và khoảng cắt được cố định trong script. Mỗi khoảng lấy mẫu từ mốc đầu đến trước mốc cuối. Hình MuJoCo giữ thời gian mô phỏng. Hình STM32 chọn mốc 0 s tại đầu đoạn cắt trên đồng hồ ghi dữ liệu. Các nét của tín hiệu đặt giữ giá trị đến mẫu mới, còn đường đo nối các mẫu hợp lệ.
 
 ## Đo lực đẩy động cơ
 

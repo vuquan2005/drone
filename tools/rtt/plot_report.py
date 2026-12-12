@@ -183,7 +183,7 @@ def main():
             for model, sessions in SIMULATIONS.items()
         }
         experiments = {
-            name: load_report_run(args.experiments_dir, session, kinds, throttle=name == "frame")
+            name: load_report_run(args.experiments_dir, session, kinds, throttle=True)
             for name, session in EXPERIMENTS.items()
         }
         args.output_dir.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,37 @@
+% !TEX root = ../main.tex
+\chapter{Đồ thị bổ sung của các lượt thử}
+\label{app:evaluation-plots}
+
+Các hình bổ sung dùng cùng các đoạn dữ liệu trong Bảng~\ref{tab:evaluation-windows}.
+
+\section{Mô phỏng MuJoCo}
+
+\responseplot{mujoco-replay-commands}{Lệnh góc của mô hình lý tưởng (hàng trên) và không lý tưởng (hàng dưới). Cột trái là lượt đổi lệnh roll, cột phải là lượt đổi lệnh pitch.}
+
+\responseplot{mujoco-ideal-rates}{Vận tốc roll (trên) và pitch (dưới) trong hai lượt chạy với mô hình lý tưởng.}
+
+\responseplot{mujoco-ideal-yaw-rate}{Vận tốc yaw khi đổi lệnh roll (trên) và pitch (dưới) với mô hình lý tưởng.}
+
+\responseplot{mujoco-ideal-pid-output}{Đầu ra vòng vận tốc góc khi đổi lệnh roll (trên) và pitch (dưới) với mô hình lý tưởng.}
+
+\responseplot{mujoco-ideal-motor-thrust}{Mức ga và lệnh động cơ khi đổi lệnh roll (trên) và pitch (dưới) với mô hình lý tưởng.}
+
+\responseplot{mujoco-nonideal-rates}{Vận tốc roll (trên) và pitch (dưới) trong hai lượt chạy với mô hình không lý tưởng.}
+
+\responseplot{mujoco-nonideal-yaw-rate}{Vận tốc yaw khi đổi lệnh roll (trên) và pitch (dưới) với mô hình không lý tưởng.}
+
+\responseplot{mujoco-nonideal-pid-output}{Đầu ra vòng vận tốc góc khi đổi lệnh roll (trên) và pitch (dưới) với mô hình không lý tưởng.}
+
+\responseplot{mujoco-nonideal-motor-thrust}{Mức ga và lệnh động cơ khi đổi lệnh roll (trên) và pitch (dưới) với mô hình không lý tưởng.}
+
+\section{Thực nghiệm trên gimbal trụ đứng}
+
+\responseplot{experiment-stand-rates}{Vận tốc góc được yêu cầu, được đặt và đo trên gimbal trụ đứng.}
+
+\responseplot{experiment-stand-pid-motors}{Đầu ra bộ điều khiển P, mức ga và lệnh động cơ trên gimbal trụ đứng.}
+
+\section{Thử nghiệm ngoài trời}
+
+\responseplot{experiment-flight-rates}{Vận tốc góc được yêu cầu, được đặt và đo trong đoạn khảo sát ngoài trời.}
+
+\responseplot{experiment-flight-pid-motors}{Đầu ra vòng vận tốc góc, mức ga và lệnh động cơ trong đoạn khảo sát ngoài trời.}

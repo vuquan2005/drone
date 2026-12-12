@@ -6,8 +6,6 @@ Môi trường MuJoCo được xây dựng để khảo sát đáp ứng roll v�
 
 Mô hình được khai báo bằng MJCF (MuJoCo XML Format), gồm thân cứng chuyển động tự do, bốn điểm đặt lực của rôto và một mặt sàn. Hình học hiển thị của khung lấy từ mô hình CAD. Thân, tay đòn, chân và vùng quét của cánh được xấp xỉ bằng các hình đơn giản để tính tiếp xúc. Khối lượng, trọng tâm và mômen quán tính được khai báo trong file cấu hình.
 
-\fref{fig:design-mujoco-geometry} minh họa hai nhóm hình học ở cùng trạng thái F450 tựa trên sàn. Các dấu vàng ở ảnh bên phải đánh dấu những điểm MuJoCo phát hiện tiếp xúc giữa chân đỡ và mặt sàn.
-
 \begin{figure}[H]
 	\centering
 	\begin{minipage}[t]{0.48\linewidth}
@@ -26,25 +24,33 @@ Mô hình được khai báo bằng MJCF (MuJoCo XML Format), gồm thân cứng
 	\label{fig:design-mujoco-geometry}
 \end{figure}
 
+\subsection{Tham số mô hình}
 
+Nhóm ước lượng khối lượng, vị trí trọng tâm và mômen quán tính bằng mô hình lắp ráp F450 trong Autodesk Inventor. Hai tấm khung và bốn tay đòn được gán vật liệu giả định lần lượt là FR-4 và polyamide 66 gia cường $30\%$ sợi thủy tinh (PA66-GF30). Pin và cụm điện tử, gá, dây được biểu diễn bằng các hộp, còn mỗi cụm động cơ--cánh quạt được biểu diễn bằng một hình trụ. Các khối đại diện được gán mật độ hiệu dụng theo khối lượng dự kiến của từng cụm. Inventor tính các đặc tính khối lượng từ hình học, vị trí và mật độ của từng chi tiết~\cite{autodeskInventorPhysicalProperties}.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth,trim=0bp 50bp 0bp 115bp,clip]{figures/ch03/f450-inventor-properties.png}
+	\caption{Mô hình lắp ráp F450 và kết quả tính đặc tính khối lượng trong Autodesk Inventor.}
+	\label{fig:f450-inventor-properties}
+\end{figure}
 
 \begin{table}[H]
 	\centering
-	\caption{Thông số mô hình F450 trong MuJoCo.}
+	\caption{Tham số danh định để thiết lập mô hình F450 trong MuJoCo.}
 	\label{tab:mujoco-model-parameters}
 	\begin{thesistable}{}
 		Thông số & Giá trị danh định \\
-		Khối lượng toàn bộ & $1\,\mathrm{kg}$ \\
-		Trọng tâm & Tâm mặt phẳng gá động cơ \\
-		Mômen quán tính quanh ba trục thân & $I_{xx}=0{,}00847\,\mathrm{kg\,m^2}$, $I_{yy}=0{,}00896\,\mathrm{kg\,m^2}$, $I_{zz}=0{,}01734\,\mathrm{kg\,m^2}$ \\
-		Vị trí đặt lực & $x=\pm 0{,}1589\,\mathrm{m}$ theo phương dọc, $y=\pm 0{,}1589\,\mathrm{m}$ theo phương ngang. Gốc tọa độ tại tâm khung. \\
+		Khối lượng toàn bộ & $1{,}005\,\mathrm{kg}$ \\
+		Vị trí trọng tâm & Xấp xỉ tại tâm khung \\
+		Mômen quán tính tại trọng tâm & $I_{xx}\approx 0{,}008893\,\mathrm{kg\,m^2}$, $I_{yy}\approx 0{,}009404\,\mathrm{kg\,m^2}$, $I_{zz}\approx 0{,}017328\,\mathrm{kg\,m^2}$ \\
+		Vị trí đặt lực của bốn rôto & $(x,y,z)=(\pm 0{,}1589,\ \pm 0{,}1589,\ 0)\,\mathrm{m}$ \\
 		Giới hạn lực đẩy mỗi động cơ & $6\,\mathrm{N}$ \\
 	\end{thesistable}
 \end{table}
-Mô hình danh định trong Bảng~\ref{tab:mujoco-model-parameters} sử dụng khối lượng $1\,\mathrm{kg}$ và giả định trọng tâm tại tâm khung.
-Vị trí đặt lực lấy từ hình học khung, còn mômen quán tính được ước lượng từ phân bố khối lượng của các cụm.
-Giới hạn lực đẩy $6\,\mathrm{N}$ mỗi động cơ cho tổng lực đẩy cực đại khoảng $2{,}45$ lần trọng lượng.
 
-Mô hình không lý tưởng xét hai sai lệch giả định ở trọng tâm và giới hạn lực đẩy. Trọng tâm dịch $10\,\mathrm{mm}$ về trước và $7\,\mathrm{mm}$ sang trái. Giới hạn lực đẩy của M1 đến M4 thay đổi lần lượt $-5\%$, $-2\%$, $+5\%$ và $+2\%$ so với giá trị danh định.
+Các tọa độ trong Bảng~\ref{tab:mujoco-model-parameters} dùng hệ trục thân Trước--Trái--Lên (FLU), với gốc tại tâm khung. Khi xấp xỉ các trục quán tính chính trùng với các trục CAD, phép đổi $(X,Y,Z)$ sang $(X,-Z,Y)$ cho thứ tự $(I_{xx},I_{yy},I_{zz})\approx(I_1,I_3,I_2)$. Trọng tâm và quán tính của mẫu chế tạo chưa được kiểm chứng bằng phép đo thực nghiệm.
 
-Mômen phản lực quanh trục yaw được giả định tỷ lệ với lực đẩy, với dấu theo chiều quay của từng rôto. Mô hình bỏ qua lực cản khí động, hiệu ứng mặt đất và độ trễ động cơ.
+Trong MuJoCo, các điểm đặt lực lấy theo tâm các lỗ gá động cơ trên khung. Mômen phản lực quanh trục yaw được giả định tỷ lệ với lực đẩy, với dấu theo chiều quay của từng rôto. Mô hình bỏ qua lực cản khí động, hiệu ứng mặt đất và độ trễ động cơ.
+
+Mô hình không lý tưởng dịch trọng tâm $10\,\mathrm{mm}$ về trước và $7\,\mathrm{mm}$ sang trái so với mô hình lý tưởng. Giới hạn lực đẩy của M1 đến M4 thay đổi lần lượt $-5\%$, $-2\%$, $+5\%$ và $+2\%$ so với giá trị danh định.

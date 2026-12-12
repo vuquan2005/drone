@@ -18,7 +18,9 @@ Trên mỗi trục, sai số góc được tính bằng hiệu giữa góc ướ
 
 \subsection{Mô hình và kịch bản mô phỏng}
 
-Các lượt chạy sử dụng hai mô hình quadrotor trình bày ở Mục~\ref{sec:design-mujoco}. Quadrotor khởi tạo nằm ngang, đứng yên trên sàn. MuJoCo tích phân chuyển động với bước $0{,}25$~ms và lấy mẫu con quay, gia tốc kế ở $800$~Hz.
+Các lượt chạy sử dụng hai mô hình quadrotor trình bày ở Mục~\ref{sec:design-mujoco}, với bộ tham số danh định đã thiết lập trước khi có kết quả CAD. Cả hai mô hình đặt khối lượng $1\,\mathrm{kg}$ và mômen quán tính theo ba trục thân $I_{xx}=0{,}00847$, $I_{yy}=0{,}00896$, $I_{zz}=0{,}01734\,\mathrm{kg\,m^2}$. Mô hình lý tưởng đặt trọng tâm tại tâm mặt phẳng gá động cơ. Mô hình không lý tưởng dịch trọng tâm theo sai lệch đã nêu ở Mục~\ref{sec:design-mujoco}.
+
+Quadrotor khởi tạo nằm ngang, đứng yên trên sàn. MuJoCo tích phân chuyển động với bước $0{,}25$~ms và lấy mẫu con quay, gia tốc kế ở $800$~Hz.
 
 Tần số cập nhật danh định của bộ lọc Mahony và vòng tư thế lần lượt là $200$~Hz và $100$~Hz. Chương trình gọi bộ điều khiển mỗi $2$~ms. Vòng vận tốc góc cập nhật khi có mẫu con quay mới thỏa điều kiện thời gian.
 

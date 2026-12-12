@@ -5,7 +5,7 @@
     <worldbody>
         <body name="frame" pos="0 0 0.5">
             <freejoint/>
-            <inertial pos="0 0 0" mass="1.0" diaginertia="0.00847 0.00896 0.01734"/>
+            <inertial pos="0 0 0" mass="1.005" diaginertia="0.008893 0.009404 0.017328"/>
             <include file="f450-common.xml"/>
         </body>
     </worldbody>

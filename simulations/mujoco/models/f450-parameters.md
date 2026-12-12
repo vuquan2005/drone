@@ -5,9 +5,9 @@ Các giá trị dưới đây lấy từ [f450.xml](f450.xml). Bảng khối lư
 
 | Thông số                               | Giá trị trong MJCF                                                                                                                                                                   | Cơ sở                                                                                        |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Khối lượng cất cánh                    | 1 kg                                                                                                                                                                                 | Khối lượng danh định chọn cho mô phỏng                                                       |
-| Trọng tâm                              | `(0, 0, 0)` m trong hệ thân                                                                                                                                                          | Giả định tại tâm mặt phẳng gá motor                                                          |
-| Quán tính tại trọng tâm                | `Ixx = 0,00847`, `Iyy = 0,00896`, `Izz = 0,01734` kg·m². Tích quán tính bằng 0.                                                                                                      | Tính từ phân bố khối lượng ước lượng của các cụm, quy về tổng khối lượng 1 kg                |
+| Khối lượng cất cánh                    | 1,005 kg                                                                                                                                                                             | Ước lượng từ mô hình lắp ráp Inventor                                                        |
+| Trọng tâm                              | `(0, 0, 0)` m trong hệ thân                                                                                                                                                          | Xấp xỉ trọng tâm Inventor tại tâm mặt phẳng gá motor                                         |
+| Quán tính tại trọng tâm                | `Ixx = 0,008893`, `Iyy = 0,009404`, `Izz = 0,017328` kg·m². Tích quán tính bằng 0.                                                                                                   | Mômen quán tính chính từ Inventor, đổi đơn vị và xấp xỉ theo các trục thân                   |
 | Tâm motor M1–M4                        | `(+a, −a, 0)`, `(−a, −a, 0)`, `(−a, +a, 0)`, `(+a, +a, 0)`, với `a = 0,1589 m`                                                                                                       | Tọa độ đối xứng xấp xỉ từ STEP, theo thứ tự mixer                                            |
 | Lực đẩy mỗi motor                      | 0–6 N theo +Z thân                                                                                                                                                                   | Giới hạn danh định chọn cho mô phỏng                                                         |
 | Mô men phản lực yaw trên mỗi N lực đẩy | M1–M4 lần lượt `−0,015`, `+0,015`, `−0,015`, `+0,015` N·m/N quanh +Z thân                                                                                                            | Độ lớn giả định. Dấu theo chiều quay trong hệ FLU.                                           |
@@ -19,6 +19,12 @@ Trục thân MJCF theo FLU (+X trước, +Y trái, +Z lên). Đổi vector từ 
 firmware sang FLU bằng cách giữ X và đảo dấu Y, Z. Actuator nhận lực đẩy trực
 tiếp theo N. Mô hình hiện chỉ dùng sàn cho tiếp xúc và bỏ qua hiệu ứng mặt đất,
 cản khí động và độ trễ motor.
+
+Khối lượng và quán tính dùng chung cho hai cấu hình, theo bảng tham số danh
+định trong báo cáo. Khi xấp xỉ các trục quán tính chính trùng với các trục CAD,
+phép đổi trục CAD sang FLU `(X, −Z, Y)` cho thứ tự `(Ixx, Iyy, Izz)` tương
+ứng với `(I1, I3, I2)` trong Inventor. Đổi từ kg·mm² sang kg·m² bằng cách
+nhân với 10⁻⁶.
 
 ## Mesh hiển thị
 

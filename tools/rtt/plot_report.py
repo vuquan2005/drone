@@ -17,13 +17,23 @@ from session_reader import read_session
 from telemetry import attitude_degrees
 
 ROOT = Path(__file__).resolve().parents[2]
-STYLES = (
-    ("#235d95", "-"),
-    ("#a34824", "--"),
-    ("#38683f", "-."),
-    ("#74428a", ":"),
-    ("#303030", (0, (5, 2, 1, 2, 1, 2))),
+# Colors from MATLAB's light-theme gem palette.
+BLUE = "#0072BD"
+ORANGE = "#D95319"
+GREEN = "#77AC30"
+PURPLE = "#7E2F8E"
+
+BLUE_SOLID_LINE = (BLUE, "-")
+SETPOINT_LINE = (ORANGE, (0, (5, 2)))
+REQUESTED_LINE = (PURPLE, (0, (4, 1.6, 1.2, 1.6)))
+TRUTH_LINE = (GREEN, "-")
+CONTROL_LINES = (
+    BLUE_SOLID_LINE,
+    (ORANGE, "-"),
+    TRUTH_LINE,
+    (PURPLE, "-"),
 )
+THROTTLE_LINE = ("#303030", "-")
 ANGLE_SYMBOLS = (r"\phi", r"\theta")
 RATE_SYMBOLS = ("p", "q", "r")
 TIME_LABEL = r"$t$ (s)"
@@ -151,7 +161,7 @@ def load_run(experiments, session, kinds, *, simulation=False, truth=False, thro
 
 def plot(ax, run, ylabel, traces, *, xlabel=TIME_LABEL):
     for data, column, label, style, step in traces:
-        color, linestyle = STYLES[style]
+        color, linestyle = style
         ax.plot(
             data[:, 0],
             data[:, column],
@@ -187,35 +197,43 @@ def legend(ax):
 def angle(run, axis):
     symbol = ANGLE_SYMBOLS[axis]
     traces = [
-        (run.attitude, 2 + 2 * axis, rf"$\hat{{{symbol}}}$", 0, False),
-        (run.attitude, 1 + 2 * axis, f"${symbol}_d$", 1, True),
+        (run.attitude, 2 + 2 * axis, rf"$\hat{{{symbol}}}$", BLUE_SOLID_LINE, False),
+        (run.attitude, 1 + 2 * axis, f"${symbol}_d$", SETPOINT_LINE, True),
     ]
     if run.truth is not None:
-        traces.append((run.truth, 1 + axis, f"${symbol}$", 2, False))
+        traces.append((run.truth, 1 + axis, f"${symbol}$", TRUTH_LINE, False))
     return f"${symbol}$ (°)", traces
 
 
 def rate(run, axis):
     symbol = RATE_SYMBOLS[axis]
     traces = [
-        (run.rate, 4 + axis, rf"$\hat{{{symbol}}}$", 0, False),
-        (run.rate, 1 + axis, f"${symbol}_d$", 1, True),
+        (run.rate, 4 + axis, rf"$\hat{{{symbol}}}$", BLUE_SOLID_LINE, False),
+        (run.rate, 1 + axis, f"${symbol}_d$", SETPOINT_LINE, True),
     ]
     if axis < 2:
-        traces.append((run.attitude, 7 + axis, rf"${symbol}_{{\mathrm{{req}}}}$", 3, True))
+        traces.append(
+            (run.attitude, 7 + axis, rf"${symbol}_{{\mathrm{{req}}}}$", REQUESTED_LINE, True)
+        )
     return f"${symbol}$ (rad/s)", traces
 
 
 def pid(run):
-    traces = [(run.rate, 7 + i, rf"$u_{{\tau,{axis}}}$", i, False) for i, axis in enumerate("xyz")]
+    traces = [
+        (run.rate, 7 + i, rf"$u_{{\tau,{axis}}}$", CONTROL_LINES[i], False)
+        for i, axis in enumerate("xyz")
+    ]
     return r"$u_\tau$", traces
 
 
 def motors(run):
-    traces = [(run.rate, 10 + i, f"$u_{{f,{i + 1}}}$", i, False) for i in range(4)]
+    traces = [
+        (run.rate, 10 + i, f"$u_{{f,{i + 1}}}$", style, False)
+        for i, style in enumerate(CONTROL_LINES)
+    ]
     ylabel = r"$u_f$"
     if run.throttle is not None:
-        traces.append((run.throttle, 1, r"$u_{\mathrm{ga}}$", 4, True))
+        traces.append((run.throttle, 1, r"$u_{\mathrm{ga}}$", THROTTLE_LINE, True))
         ylabel = r"$u_f, u_{\mathrm{ga}}$"
     return ylabel, traces
 
@@ -247,8 +265,8 @@ def command_figure(output, simulations):
     for row, runs in enumerate(simulations.values()):
         for column, run in enumerate(runs):
             traces = [
-                (run.attitude, 1, r"$\phi_d$", 0, True),
-                (run.attitude, 3, r"$\theta_d$", 1, True),
+                (run.attitude, 1, r"$\phi_d$", BLUE_SOLID_LINE, True),
+                (run.attitude, 3, r"$\theta_d$", SETPOINT_LINE, True),
             ]
             ax = axes[row, column]
             plot(

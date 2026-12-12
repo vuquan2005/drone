@@ -9,6 +9,7 @@ from zipfile import BadZipFile, ZipFile
 
 import numpy as np
 
+from plot_imu_report import WINDOW as IMU_WINDOW, load_imu, render_imu_figures
 from plot_session import (
     BLUE_SOLID_LINE,
     KINDS,
@@ -74,9 +75,23 @@ EXPERIMENTS = {
     ),
 }
 
+IMU_EXPERIMENTS = {
+    "Normal": Session(
+        "raw/export/flash_export_20261125_175341_561089/session_10388",
+        "raw/archive/raw.zip",
+        *IMU_WINDOW,
+    ),
+    "Gyro OSR4": Session(
+        "raw/export/flash_export_20261125_181702_070078/session_00000",
+        "raw/archive/raw.zip",
+        *IMU_WINDOW,
+    ),
+    "OSR2": Session("raw/telemetry/telemetry_20261203_133805", "raw.zip", *IMU_WINDOW),
+}
+
 
 @contextmanager
-def session_files(experiments, session):
+def session_files(experiments, session, patterns=("*.csv",)):
     directory = experiments / session.directory
     if directory.is_dir():
         yield directory
@@ -86,7 +101,9 @@ def session_files(experiments, session):
         with ZipFile(experiments / session.archive) as archive:
             for member in archive.namelist():
                 path = PurePosixPath(member)
-                if path.parent.as_posix() == session.directory and path.suffix == ".csv":
+                if path.parent.as_posix() == session.directory and any(
+                    path.match(pattern) for pattern in patterns
+                ):
                     (directory / path.name).write_bytes(archive.read(member))
         yield directory
 
@@ -234,32 +251,42 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=ROOT / "report/figures/ch04")
     parser.add_argument(
         "--kind",
-        choices=KINDS,
+        choices=(*KINDS, "imu"),
         nargs="+",
         action="extend",
         help="export only the selected signal groups (default: all Chapter 4 figures)",
     )
     args = parser.parse_args()
-    kinds = set(args.kind or KINDS)
+    kinds = set(args.kind or (*KINDS, "imu"))
+    imu_requested = "imu" in kinds
+    kinds.discard("imu")
     try:
-        simulations = {
-            model: [
-                load_report_run(
-                    args.experiments_dir,
-                    session,
-                    kinds,
-                    simulation=True,
-                    truth=True,
-                    throttle=True,
-                )
-                for session in sessions
-            ]
-            for model, sessions in SIMULATIONS.items()
-        }
-        experiments = {
-            name: load_report_run(args.experiments_dir, session, kinds, throttle=True)
-            for name, session in EXPERIMENTS.items()
-        }
+        simulations = (
+            {
+                model: [
+                    load_report_run(
+                        args.experiments_dir,
+                        session,
+                        kinds,
+                        simulation=True,
+                        truth=True,
+                        throttle=True,
+                    )
+                    for session in sessions
+                ]
+                for model, sessions in SIMULATIONS.items()
+            }
+            if kinds
+            else {}
+        )
+        experiments = (
+            {
+                name: load_report_run(args.experiments_dir, session, kinds, throttle=True)
+                for name, session in EXPERIMENTS.items()
+            }
+            if kinds
+            else {}
+        )
         args.output_dir.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=args.output_dir) as temporary:
             output = Path(temporary)
@@ -268,8 +295,19 @@ def main():
             if "angle" in kinds:
                 mahony_tuning_figure(output, args.experiments_dir)
                 controller_tuning_figure(output, args.experiments_dir, "attitude")
-            simulation_figures(output, simulations, kinds)
-            experiment_figures(output, experiments, kinds, report_layout=args.kind is None)
+            if kinds:
+                simulation_figures(output, simulations, kinds)
+                experiment_figures(output, experiments, kinds, report_layout=args.kind is None)
+            if imu_requested:
+                captures = {}
+                for name, session in IMU_EXPERIMENTS.items():
+                    with session_files(
+                        args.experiments_dir,
+                        session,
+                        ("imu_raw_*.csv", "rate_*.csv", "config.jsonl"),
+                    ) as directory:
+                        captures[name] = load_imu(directory)
+                render_imu_figures(output, captures)
             figures = sorted(output.glob("*.pdf"))
             for figure in figures:
                 figure.replace(args.output_dir / figure.name)

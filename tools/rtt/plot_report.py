@@ -295,7 +295,7 @@ def command_figure(output, runs):
     response(output, "mujoco-replay-commands", panels, ylim=(-15, 15))
 
 
-def simulation_figures(output, simulations, kinds):
+def simulation_figures(output, simulations, kinds, *, report_layout):
     for axis, ideal, nonideal in zip(
         ("roll", "pitch"), simulations["ideal"], simulations["nonideal"]
     ):
@@ -307,7 +307,7 @@ def simulation_figures(output, simulations, kinds):
             ideal.throttle, nonideal.throttle, equal_nan=True
         ):
             raise ValueError(f"MuJoCo {axis} trials have different throttle commands or timestamps")
-    if "angle" in kinds:
+    if not report_layout and "angle" in kinds:
         command_figure(output, simulations["ideal"])
 
     for condition, runs in simulations.items():
@@ -319,15 +319,16 @@ def simulation_figures(output, simulations, kinds):
                 [(run, angle(run, i)) for i, run in enumerate(runs)],
                 ylim=(-15, 15),
             )
-        if "rate" in kinds:
+        if "rate" in kinds and (not report_layout or condition == "nonideal"):
             response(output, f"{prefix}-rates", [(run, rate(run, i)) for i, run in enumerate(runs)])
+        if not report_layout and "rate" in kinds:
             response(
                 output,
                 f"{prefix}-yaw-rate",
                 [(run, rate(run, 2)) for run in runs],
                 ylim=(-0.0075, 0.0075),
             )
-        if "pid" in kinds:
+        if not report_layout and "pid" in kinds:
             response(output, f"{prefix}-pid-output", [(run, pid(run)) for run in runs])
         if "motor" in kinds:
             response(output, f"{prefix}-motor-thrust", [(run, motors(run)) for run in runs])
@@ -365,6 +366,7 @@ def main():
         help="export only the selected signal groups (default: all Chapter 4 figures)",
     )
     args = parser.parse_args()
+    report_layout = args.kind is None
     kinds = set(args.kind or (*KINDS, "imu"))
     imu_requested = "imu" in kinds
     kinds.discard("imu")
@@ -375,7 +377,11 @@ def main():
                     load_report_run(
                         args.experiments_dir,
                         session,
-                        kinds,
+                        (
+                            kinds - ({"pid", "rate"} if model == "ideal" else {"pid"})
+                            if report_layout
+                            else kinds
+                        ),
                         simulation=True,
                         truth=True,
                         throttle=True,
@@ -398,15 +404,16 @@ def main():
         args.output_dir.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=args.output_dir) as temporary:
             output = Path(temporary)
-            if "rate" in kinds:
+            if not report_layout and "rate" in kinds:
                 controller_tuning_figure(output, args.experiments_dir, "rate")
                 rate_gain_sweep_metrics(args.experiments_dir)
             if "angle" in kinds:
                 mahony_tuning_figure(output, args.experiments_dir)
+            if not report_layout and "angle" in kinds:
                 controller_tuning_figure(output, args.experiments_dir, "attitude")
             if kinds:
-                simulation_figures(output, simulations, kinds)
-                experiment_figures(output, experiments, kinds, report_layout=args.kind is None)
+                simulation_figures(output, simulations, kinds, report_layout=report_layout)
+                experiment_figures(output, experiments, kinds, report_layout=report_layout)
             if imu_requested:
                 with session_files(
                     args.experiments_dir, IMU_SESSION, ("imu_raw_*.csv", "config.jsonl")

@@ -76,9 +76,9 @@ make report
 
 [Script tái tạo hình Chương 4](rtt/plot_report.py) dùng chung hàm đọc và vẽ với CLI một phiên. Script ghi các hình PDF vector vào `report/figures/ch04/`. `make report` dùng các hình đã lưu trong Git và chạy được sau khi clone chỉ với bộ công cụ LaTeX.
 
-Khi dùng `--kind`, PID và động cơ được xuất thành các tệp riêng. Lệnh mặc định tạo đủ bộ hình của Chương 4, gồm các hình STM32 ghép hai nhóm tín hiệu này. Dùng `--output-dir` để xuất hình dùng riêng.
+Lệnh mặc định chỉ tạo các đồ thị được chèn trong Chương 4, gồm các hình STM32 ghép PID và động cơ. Khi chỉ định `--kind`, script xuất cả đồ thị khảo sát của nhóm đã chọn và tách PID, động cơ thành các tệp riêng. Dùng `--output-dir` để xuất hình dùng riêng.
 
-Nhóm `rate` cũng in RMSE trong xung, thời gian xác lập dài nhất và độ vọt lố lớn nhất của các cấu hình vòng vận tốc dùng trong bảng Chương 4.
+Tùy chọn `--kind rate` cũng in RMSE trong xung, thời gian xác lập dài nhất và độ vọt lố lớn nhất của các cấu hình vòng vận tốc đã khảo sát.
 
 Script lấy dữ liệu từ các thư mục phiên dưới `experiments/raw/mujoco/` và `experiments/raw/export/`. Nếu chưa giải nén phiên, script đọc CSV từ các bản ZIP trong `experiments/raw/archive/`. Xem [chỉ mục MuJoCo](../experiments/mujoco-index.md) để xác định bản ZIP của các phiên mô phỏng và chạy lại replay. Có thể dùng `--experiments-dir` để trỏ tới một cây dữ liệu khác có cùng cấu trúc.
 

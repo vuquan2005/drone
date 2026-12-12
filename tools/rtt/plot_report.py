@@ -6,21 +6,18 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
-from matplotlib.figure import Figure
+import numpy as np
 
 from plot_session import (
     BLUE_SOLID_LINE,
     KINDS,
     SETPOINT_LINE,
-    TIME_LABEL,
     angle,
     load_run,
     motors,
     pid,
-    plot,
     rate,
     response,
-    save,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,15 +33,13 @@ class Session:
 
 
 # These are the exact windows used for the analysis in Chapter 4.
+SIMULATION_ARCHIVE = "raw/archive/mujoco-paired-f450-20261212.zip"
 SIMULATIONS = {
-    "ideal": (
-        Session("raw/mujoco/udp-20261208-230620-407395", "raw.zip", 19, 22),
-        Session("raw/mujoco/udp-20261208-212152-2811457", "raw.zip", 46, 53),
-    ),
-    "nonideal": (
-        Session("raw/mujoco/udp-20261209-020956-1522591", "raw.zip", 9, 15),
-        Session("raw/mujoco/udp-20261209-025900-1823509", "raw.zip", 23, 31),
-    ),
+    model: tuple(
+        Session(f"raw/mujoco/paired-f450-20261212/{model}-{axis}", SIMULATION_ARCHIVE, 2, 7.5)
+        for axis in ("roll", "pitch")
+    )
+    for model in ("ideal", "nonideal")
 }
 EXPERIMENTS = {
     "stand": Session(
@@ -91,38 +86,40 @@ def load_report_run(experiments, session, kinds, *, simulation=False, truth=Fals
         )
 
 
-def command_figure(output, simulations):
-    fig = Figure(figsize=(6.4, 3.3), layout="constrained")
-    axes = fig.subplots(2, 2, sharey=True)
-    for row, runs in enumerate(simulations.values()):
-        for column, run in enumerate(runs):
-            traces = [
-                (run.attitude, 1, r"$\phi_d$", BLUE_SOLID_LINE, True),
-                (run.attitude, 3, r"$\theta_d$", SETPOINT_LINE, True),
-            ]
-            ax = axes[row, column]
-            plot(
-                ax,
-                run,
-                r"$\phi_d, \theta_d$ (°)" if column == 0 else "",
-                traces,
-                xlabel=TIME_LABEL if row == 1 else "",
-            )
-            ax.set(ylim=(-24, 24), yticks=(-20, 0, 20))
-    handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="outside upper center", ncols=2, frameon=False, fontsize=9)
-    save(fig, output, "mujoco-replay-commands")
+def command_figure(output, runs):
+    panels = []
+    for run in runs:
+        traces = [
+            (run.attitude, 1, r"$\phi_d$", BLUE_SOLID_LINE, True),
+            (run.attitude, 3, r"$\theta_d$", SETPOINT_LINE, True),
+        ]
+        panels.append((run, (r"$\phi_d, \theta_d$ (°)", traces)))
+    response(output, "mujoco-replay-commands", panels, ylim=(-15, 15))
 
 
 def simulation_figures(output, simulations, kinds):
+    for axis, ideal, nonideal in zip(
+        ("roll", "pitch"), simulations["ideal"], simulations["nonideal"]
+    ):
+        if "angle" in kinds and not np.array_equal(
+            ideal.attitude[:, [0, 1, 3]], nonideal.attitude[:, [0, 1, 3]], equal_nan=True
+        ):
+            raise ValueError(f"MuJoCo {axis} trials have different angle commands or timestamps")
+        if "motor" in kinds and not np.array_equal(
+            ideal.throttle, nonideal.throttle, equal_nan=True
+        ):
+            raise ValueError(f"MuJoCo {axis} trials have different throttle commands or timestamps")
     if "angle" in kinds:
-        command_figure(output, simulations)
+        command_figure(output, simulations["ideal"])
 
     for condition, runs in simulations.items():
         prefix = f"mujoco-{condition}"
         if "angle" in kinds:
             response(
-                output, f"{prefix}-angles", [(run, angle(run, i)) for i, run in enumerate(runs)]
+                output,
+                f"{prefix}-angles",
+                [(run, angle(run, i)) for i, run in enumerate(runs)],
+                ylim=(-15, 15),
             )
         if "rate" in kinds:
             response(output, f"{prefix}-rates", [(run, rate(run, i)) for i, run in enumerate(runs)])
@@ -175,7 +172,7 @@ def main():
                     session,
                     kinds,
                     simulation=True,
-                    truth=model == "nonideal",
+                    truth=True,
                     throttle=True,
                 )
                 for session in sessions

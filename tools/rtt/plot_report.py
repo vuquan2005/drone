@@ -102,19 +102,7 @@ EXPERIMENTS = {
     ),
 }
 
-IMU_EXPERIMENTS = {
-    "Normal": Session(
-        "raw/export/flash_export_20261125_175341_561089/session_10388",
-        "raw/archive/raw.zip",
-        *IMU_WINDOW,
-    ),
-    "Gyro OSR4": Session(
-        "raw/export/flash_export_20261125_181702_070078/session_00000",
-        "raw/archive/raw.zip",
-        *IMU_WINDOW,
-    ),
-    "OSR2": Session("raw/telemetry/telemetry_20261203_133805", "raw.zip", *IMU_WINDOW),
-}
+IMU_SESSION = Session("raw/telemetry/telemetry_20261203_133805", "raw.zip", *IMU_WINDOW)
 
 
 @contextmanager
@@ -420,15 +408,11 @@ def main():
                 simulation_figures(output, simulations, kinds)
                 experiment_figures(output, experiments, kinds, report_layout=args.kind is None)
             if imu_requested:
-                captures = {}
-                for name, session in IMU_EXPERIMENTS.items():
-                    with session_files(
-                        args.experiments_dir,
-                        session,
-                        ("imu_raw_*.csv", "config.jsonl"),
-                    ) as directory:
-                        captures[name] = load_imu(directory)
-                render_imu_figures(output, captures)
+                with session_files(
+                    args.experiments_dir, IMU_SESSION, ("imu_raw_*.csv", "config.jsonl")
+                ) as directory:
+                    capture = load_imu(directory)
+                render_imu_figures(output, capture)
             figures = sorted(output.glob("*.pdf"))
             for figure in figures:
                 figure.replace(args.output_dir / figure.name)

@@ -4,8 +4,6 @@
 
 Mô hình quay cho thấy mômen tác dụng quyết định gia tốc góc. Nếu chỉ kéo thân về góc đặt mà chưa hãm vận tốc quay, thân có thể vượt qua vị trí cân bằng rồi dao động trở lại. Vì vậy, luật điều khiển được xây dựng từ cả sai lệch góc lẫn thông tin chuyển động. Cấu trúc P--PID xếp tầng tổ chức phản hồi thành vòng tư thế bên ngoài và vòng vận tốc góc bên trong, dựa trên mô hình gần nằm ngang.
 
-\subsection{Phương án P--PID xếp tầng}
-
 \subsubsection{Vòng ngoài điều khiển tư thế}
 
 Cấu trúc xếp tầng xuất phát từ quan hệ góc là tích phân của vận tốc góc. Trước tiên, dùng sai lệch góc để xác định thân nên quay nhanh bao nhiêu về phía tư thế đặt. Sau đó, dùng sai lệch giữa vận tốc mong muốn và vận tốc đo để tạo mômen. Cách tách này tạo vòng tư thế bên ngoài và vòng vận tốc góc bên trong. Khi giữ cân bằng nằm ngang, chọn cả góc roll và pitch đặt bằng không.

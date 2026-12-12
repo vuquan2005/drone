@@ -46,10 +46,10 @@ Với vòng vận tốc góc, sai số là vận tốc góc từ con quay sau l�
 \]
 RMSE có đơn vị độ đối với góc và rad/s đối với vận tốc góc. Giá trị trung bình có dấu cho biết hướng lệch trong đoạn khảo sát, còn giá trị nhỏ nhất và lớn nhất cho biết phạm vi biến thiên quan sát được.
 
-\section{Đánh giá tín hiệu IMU}
+\section{Xử lý tín hiệu IMU và ước lượng tư thế}
 \label{sec:evaluation-imu}
 
-Trong cả ba phiên, bo điều khiển lấy nguồn từ máy tính và pin cấp cho ESC được ngắt. Các phép tính dùng mẫu BMI160 quy đổi sang đơn vị vật lý trong hệ thân FRD. Đoạn đánh giá lấy từ $0{,}5$~s đến trước $2{,}5$~s tính từ mẫu đầu của mỗi phiên. Mỗi phiên có một đoạn ghi với số thứ tự mẫu liên tiếp. Tên chế độ Normal, OSR2 và OSR4 mô tả cấu hình lọc trong cảm biến. Bộ lọc thông thấp (LPF) phần mềm được đánh giá ở một phép phát lại riêng.
+Trong ba phiên đo tĩnh, bo điều khiển lấy nguồn từ máy tính và pin cấp cho ESC được ngắt. Các phép tính dùng mẫu BMI160 quy đổi sang đơn vị vật lý trong hệ thân FRD. Đoạn đánh giá lấy từ $0{,}5$~s đến trước $2{,}5$~s tính từ mẫu đầu của mỗi phiên. Mỗi phiên có một đoạn ghi với số thứ tự mẫu liên tiếp. Tên chế độ Normal, OSR2 và OSR4 mô tả cấu hình lọc trong cảm biến. Bộ lọc thông thấp (LPF) phần mềm được đánh giá ở một phép phát lại riêng.
 
 \subsection{Sai lệch điểm không và nhiễu khi đứng yên}
 
@@ -99,33 +99,63 @@ Trong ba đoạn ghi, độ lệch chuẩn của con quay nhỏ nhất ở phiê
 
 Với gia tốc kế, phiên OSR2 có độ lệch chuẩn nhỏ nhất trên trục $y$ và $z$ nhưng lớn nhất trên trục $x$. Các kết quả này mô tả độ phân tán khi bo đứng yên. Để lựa chọn chế độ lọc cho vòng điều khiển còn cần xét độ trễ khi tín hiệu thay đổi.
 
-\subsection{Khảo sát bộ lọc thông thấp}
+\subsection{Ảnh hưởng của bộ lọc thông thấp phần mềm}
 
-Phép thử LPF dùng lại phiên OSR2 trong Bảng~\ref{tab:imu-osr-sessions}, với cả gyro và gia tốc kế ở chế độ OSR2. Các cặp tần số cắt phần mềm xử lý cùng luồng IMU đã hiệu chuẩn và cập nhật theo khoảng thời gian giữa hai mẫu. Độ lệch chuẩn được tính trên $1\,616$ mẫu từ $0{,}5$~s đến trước $2{,}5$~s, cùng cửa sổ đã dùng để đối chiếu các chế độ BMI160.
+Hạ tần số cắt của LPF có thể làm giảm dao động khi cảm biến đứng yên nhưng cũng làm chậm đáp ứng khi tín hiệu thay đổi. Nhóm đánh giá hai ảnh hưởng này bằng cách phát lại dữ liệu đo tĩnh và khảo sát đáp ứng bước của bộ lọc. Các cặp tần số cắt được ghi theo thứ tự con quay/gia tốc kế.
 
-Dao động trục $x$ quanh trung bình trước lọc được minh họa trên đoạn $0{,}50$--$0{,}75$~s, cũng là đoạn OSR2 trong \fref{fig:imu-osr-gyro-time} và \fref{fig:imu-osr-accel-time}. Với mỗi cảm biến, ba đường sau lọc được chồng lên cùng tín hiệu trước lọc (\fref{fig:imu-lpf-time}). Chú giải ghi tần số cắt theo thứ tự gyro/gia tốc kế.
+Trong phép phát lại, cả ba cấu hình xử lý cùng chuỗi mẫu OSR2 đã hiệu chuẩn và dùng khoảng thời gian thực giữa hai mẫu liên tiếp. Để so sánh mức dao động trên trục $x$, nhóm trừ cùng một giá trị trung bình trước lọc của từng cảm biến khỏi các đường tương ứng trong \fref{fig:imu-lpf-time}. Giá trị trung bình này được tính trên đoạn minh họa từ $0{,}50$~s đến trước $0{,}75$~s.
 
 \responseplot{imu-lpf-time}{Tín hiệu gyro (trên) và gia tốc kế (dưới) theo trục $x$ trước và sau LPF trong phiên OSR2.}
 
-Độ lệch chuẩn gộp được tính từ dữ liệu OSR2 bằng căn trung bình bình phương độ lệch chuẩn ba trục, riêng cho từng cảm biến. Để đo thời gian đáp ứng của LPF, một tín hiệu bước được tạo riêng ở $800$~Hz và đưa qua từng cặp tần số cắt. Thời gian $t_{90}$ tính từ lúc đặt bước đến mẫu đầu tiên mà đầu ra đạt $90\%$ biên độ bước. Các đường $y_\omega$ và $y_a$ trong \fref{fig:imu-lpf-step} là đầu ra chuẩn hóa theo biên độ bước.
+Với mỗi cảm biến, nhóm tính độ lệch chuẩn mẫu $\sigma_x$, $\sigma_y$, $\sigma_z$ trên $1\,616$ mẫu từ $0{,}5$~s đến trước $2{,}5$~s. Độ lệch chuẩn gộp của ba trục là
+\[
+	\sigma_{\text{gộp}}=\sqrt{\frac{\sigma_x^2+\sigma_y^2+\sigma_z^2}{3}}.
+\]
+
+Trong phép thử thứ hai, đầu vào là tín hiệu bước đơn vị lấy mẫu ở $800$~Hz. Thời gian đáp ứng $t_{90}$ được tính từ lúc đặt bước đến mẫu đầu tiên đạt ít nhất $90\%$ biên độ bước. Các đường $y_\omega$ và $y_a$ trong \fref{fig:imu-lpf-step} lần lượt biểu diễn đầu ra chuẩn hóa của bộ lọc con quay và gia tốc kế.
 
 \responseplot{imu-lpf-step}{Đáp ứng bước của LPF gyro (trên) và gia tốc kế (dưới). Mốc $0$~ms là thời điểm đặt bước. Đường đứt nét đánh dấu mức $90\%$ biên độ bước.}
 
 \begin{table}[H]
 	\centering
-	\caption{Độ phân tán còn lại trên log IMU và thời gian đáp ứng LPF với tín hiệu bước.}
+	\caption{Độ lệch chuẩn gộp khi đứng yên và thời gian đáp ứng bước của LPF.}
 	\label{tab:imu-lpf-cutoffs}
 	\begin{thesistable}{colspec={X[c] X[c] X[c] X[c] X[c]}}
 		Tần số cắt gyro/gia tốc (Hz) & Độ lệch chuẩn gộp gyro ($10^{-3}$ rad/s) & Độ lệch chuẩn gộp gia tốc (m/s$^2$) & $t_{90}$ gyro (ms) & $t_{90}$ gia tốc (ms) \\
+		Trước LPF & $1{,}618$ & $0{,}03283$ & --- & --- \\
 		$40/15$ & $0{,}976$ & $0{,}01784$ & $8{,}75$ & $28{,}75$ \\
 		$80/30$ & $1{,}226$ & $0{,}02332$ & $3{,}75$ & $13{,}75$ \\
 		$120/60$ & $1{,}354$ & $0{,}02667$ & $2{,}50$ & $7{,}50$ \\
 	\end{thesistable}
 \end{table}
 
-Trong ba cặp ở Bảng~\ref{tab:imu-lpf-cutoffs}, $40/15$~Hz cho độ lệch chuẩn gộp nhỏ nhất và đáp ứng bước chậm nhất. Cặp $120/60$~Hz cho đáp ứng bước nhanh nhất, với độ lệch chuẩn còn lại cao nhất. Cặp $80/30$~Hz dùng trong bộ điều khiển ở mức trung gian trên cả hai chỉ số. So với trước LPF, cặp này giảm độ lệch chuẩn gộp $24{,}2\%$ ở gyro và $29{,}0\%$ ở gia tốc kế. Kết quả mô tả mức giảm dao động trên đoạn ghi OSR2 và đáp ứng của bộ lọc với tín hiệu bước.
+Bảng~\ref{tab:imu-lpf-cutoffs} cho thấy cặp $40/15$~Hz cho độ lệch chuẩn gộp nhỏ nhất nhưng có thời gian đáp ứng dài nhất. Khi tăng tần số cắt lên $120/60$~Hz, thời gian đáp ứng giảm từ $8{,}75$ xuống $2{,}50$~ms ở con quay và từ $28{,}75$ xuống $7{,}50$~ms ở gia tốc kế.
 
-Theo luồng xử lý ở Mục~\ref{sec:design-flow}, vòng vận tốc dùng gyro sau LPF. Bộ ước lượng Mahony tích lũy góc quay từ gyro trước LPF phần mềm và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp.
+Cặp $80/30$~Hz dùng trong bộ điều khiển nằm giữa hai cấu hình trên về cả độ phân tán và thời gian đáp ứng. So với tín hiệu trước lọc, độ lệch chuẩn gộp giảm $24{,}2\%$ ở con quay và $29{,}0\%$ ở gia tốc kế. Các giá trị $t_{90}$ chỉ mô tả đáp ứng của LPF phần mềm.
+
+Vòng vận tốc góc dùng tín hiệu con quay sau LPF. Mahony tích lũy góc quay từ tín hiệu trước LPF và hiệu chỉnh bằng gia tốc đã lọc (Mục~\ref{sec:design-flow}).
+
+\subsection{Đánh giá bộ ước lượng tư thế Mahony}
+
+Để khảo sát ảnh hưởng của hệ số hiệu chỉnh $K_{P,\mathrm{M}}$, nhóm ghi hai chuỗi IMU ở $800$~Hz từ mô hình F450 không lý tưởng trong MuJoCo. Một lượt thay đổi lệnh roll, lượt còn lại thay đổi lệnh pitch. Với mỗi lượt, nhóm cộng chuỗi nhiễu BMI160 đã trừ trung bình vào dữ liệu mô phỏng rồi phát lại cùng chuỗi mẫu cho cả ba cấu hình Mahony. Cách làm này giữ nguyên chuyển động của thân và nhiễu đầu vào khi thay đổi hệ số.
+
+Ba giá trị $K_{P,\mathrm{M}}$ được khảo sát là $0{,}25$, $1{,}00$ và $2{,}00\,\mathrm{s}^{-1}$. Hệ số tích phân bằng $0$ và khoảng độ lớn gia tốc cho phép hiệu chỉnh là $0{,}90g$ đến $1{,}10g$. Trên trục đổi lệnh, nhóm đối chiếu góc ước lượng với góc từ trạng thái MuJoCo tại cùng thời điểm. Mỗi lượt có $550$ cặp mẫu góc ở $100$~Hz từ $2$~s đến trước $7{,}5$~s.
+
+\responseplot{mujoco-tuning-mahony}{Sai số ước lượng góc khi phát lại cùng IMU với ba hệ số Mahony. Sai số roll ở trên, sai số pitch ở dưới.}
+
+\begin{table}[H]
+	\centering
+	\caption{RMSE ước lượng tư thế khi thay đổi hệ số Mahony.}
+	\label{tab:tuning-mahony}
+	\begin{thesistable}{colspec={X[c] X[c] X[c]}}
+		$K_{P,\mathrm{M}}$ ($\mathrm{s}^{-1}$) & Roll (°) & Pitch (°) \\
+		$0{,}25$ & $1{,}51$ & $1{,}18$ \\
+		$1{,}00$ & $3{,}74$ & $3{,}62$ \\
+		$2{,}00$ & $4{,}97$ & $4{,}96$ \\
+	\end{thesistable}
+\end{table}
+
+Trong hai lượt phát lại, $K_{P,\mathrm{M}}=0{,}25\,\mathrm{s}^{-1}$ cho RMSE nhỏ nhất, lần lượt là $1{,}51^\circ$ trên roll và $1{,}18^\circ$ trên pitch (Bảng~\ref{tab:tuning-mahony}). Nhóm giữ giá trị này khi khảo sát vòng tư thế trên mô phỏng. Trong giây cuối của đoạn đánh giá, sai số trung bình trên roll gần bằng $0^\circ$, còn trên pitch vẫn là $+0{,}96^\circ$ (\fref{fig:mujoco-tuning-mahony}).
 
 \section{Khảo sát vòng vận tốc góc}
 
@@ -166,28 +196,6 @@ Nhóm khảo sát thêm năm mức $K_P$ từ $0{,}20$ đến $0{,}70$~s/rad, gi
 Ở mức $0{,}15$~s/rad, RMSE trong xung của hai trục chênh nhau $0{,}001$~rad/s và cả bốn xung xác lập sau khoảng $94$~ms. Khi tính RMSE toàn đoạn từ vận tốc góc của mô hình MuJoCo, giá trị trên roll và pitch lần lượt là $0{,}057$ và $0{,}058$~rad/s. Nhóm dùng mức $0{,}15$~s/rad chung cho hai trục để thực hiện các lượt thử vòng tư thế.
 
 Trong các lượt thử thêm, RMSE, thời gian xác lập và độ vọt lố tiếp tục giảm đến mức $0{,}70$~s/rad. Khoảng lệnh động cơ ở mức này mở rộng tới $0{,}255$--$0{,}573$. Phép thử cho thấy đáp ứng cải thiện khi tăng $K_P$ trong mô hình hiện tại. Việc chọn hệ số cho thiết bị thật còn phụ thuộc vào đáp ứng của cụm động cơ và các điều kiện vận hành khác.
-
-\section{Khảo sát bộ ước lượng tư thế}
-
-Dữ liệu gia tốc kế và con quay ở $800$~Hz được ghi từ mô hình F450 không lý tưởng khi đổi lệnh góc roll hoặc pitch. Chuỗi nhiễu BMI160 từ Mục~\ref{sec:evaluation-imu} được cộng vào dữ liệu IMU của lượt ghi. Với mỗi kịch bản, ba cấu hình Mahony nhận cùng mẫu IMU và được đối chiếu với cùng góc tham chiếu MuJoCo. Sai số ước lượng là góc ước lượng trừ góc tham chiếu tại cùng dấu thời gian.
-
-Phép thử thay đổi $K_{P,\mathrm{M}}$ của Mahony qua $0{,}25$, $1{,}00$ và $2{,}00\,\mathrm{s}^{-1}$. Thành phần tích phân giữ bằng $0$, còn hiệu chỉnh bằng gia tốc kế dùng cùng khoảng gia tốc $g\pm0{,}10g$. RMSE tính từ $550$ mẫu trên trục đổi lệnh trong mỗi đoạn.
-
-\responseplot{mujoco-tuning-mahony}{Sai số ước lượng góc khi phát lại cùng IMU với ba hệ số Mahony. Sai số roll ở trên, sai số pitch ở dưới.}
-
-\begin{table}[H]
-	\centering
-	\caption{RMSE ước lượng tư thế khi thay đổi hệ số Mahony.}
-	\label{tab:tuning-mahony}
-	\begin{thesistable}{colspec={X[c] X[c] X[c]}}
-		$K_{P,\mathrm{M}}$ ($\mathrm{s}^{-1}$) & Roll (°) & Pitch (°) \\
-		$0{,}25$ & $1{,}51$ & $1{,}18$ \\
-		$1{,}00$ & $3{,}74$ & $3{,}62$ \\
-		$2{,}00$ & $4{,}97$ & $4{,}96$ \\
-	\end{thesistable}
-\end{table}
-
-$K_{P,\mathrm{M}}=0{,}25\,\mathrm{s}^{-1}$ cho RMSE nhỏ nhất trong cả hai lượt phát lại và được giữ cho phép thử vòng tư thế. Trong giây cuối của lượt pitch, cấu hình này còn sai số ước lượng trung bình khoảng $+0{,}96^\circ$. Kết quả phản ánh sai số trên hai chuỗi chuyển động đã ghi ở điều kiện mô phỏng (\fref{fig:mujoco-tuning-mahony} và Bảng~\ref{tab:tuning-mahony}).
 
 \section{Khảo sát vòng tư thế}
 \label{sec:evaluation-mujoco}

@@ -53,21 +53,23 @@ Trong cả ba phiên, bo điều khiển lấy nguồn từ máy tính và pin c
 
 \subsection{Sai lệch điểm không và nhiễu khi đứng yên}
 
-Đoạn đứng yên của phiên OSR2 có $1\,616$ mẫu. Trung bình vận tốc góc trên từng trục trước hiệu chuẩn biểu thị sai lệch điểm không trong đoạn này. Để tính sai lệch còn lại, các hệ số đã lưu trên STM32 được áp dụng lên cùng các mẫu. Độ lệch chuẩn mẫu quanh trung bình dùng để mô tả độ phân tán của tín hiệu trước LPF phần mềm.
+Khi bo điều khiển đứng yên, vận tốc góc quanh mỗi trục xấp xỉ bằng $0$. Nhóm dùng giá trị trung bình của $1\,616$ mẫu con quay trong đoạn từ $0{,}5$~s đến trước $2{,}5$~s của phiên OSR2 để ước lượng sai lệch điểm không. Trên cùng đoạn dữ liệu, nhóm trừ hệ số bù đã lưu trên STM32 cho từng trục rồi tính lại giá trị trung bình. Các thống kê trong Bảng~\ref{tab:imu-gyro-bias} đều được tính trước khi áp dụng LPF phần mềm.
 
 \begin{table}[H]
 	\centering
-	\caption{Trung bình và độ lệch chuẩn của con quay ở đoạn đứng yên, đơn vị $10^{-3}\,\mathrm{rad/s}$.}
+	\caption{Tín hiệu con quay khi đứng yên ở chế độ OSR2, đơn vị $10^{-3}\,\mathrm{rad/s}$.}
 	\label{tab:imu-gyro-bias}
-	\begin{thesistable}{colspec={X[0.6,c] X[c] X[c] X[c] X[c]}}
-		Trục & Trung bình trước hiệu chuẩn & Trung bình sau hiệu chuẩn & Độ lệch chuẩn trước hiệu chuẩn & Độ lệch chuẩn sau hiệu chuẩn \\
-		$x$ & $-2{,}810$ & $-0{,}318$ & $1{,}746$ & $1{,}746$ \\
-		$y$ & $-4{,}932$ & $-0{,}082$ & $1{,}556$ & $1{,}556$ \\
-		$z$ & $-5{,}672$ & $+0{,}241$ & $1{,}544$ & $1{,}544$ \\
+	\begin{thesistable}{colspec={X[0.5,c] X[c] X[c] X[c]}}
+		Trục & Trung bình trước khi bù & Trung bình sau khi bù & Độ lệch chuẩn mẫu \\
+		$x$ & $-2{,}810$ & $-0{,}318$ & $1{,}746$ \\
+		$y$ & $-4{,}932$ & $-0{,}082$ & $1{,}556$ \\
+		$z$ & $-5{,}672$ & $+0{,}241$ & $1{,}544$ \\
 	\end{thesistable}
 \end{table}
 
-Phép trừ sai lệch điểm không đưa trung bình trên cả ba trục về gần $0$~rad/s trong đoạn đã ghi, trong khi độ lệch chuẩn giữ nguyên (Bảng~\ref{tab:imu-gyro-bias}). Toàn phiên có $16\,288$ mẫu, được hiệu chuẩn và trừ trung bình theo từng trục để tạo chuỗi nhiễu đưa vào mô phỏng. Sai lệch điểm không ở bảng được tính trên đoạn khảo sát trước bước trừ trung bình tạo nhiễu.
+Sau khi bù, độ lớn của giá trị trung bình trên cả ba trục đều nhỏ hơn $0{,}32\times 10^{-3}\,\mathrm{rad/s}$. Vì mỗi mẫu trên cùng một trục được trừ đi cùng một hằng số, độ lệch chuẩn mẫu giữ nguyên. Phép bù làm giảm sai lệch điểm không nhưng không làm giảm độ phân tán của tín hiệu.
+
+Để tạo chuỗi nhiễu cho MuJoCo, nhóm dùng toàn bộ $16\,288$ mẫu của phiên OSR2. Sau khi hiệu chuẩn, nhóm trừ giá trị trung bình toàn phiên trên từng trục của con quay và gia tốc kế. Bước này loại bỏ sai lệch trung bình còn lại của con quay và thành phần trọng lực khi bo đứng yên.
 
 \subsection{Khảo sát bộ lọc bên trong IMU}
 

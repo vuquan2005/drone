@@ -194,6 +194,8 @@ def main():
     )
     noise_args.add_argument("--ideal-imu", action="store_true", help="disable measured IMU noise")
     parser.add_argument("--mahony", nargs=3, type=float, metavar=("KP", "KI", "WINDOW_G"))
+    parser.add_argument("--rate-kp", nargs=3, type=float, metavar=("ROLL", "PITCH", "YAW"))
+    parser.add_argument("--attitude-kp", type=float)
     parser.add_argument("--port", type=int, default=9000)
     parser.add_argument("--duration-us", type=int, default=10_000_000)
     parser.add_argument("--headless", action="store_true")
@@ -206,6 +208,12 @@ def main():
         kp, ki, window_g = args.mahony
         if not all(map(math.isfinite, args.mahony)) or min(kp, ki) < 0 or not 0 < window_g < 1:
             parser.error("--mahony requires nonnegative KP and KI and 0 < WINDOW_G < 1")
+    if args.rate_kp is not None and not all(math.isfinite(kp) and kp >= 0 for kp in args.rate_kp):
+        parser.error("--rate-kp requires three finite, nonnegative gains")
+    if args.attitude_kp is not None and not (
+        math.isfinite(args.attitude_kp) and args.attitude_kp > 0
+    ):
+        parser.error("--attitude-kp requires a finite, positive gain")
     if args.ideal_imu:
         imu_noise = None
     elif args.stationary_imu is not None:
@@ -214,7 +222,12 @@ def main():
         imu_noise = read_default_noise()
     keys = SimpleQueue()
     with ExitStack() as stack:
-        control = stack.enter_context(FlightControl(args.library, mahony=args.mahony))
+        rate_gains = {"kp": args.rate_kp} if args.rate_kp is not None else {}
+        control = stack.enter_context(
+            FlightControl(
+                args.library, mahony=args.mahony, attitude_kp=args.attitude_kp, **rate_gains
+            )
+        )
         if args.replay:
             commands = ReplayCommands(args.replay)
         else:
@@ -245,6 +258,8 @@ def main():
         }
         if args.mahony is not None:
             config["mahony"] = {"kp": kp, "ki": ki, "accel_window_g": window_g}
+        if args.attitude_kp is not None:
+            config["attitude_kp_per_s"] = args.attitude_kp
         if imu_noise is not None:
             noise_source = args.stationary_imu or DEFAULT_IMU_NOISE
             config["stationary_noise"] = {

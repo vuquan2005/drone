@@ -260,6 +260,11 @@ make sim HEADLESS=1 REPLAY=path/to/roll-step.csv SIM_ARGS="--log-state --model s
 Viewer độc lập cũng nhận `--model`. Runner ghi tên MJCF, trọng tâm trong
 hệ thân FLU và giới hạn lực đẩy theo thứ tự M1–M4 vào `telemetry.json`.
 
+Dùng `--rate-kp ROLL PITCH YAW` để thay hệ số tỉ lệ vòng vận tốc góc theo
+s/rad, hoặc `--attitude-kp KP` để thay hệ số vòng tư thế theo s⁻¹.
+Xem [chỉ mục MuJoCo](../experiments/mujoco-index.md) để chạy lại các phép
+thử cùng đầu vào của Chương 4.
+
 ### So sánh cấu hình Mahony trên cùng dữ liệu IMU
 
 [Kịch bản pitch 25 giây](mujoco/replays/pitch-disturbance.csv) giữ pitch đặt

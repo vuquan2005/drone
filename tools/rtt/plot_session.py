@@ -63,7 +63,8 @@ def read_truth(path, segment):
                 q = [float(row[column]) for column in TRUTH_COLUMNS]
                 if not all(math.isfinite(value) for value in q):
                     raise ValueError(f"{path}: nonfinite true attitude")
-                # Express both frames with +Y to the right and +Z down.
+                # Change basis on both sides from FLU/+Z up to FRD/+Z down.
+                # Conjugation by a half turn about X changes the Y and Z signs.
                 roll, pitch, _ = attitude_degrees((q[0], q[1], -q[2], -q[3]))
                 time = int(row["t_sim_us"]) / 1e6
                 if previous_roll is not None and abs(roll - previous_roll) > 180:
@@ -106,12 +107,15 @@ def read_throttle(state):
 
 def window(points, source, name, start, end, *, required, require_coverage):
     data = np.array(points, dtype=float)
-    if require_coverage and (
-        not len(data)
-        or (start is not None and data[:, 0].min() > start)
-        or (end is not None and data[:, 0].max() < end)
-    ):
-        raise ValueError(f"{source}: {name} does not cover the requested window")
+    if require_coverage:
+        # Rows marking resets or gaps break lines but provide no time coverage.
+        stamps = data[np.isfinite(data[:, 1:]).any(axis=1), 0] if len(data) else ()
+        if (
+            not len(stamps)
+            or (start is not None and min(stamps) > start)
+            or (end is not None and max(stamps) < end)
+        ):
+            raise ValueError(f"{source}: {name} does not cover the requested window")
     if len(data):
         if start is not None:
             data = data[data[:, 0] >= start]
@@ -150,7 +154,8 @@ def load_run(
             start,
             end,
             required="angle" in kinds,
-            require_coverage=require_coverage,
+            require_coverage=require_coverage
+            and ("angle" in kinds or bool(state.attitude_control_points)),
         )
     if kinds & {"rate", "pid", "motor"}:
         streams["rate"] = window(
@@ -271,7 +276,7 @@ def motors(run):
     ylabel = r"$u_f$"
     if run.throttle is not None:
         traces.append((run.throttle, 1, r"$u_{\mathrm{ga}}$", THROTTLE_LINE, True))
-        ylabel = r"$u_f, u_{\mathrm{thr}}$"
+        ylabel = r"$u_f, u_{\mathrm{ga}}$"
     return ylabel, traces
 
 

@@ -41,6 +41,7 @@ class FlightControl:
         max_rate_radps=(1.5, 1.5, 1.5),
         period_us=2000,
         mahony=None,
+        attitude_kp=None,
     ):
         self._lib = ctypes.CDLL(str(Path(library).resolve()))
         pointer = ctypes.c_void_p
@@ -79,7 +80,12 @@ class FlightControl:
             *(_Float3(*self.config[key]) for key in ("kp", "ki", "kd", "max_rate_radps")),
             period_us,
         )
-        if mahony is None:
+        if attitude_kp is not None:
+            create = self._lib.drone_control_create_configured
+            create.restype = pointer
+            create.argtypes = [_Float3, _Float3, _Float3, _Float3, u32, f32, f32, f32, f32]
+            self._handle = create(*create_args, *(mahony or (0.25, 0.0, 0.10)), attitude_kp)
+        elif mahony is None:
             self._handle = self._lib.drone_control_create(*create_args)
         else:
             create_with_mahony = self._lib.drone_control_create_with_mahony

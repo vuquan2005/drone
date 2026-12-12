@@ -4,11 +4,12 @@
 
 /* The host ABI exchanges scalar values and arrays, and owns the opaque state.
  */
-void *drone_control_create_with_mahony(const float kp[3], const float ki[3],
-                                       const float kd[3],
-                                       const float max_rate_radps[3],
-                                       uint32_t period_us, float mahony_kp,
-                                       float mahony_ki, float accel_window_g) {
+void *drone_control_create_configured(const float kp[3], const float ki[3],
+                                      const float kd[3],
+                                      const float max_rate_radps[3],
+                                      uint32_t period_us, float mahony_kp,
+                                      float mahony_ki, float accel_window_g,
+                                      float attitude_kp) {
     flight_control_t *state = malloc(sizeof *state);
     if (!state)
         return NULL;
@@ -21,7 +22,7 @@ void *drone_control_create_with_mahony(const float kp[3], const float ki[3],
         .accel_lpf_hz = 30.0f,
         .mahony_kp_per_s = mahony_kp,
         .mahony_ki_per_s2 = mahony_ki,
-        .attitude_kp_per_s = 4.14f,
+        .attitude_kp_per_s = attitude_kp,
         .gravity_min_mps2 = (1.0f - accel_window_g) * 9.80665f,
         .gravity_max_mps2 = (1.0f + accel_window_g) * 9.80665f,
     };
@@ -43,6 +44,16 @@ void *drone_control_create_with_mahony(const float kp[3], const float ki[3],
         return NULL;
     }
     return state;
+}
+
+void *drone_control_create_with_mahony(const float kp[3], const float ki[3],
+                                       const float kd[3],
+                                       const float max_rate_radps[3],
+                                       uint32_t period_us, float mahony_kp,
+                                       float mahony_ki, float accel_window_g) {
+    return drone_control_create_configured(kp, ki, kd, max_rate_radps,
+                                           period_us, mahony_kp, mahony_ki,
+                                           accel_window_g, 4.14f);
 }
 
 void *drone_control_create(const float kp[3], const float ki[3],

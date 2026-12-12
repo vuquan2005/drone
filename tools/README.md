@@ -78,7 +78,9 @@ make report
 
 Khi dùng `--kind`, PID và động cơ được xuất thành các tệp riêng. Lệnh mặc định tạo đủ bộ hình của Chương 4, gồm các hình STM32 ghép hai nhóm tín hiệu này. Dùng `--output-dir` để xuất hình dùng riêng.
 
-Script lấy dữ liệu từ các thư mục phiên dưới `experiments/raw/mujoco/` và `experiments/raw/export/`. Nếu chưa giải nén phiên, script đọc CSV từ `experiments/raw/archive/mujoco-tuning-f450-20261212.zip` cho MuJoCo, hoặc `experiments/raw/archive/raw (1).zip` và `experiments/raw/archive/raw.zip` cho STM32. Xem [chỉ mục MuJoCo](../experiments/mujoco-index.md) để đối chiếu các phiên và chạy lại replay. Có thể dùng `--experiments-dir` để trỏ tới một cây dữ liệu khác có cùng cấu trúc.
+Nhóm `rate` cũng in RMSE trong xung, thời gian xác lập dài nhất và độ vọt lố lớn nhất của các cấu hình vòng vận tốc dùng trong bảng Chương 4.
+
+Script lấy dữ liệu từ các thư mục phiên dưới `experiments/raw/mujoco/` và `experiments/raw/export/`. Nếu chưa giải nén phiên, script đọc CSV từ các bản ZIP trong `experiments/raw/archive/`. Xem [chỉ mục MuJoCo](../experiments/mujoco-index.md) để xác định bản ZIP của các phiên mô phỏng và chạy lại replay. Có thể dùng `--experiments-dir` để trỏ tới một cây dữ liệu khác có cùng cấu trúc.
 
 Nhóm `imu` đọc mẫu BMI160 và cấu hình từ hai phiên xuất flash `10388`, `00000` (25/11) và phiên RTT `telemetry_20261203_133805`. Phiên RTT có bản dự phòng trong `experiments/raw.zip`. Script tạo đồ thị OSR và LPF, đồng thời in thống kê bias, độ lệch chuẩn và thời gian đáp ứng bước. Bước phát lại LPF dùng trình biên dịch C của máy (`cc` hoặc `CC`) để chạy mã lọc của firmware.
 

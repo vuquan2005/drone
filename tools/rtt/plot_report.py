@@ -43,18 +43,31 @@ AXES = ("roll", "pitch")
 TUNING_WINDOW = (2, 7.5)
 TUNING_DIRECTORY = "raw/mujoco/tuning-f450-20261212"
 TUNING_ARCHIVE = "raw/archive/mujoco-tuning-f450-20261212.zip"
-TUNING_CASES = ("low", "baseline", "high")
 TUNING_LINES = (BLUE_SOLID_LINE, TRUTH_LINE, REQUESTED_LINE)
+RATE_SWEEP_GAINS = ("0.05", "0.10", "0.15", "0.20", "0.25", "0.35", "0.50", "0.70")
+RATE_SWEEP_DIRECTORY = "raw/mujoco/rate-sweep-20261212"
+RATE_SWEEP_ARCHIVE = "raw/archive/mujoco-rate-sweep-20261212.zip"
+ATTITUDE_CASES = ("low", "baseline", "high")
+ATTITUDE_DIRECTORY = "raw/mujoco/attitude-common-kp-20261212"
+ATTITUDE_ARCHIVE = "raw/archive/mujoco-attitude-common-kp-20261212.zip"
 
 
 def tuning_session(directory):
     return Session(f"{TUNING_DIRECTORY}/{directory}", TUNING_ARCHIVE, *TUNING_WINDOW)
 
 
+def rate_sweep_session(directory):
+    return Session(f"{RATE_SWEEP_DIRECTORY}/{directory}", RATE_SWEEP_ARCHIVE, *TUNING_WINDOW)
+
+
+def attitude_session(directory):
+    return Session(f"{ATTITUDE_DIRECTORY}/{directory}", ATTITUDE_ARCHIVE, *TUNING_WINDOW)
+
+
 # These are the exact windows used for the analysis in Chapter 4.
 SIMULATIONS = {
-    "ideal": tuple(tuning_session(f"attitude/high-{axis}") for axis in AXES),
-    "nonideal": tuple(tuning_session(f"attitude/asymmetric-{axis}") for axis in AXES),
+    "ideal": tuple(attitude_session(f"high-{axis}") for axis in AXES),
+    "nonideal": tuple(attitude_session(f"asymmetric-{axis}") for axis in AXES),
 }
 EXPERIMENTS = {
     "stand": Session(
@@ -125,6 +138,48 @@ def load_report_run(experiments, session, kinds, *, simulation=False, truth=Fals
         )
 
 
+def print_rate_metrics(label, rates):
+    rmse = []
+    settling = []
+    overshoot = []
+    for i, samples in enumerate(rates):
+        command, measured = samples[:, [1 + i, 4 + i]].T
+        active = np.isfinite(command) & (command != 0)
+        error = measured - command
+        rmse.append(np.sqrt(np.mean(error[active] ** 2)))
+        for sign in (1, -1):
+            pulse = np.flatnonzero(sign * command > 0)
+            if not len(pulse) or not np.isfinite(measured[pulse]).all():
+                raise ValueError(f"Missing rate-tuning pulse for {label}")
+            outside = np.flatnonzero(np.abs(error[pulse]) > 0.1 * np.abs(command[pulse]))
+            first = outside[-1] + 1 if len(outside) else 0
+            settling.append(
+                (samples[pulse[first], 0] - samples[pulse[0], 0]) * 1000
+                if first < len(pulse)
+                else None
+            )
+            overshoot.append(np.max(100 * sign * error[pulse] / np.abs(command[pulse])))
+    slowest = "not settled" if None in settling else f"{max(settling):.2f} ms"
+    print(
+        f"Rate Kp {label}: pulse RMSE roll/pitch {rmse[0]:.3f}/{rmse[1]:.3f} rad/s, "
+        f"settling {slowest}, overshoot {max(overshoot):.2f}%"
+    )
+
+
+def rate_gain_sweep_metrics(experiments):
+    for gain in RATE_SWEEP_GAINS:
+        rates = [
+            load_report_run(
+                experiments,
+                rate_sweep_session(f"{gain}-{axis}"),
+                {"rate"},
+                simulation=True,
+            ).rate
+            for axis in AXES
+        ]
+        print_rate_metrics(gain, rates)
+
+
 def rate_pulse_details(output, panels):
     fig = Figure(figsize=(6.4, 3.9), layout="constrained")
     axes = fig.subplots(2, 2, sharex=True)
@@ -170,8 +225,10 @@ def rate_pulse_details(output, panels):
 
 def controller_tuning_figure(output, experiments, stage):
     is_rate = stage == "rate"
+    cases = RATE_SWEEP_GAINS[:3] if is_rate else ATTITUDE_CASES
+    session_for = rate_sweep_session if is_rate else attitude_session
     labels = (
-        (r"$0.75 K_{P,0}$", r"$K_{P,0}$", r"$1.25 K_{P,0}$")
+        tuple(f"{gain} s/rad" for gain in cases)
         if is_rate
         else (r"$3.00\,\mathrm{s}^{-1}$", r"$4.14\,\mathrm{s}^{-1}$", r"$5.50\,\mathrm{s}^{-1}$")
     )
@@ -180,12 +237,12 @@ def controller_tuning_figure(output, experiments, stage):
         runs = [
             load_report_run(
                 experiments,
-                tuning_session(f"{stage}/{condition}-{axis}"),
+                session_for(f"{condition}-{axis}"),
                 {"rate"} if is_rate else {"angle"},
                 simulation=True,
                 truth=not is_rate,
             )
-            for condition in TUNING_CASES
+            for condition in cases
         ]
         run = runs[1]
         if is_rate:
@@ -339,6 +396,7 @@ def main():
             output = Path(temporary)
             if "rate" in kinds:
                 controller_tuning_figure(output, args.experiments_dir, "rate")
+                rate_gain_sweep_metrics(args.experiments_dir)
             if "angle" in kinds:
                 mahony_tuning_figure(output, args.experiments_dir)
                 controller_tuning_figure(output, args.experiments_dir, "attitude")

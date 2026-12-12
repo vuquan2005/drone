@@ -2,16 +2,22 @@
 
 ## Dữ liệu hiệu chỉnh dùng trong Chương 4
 
-Các phiên nằm dưới `experiments/raw/mujoco/tuning-f450-20261212/`. Mọi chỉ số dùng khoảng từ 2 s đến trước 7,5 s. Bản ZIP `experiments/raw/archive/mujoco-tuning-f450-20261212.zip` chứa 46 tệp và có SHA-256 `8f9409570fc5a8ed3591d84d97bf2b605fb6d777c556cafc26e76f7f4d3892a3`. Lệnh `make report-plots` đọc được trực tiếp bản ZIP này.
+Mọi chỉ số dùng khoảng từ 2 s đến trước 7,5 s. Các đường dẫn phiên trong bảng tính từ `experiments/raw/mujoco/`. Lệnh `make report-plots` đọc được dữ liệu từ thư mục phiên hoặc bản ZIP tương ứng trong `experiments/raw/archive/`.
 
-| Phép thử                           | Thư mục phiên                               | Tham số thay đổi                                                                    |
-| ---------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Vòng vận tốc, lệnh rad/s trực tiếp | `rate/{low,baseline,high}-{roll,pitch}`     | $K_P$ roll/pitch bằng 0,75, 1 và 1,25 lần cấu hình gốc                              |
-| Phát lại cùng IMU cho Mahony       | `mahony/{roll,pitch}`                       | $K_P$ bằng 0,25, 1 và 2 s⁻¹. `config-1.csv` đến `config-3.csv` tương ứng ba giá trị |
-| Vòng tư thế trên mô hình lý tưởng  | `attitude/{low,baseline,high}-{roll,pitch}` | $K_P$ vòng tư thế bằng 3, 4,14 và 5,5 s⁻¹                                           |
-| Đối chứng mô hình không lý tưởng   | `attitude/asymmetric-{roll,pitch}`          | Cùng cấu hình với `attitude/high-{roll,pitch}`                                      |
+| Phép thử                           | Thư mục phiên                                                  | Tham số thay đổi                                                                    |
+| ---------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Vòng vận tốc, lệnh rad/s trực tiếp | `rate-sweep-20261212/{kp}-{roll,pitch}`                        | $K_P$ roll và pitch dùng chung, từ 0,05 đến 0,70 s/rad                              |
+| Phát lại cùng IMU cho Mahony       | `tuning-f450-20261212/mahony/{roll,pitch}`                     | $K_P$ bằng 0,25, 1 và 2 s⁻¹. `config-1.csv` đến `config-3.csv` tương ứng ba giá trị |
+| Vòng tư thế trên mô hình lý tưởng  | `attitude-common-kp-20261212/{low,baseline,high}-{roll,pitch}` | $K_P$ vòng tư thế bằng 3, 4,14 và 5,5 s⁻¹                                           |
+| Đối chứng mô hình không lý tưởng   | `attitude-common-kp-20261212/asymmetric-{roll,pitch}`          | Cùng cấu hình với `high-{roll,pitch}`                                               |
 
 Các phiên vòng vận tốc và vòng tư thế lưu `telemetry.csv` cùng `telemetry.json`. Hai thư mục Mahony lưu IMU sạch trong `imu.csv`, IMU có nhiễu trong `imu-noisy.csv` và góc tham chiếu trong `telemetry.csv`. Các hệ số và thứ tự tệp được ghi trong `comparison.json`. Mỗi lượt vòng vận tốc có 1.650 mẫu dùng tính RMSE. Các lượt vòng tư thế và Mahony có 550 mẫu góc.
+
+Phép quét dải hệ số vòng vận tốc dùng tám giá trị tuyệt đối 0,05, 0,10, 0,15, 0,20, 0,25, 0,35, 0,50 và 0,70 s/rad. Hai trục roll và pitch dùng cùng hệ số ở mỗi mức, với hai lượt replay riêng. Dữ liệu nằm dưới `experiments/raw/mujoco/rate-sweep-20261212/` (16 phiên). Bản ZIP `experiments/raw/archive/mujoco-rate-sweep-20261212.zip` chứa đủ 32 tệp, SHA-256 `a468c03928914dca9ead0df58d78ebad3ee33c6c2c76a93095c76951fe80b2f0`.
+
+Tám lượt vòng tư thế dùng `Kp` vòng trong 0,15 s/rad chung cho roll và pitch. Bản ZIP `mujoco-attitude-common-kp-20261212.zip` chứa 16 tệp, SHA-256 `8cc91466285c3998cd45b3ffbc818bcfdb8b370c6d523f5110b183496ccb1831`.
+
+Bản ZIP `mujoco-tuning-f450-20261212.zip` chứa các lượt phát lại Mahony và các lượt khảo sát vòng vận tốc, vòng tư thế dùng hệ số roll/pitch riêng trước khi chuyển sang hệ số chung. Bản ZIP có 46 tệp, SHA-256 `8f9409570fc5a8ed3591d84d97bf2b605fb6d777c556cafc26e76f7f4d3892a3`.
 
 ### Tái lập dữ liệu hiệu chỉnh
 
@@ -32,12 +38,10 @@ run() {
 }
 
 for axis in roll pitch; do
-  run --replay "$replay/f450-rate-$axis.csv" --mahony 0.25 0 0.10 \
-    --rate-kp 0.09225 0.093 0.154 --session-dir "$output/rate/low-$axis"
-  run --replay "$replay/f450-rate-$axis.csv" --mahony 0.25 0 0.10 \
-    --rate-kp 0.123 0.124 0.154 --session-dir "$output/rate/baseline-$axis"
-  run --replay "$replay/f450-rate-$axis.csv" --mahony 0.25 0 0.10 \
-    --rate-kp 0.15375 0.155 0.154 --session-dir "$output/rate/high-$axis"
+  for kp in 0.05 0.10 0.15 0.20 0.25 0.35 0.50 0.70; do
+    run --replay "$replay/f450-rate-$axis.csv" --mahony 0.25 0 0.10 \
+      --rate-kp "$kp" "$kp" 0.154 --session-dir "$output/rate-sweep-20261212/$kp-$axis"
+  done
 
   QT_QPA_PLATFORM=offscreen uv run --no-sync python -m simulations.mujoco.compare_mahony \
     "$lib" "$output/mahony/$axis" --replay "$replay/f450-paired-$axis.csv" \
@@ -53,8 +57,8 @@ for axis in roll pitch; do
       asymmetric) kp=5.5; model=f450-asymmetric ;;
     esac
     run --replay "$replay/f450-paired-$axis.csv" --model "simulations/mujoco/models/$model.xml" \
-      --rate-kp 0.15375 0.155 0.154 --mahony 0.25 0 0.10 \
-      --attitude-kp "$kp" --session-dir "$output/attitude/$case-$axis"
+      --rate-kp 0.15 0.15 0.154 --mahony 0.25 0 0.10 \
+      --attitude-kp "$kp" --session-dir "$output/attitude-common-kp-20261212/$case-$axis"
   done
 done
 ```

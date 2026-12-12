@@ -12,13 +12,14 @@ from tempfile import TemporaryDirectory
 from matplotlib.figure import Figure
 import numpy as np
 
-from plot_session import BLUE, ORANGE, TIME_LABEL, save
+from plot_session import BLUE, ORANGE, PURPLE, TIME_LABEL, save
 
 CONTROL = Path(__file__).resolve().parents[2] / "firmware/drone/Control"
 WINDOW = (0.5, 2.5)
 DISPLAY_WINDOW = (0.5, 0.75)
 SAMPLE_HZ = 800
 GYRO_ACCEL_CUTOFFS = ((40, 15), (80, 30), (120, 60))
+LPF_COLOURS = (BLUE, ORANGE, PURPLE)
 Vec = ct.c_float * 3
 
 
@@ -192,25 +193,50 @@ def osr_time_figures(output, captures):
         save(fig, output, f"imu-osr-{sensor}-time")
 
 
-def lpf_figure(output, capture, filtered):
-    fig = Figure(figsize=(6.4, 3.5), layout="constrained")
+def lpf_time_figure(output, capture, filtered_runs):
+    fig = Figure(figsize=(6.4, 4.0), layout="constrained")
     axes = fig.subplots(2, 1, sharex=True)
     mask = capture.interval(*DISPLAY_WINDOW)
+    time = capture.time_us[mask] / 1e6
     for axis, column, label in zip(
         axes, (0, 3), (r"$\Delta\omega_x$ (rad/s)", r"$\Delta a_x$ (m/s²)")
     ):
         before = capture.calibrated[mask, column]
         centre = before.mean()
-        time = capture.time_us[mask] / 1e6
-        axis.plot(time, before - centre, color=BLUE, linewidth=0.8, label="Trước LPF")
-        axis.plot(
-            time, filtered[mask, column] - centre, color=ORANGE, linewidth=0.95, label="Sau LPF"
-        )
-        axis.set(ylabel=label)
+        axis.plot(time, before - centre, color="0.65", linewidth=0.8, label="Trước LPF")
+        for (cutoffs, filtered), colour, style in zip(
+            filtered_runs, LPF_COLOURS, ("-", "--", "-.")
+        ):
+            axis.plot(
+                time,
+                filtered[mask, column] - centre,
+                color=colour,
+                linestyle=style,
+                linewidth=1.0,
+                label=f"{cutoffs[0]}/{cutoffs[1]} Hz",
+            )
+        axis.set_ylabel(label)
         axis.grid(color="#dddddd", linewidth=0.5)
     axes[-1].set(xlabel=TIME_LABEL, xlim=DISPLAY_WINDOW)
-    axes[0].legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncols=2, frameon=False, fontsize=8)
+    axes[0].legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncols=4, frameon=False, fontsize=8)
     save(fig, output, "imu-lpf-time")
+
+
+def lpf_step_figure(output, time_us, step_runs):
+    fig = Figure(figsize=(6.4, 3.5), layout="constrained")
+    axes = fig.subplots(2, 1, sharex=True, sharey=True)
+    time_ms = (time_us - time_us[1]) / 1000
+    for axis, column, label in zip(axes, (0, 3), (r"$y_\omega$", r"$y_a$")):
+        for (cutoffs, response), colour in zip(step_runs, LPF_COLOURS):
+            axis.plot(
+                time_ms, response[:, column], color=colour, label=f"{cutoffs[0]}/{cutoffs[1]} Hz"
+            )
+        axis.axhline(0.9, color="0.45", linestyle="--", linewidth=0.8, label="90%")
+        axis.set(ylabel=label)
+        axis.grid(color="#dddddd", linewidth=0.5)
+    axes[-1].set(xlabel=r"$t$ (ms)", xlim=(time_ms[0], 60))
+    axes[0].legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncols=4, frameon=False, fontsize=8)
+    save(fig, output, "imu-lpf-step")
 
 
 def render_imu_figures(output, captures):
@@ -237,6 +263,8 @@ def render_imu_figures(output, captures):
     step_time = np.arange(160) * (1_000_000 // SAMPLE_HZ)
     step = np.ones((len(step_time), 6))
     step[0] = 0
+    filtered_runs = []
+    step_runs = []
     with TemporaryDirectory() as temporary:
         library = firmware_filter(Path(temporary))
         for cutoffs in GYRO_ACCEL_CUTOFFS:
@@ -248,6 +276,8 @@ def render_imu_figures(output, captures):
                 float(np.sqrt(np.mean(values**2))) for values in (deviation[:3], deviation[3:])
             ]
             response = replay_filter(library, step_time, step, cutoffs, static.timeout_us)
+            filtered_runs.append((cutoffs, filtered))
+            step_runs.append((cutoffs, response))
             t90 = [
                 int(step_time[np.flatnonzero(response[:, col] >= 0.9)[0]] - step_time[1]) / 1000
                 for col in (0, 3)
@@ -255,5 +285,5 @@ def render_imu_figures(output, captures):
             print(
                 f"IMU LPF {cutoffs} Hz: std={deviation.tolist()}, RMS std={overall}, t90 (ms)={t90}"
             )
-            if cutoffs == (80, 30):
-                lpf_figure(output, static, filtered)
+    lpf_time_figure(output, static, filtered_runs)
+    lpf_step_figure(output, step_time, step_runs)

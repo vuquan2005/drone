@@ -85,11 +85,15 @@ Trong các đoạn khảo sát, phiên gyro OSR4 có độ lệch chuẩn của 
 
 \subsection{Ảnh hưởng của LPF phần mềm}
 
-Trong phép phát lại, các cặp tần số cắt gyro và gia tốc được áp dụng lên cùng luồng IMU OSR2 đã hiệu chuẩn. Bộ lọc được cập nhật theo khoảng thời gian giữa hai mẫu. Dao động trục $x$ quanh trung bình trước lọc được minh họa trên đoạn $0{,}50$--$0{,}75$~s với tần số cắt $80$~Hz cho gyro và $30$~Hz cho gia tốc kế (\fref{fig:imu-lpf-time}).
+Phép thử LPF dùng lại phiên OSR2 trong Bảng~\ref{tab:imu-osr-sessions}, với cả gyro và gia tốc kế ở chế độ OSR2. Các cặp tần số cắt phần mềm xử lý cùng luồng IMU đã hiệu chuẩn và cập nhật theo khoảng thời gian giữa hai mẫu. Độ lệch chuẩn được tính trên $1\,616$ mẫu từ $0{,}5$~s đến trước $2{,}5$~s, cùng cửa sổ đã dùng để đối chiếu các chế độ BMI160.
 
-\responseplot{imu-lpf-time}{Dao động của vận tốc góc và gia tốc theo trục $x$ trước và sau LPF phần mềm trong phiên OSR2.}
+Dao động trục $x$ quanh trung bình trước lọc được minh họa trên đoạn $0{,}50$--$0{,}75$~s, cũng là đoạn OSR2 trong \fref{fig:imu-osr-gyro-time} và \fref{fig:imu-osr-accel-time}. Với mỗi cảm biến, ba đường sau lọc được chồng lên cùng tín hiệu trước lọc (\fref{fig:imu-lpf-time}). Chú giải ghi tần số cắt theo thứ tự gyro/gia tốc kế.
 
-Để so các cặp tần số cắt, độ lệch chuẩn gộp được tính bằng căn trung bình bình phương độ lệch chuẩn ba trục, riêng cho từng cảm biến. Thời gian $t_{90}$ tính từ lúc đặt tín hiệu bước đến mẫu đầu tiên mà đầu ra đạt $90\%$ biên độ bước. Tín hiệu bước được tạo riêng ở $800$~Hz.
+\responseplot{imu-lpf-time}{Tín hiệu gyro (trên) và gia tốc kế (dưới) theo trục $x$ trước và sau LPF trong phiên OSR2.}
+
+Độ lệch chuẩn gộp được tính từ dữ liệu OSR2 bằng căn trung bình bình phương độ lệch chuẩn ba trục, riêng cho từng cảm biến. Để đo thời gian đáp ứng của LPF, một tín hiệu bước được tạo riêng ở $800$~Hz và đưa qua từng cặp tần số cắt. Thời gian $t_{90}$ tính từ lúc đặt bước đến mẫu đầu tiên mà đầu ra đạt $90\%$ biên độ bước. Các đường $y_\omega$ và $y_a$ trong \fref{fig:imu-lpf-step} là đầu ra chuẩn hóa theo biên độ bước.
+
+\responseplot{imu-lpf-step}{Đáp ứng bước của LPF gyro (trên) và gia tốc kế (dưới). Mốc $0$~ms là thời điểm đặt bước. Đường đứt nét đánh dấu mức $90\%$ biên độ bước.}
 
 \begin{table}[H]
 	\centering
@@ -103,7 +107,9 @@ Trong phép phát lại, các cặp tần số cắt gyro và gia tốc được
 	\end{thesistable}
 \end{table}
 
-Với cặp $80/30$~Hz, độ lệch chuẩn gộp giảm $24{,}2\%$ ở gyro và $29{,}0\%$ ở gia tốc kế so với trước LPF. Giảm tần số cắt xuống $40/15$~Hz làm giảm thêm độ phân tán trên đoạn ghi, đồng thời tăng $t_{90}$ của cả hai tín hiệu trong phép thử bước (Bảng~\ref{tab:imu-lpf-cutoffs}). Theo luồng xử lý ở Mục~\ref{sec:design-flow}, vòng vận tốc dùng gyro sau LPF. Bộ ước lượng Mahony tích lũy góc quay từ gyro trước LPF phần mềm và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp.
+Trong ba cặp ở Bảng~\ref{tab:imu-lpf-cutoffs}, $40/15$~Hz cho độ lệch chuẩn gộp nhỏ nhất và đáp ứng bước chậm nhất. Cặp $120/60$~Hz cho đáp ứng bước nhanh nhất, với độ lệch chuẩn còn lại cao nhất. Cặp $80/30$~Hz dùng trong bộ điều khiển ở mức trung gian trên cả hai chỉ số. So với trước LPF, cặp này giảm độ lệch chuẩn gộp $24{,}2\%$ ở gyro và $29{,}0\%$ ở gia tốc kế. Kết quả mô tả mức giảm dao động trên đoạn ghi OSR2 và đáp ứng của bộ lọc với tín hiệu bước.
+
+Theo luồng xử lý ở Mục~\ref{sec:design-flow}, vòng vận tốc dùng gyro sau LPF. Bộ ước lượng Mahony tích lũy góc quay từ gyro trước LPF phần mềm và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp.
 
 \section{Khảo sát vòng vận tốc góc}
 

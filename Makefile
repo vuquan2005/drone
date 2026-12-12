@@ -10,6 +10,7 @@ HEADLESS ?= 0
 REPLAY ?=
 FLASH_EXPORT_ARGS ?=
 THRUST_TEST_ARGS ?=
+REPORT_PLOT_ARGS ?=
 CUBE ?= cube
 PRESET ?= Debug
 SWD ?= port=SWD freq=1000 reset=SWrst
@@ -19,7 +20,7 @@ ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 FORMAT_HOOKS := prettier black clang-format cmake-format format-latex
 LINT_HOOKS := markdownlint-cli2 cmake-lint lint-latex
 
-.PHONY: sim sim-joy telemetry telemetry-export thrust-test help fw-build fw-flash fw-erase report cubemx clean format lint sync-papers sync-datasheets
+.PHONY: sim sim-joy telemetry telemetry-export thrust-test help fw-build fw-flash fw-erase report report-plots cubemx clean format lint sync-papers sync-datasheets
 
 help:
 	@printf '%s\n' \
@@ -32,6 +33,7 @@ help:
 	  'make telemetry-export [FLASH_EXPORT_ARGS=...] Export or erase telemetry on external flash' \
 	  'make thrust-test [THRUST_TEST_ARGS=...] Display and log thrust measurements' \
 	  'make report                         Build report/build/main.pdf with latexmk' \
+	  'make report-plots                   Regenerate Chapter 4 figures from experiment CSVs' \
 	  'make cubemx                         Regenerate firmware from drone.ioc (CLI)' \
 	  'make clean                          Remove firmware and report build directories' \
 	  'make format                         Format maintained source and document files' \
@@ -54,6 +56,9 @@ fw-erase:
 
 report:
 	cd "$(ROOT_DIR)report" && $(LATEXMK) main.tex
+
+report-plots:
+	cd "$(ROOT_DIR)" && "$(UV)" run --locked --no-dev --group plots tools/rtt/plot_report.py $(REPORT_PLOT_ARGS)
 
 cubemx:
 	@set -eu; script=$$(mktemp); trap 'rm -f "$$script"' EXIT HUP INT TERM; \

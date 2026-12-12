@@ -82,6 +82,18 @@ EXPERIMENTS = {
         11,
         17.6,
     ),
+    "level": Session(
+        "raw/export/flash_export_20261127_172308_468704/session_05852",
+        "raw/archive/raw.zip",
+        40,
+        50,
+    ),
+    "moving": Session(
+        "raw/export/flash_export_20261205_110908_039343/session_00000",
+        "raw.zip",
+        47,
+        57,
+    ),
     "flight": Session(
         "raw/export/flash_export_20261127_173403_625353/session_26001",
         "raw/archive/raw.zip",
@@ -338,6 +350,10 @@ def experiment_figures(output, experiments, kinds, *, report_layout):
         prefix = f"experiment-{name}"
         if "angle" in kinds:
             response(output, f"{prefix}-angles", [(run, angle(run, i)) for i in range(2)])
+        if report_layout and name in {"level", "moving"}:
+            if name == "moving":
+                response(output, f"{prefix}-motor-thrust", [(run, motors(run))])
+            continue
         if "rate" in kinds:
             response(output, f"{prefix}-rates", [(run, rate(run, i)) for i in range(3)])
         if report_layout:

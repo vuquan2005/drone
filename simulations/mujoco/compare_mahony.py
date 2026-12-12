@@ -154,6 +154,9 @@ def main():
     )
     parser.add_argument("--replay", type=Path, help="command CSV to use for a new capture")
     parser.add_argument(
+        "--duration-us", type=int, help="duration of a new capture, default 25000000"
+    )
+    parser.add_argument(
         "--stationary-imu",
         type=Path,
         help="add zero-mean noise from a stationary imu_raw CSV with sibling config.jsonl",
@@ -162,8 +165,11 @@ def main():
         "--config", nargs=3, action="append", type=float, metavar=("KP", "KI", "WINDOW_G")
     )
     args = parser.parse_args()
-    if args.input and args.replay:
-        parser.error("--replay applies only to a new capture")
+    if args.input and (args.replay or args.duration_us is not None):
+        parser.error("--replay and --duration-us apply only to a new capture")
+    duration_us = 25_000_000 if args.duration_us is None else args.duration_us
+    if not 0 < duration_us <= 0xFFFFFFFF or duration_us % STEP_US:
+        parser.error("--duration-us must be a positive multiple of 250 within uint32")
     configs = args.config or DEFAULT_CONFIGS
     if any(
         not all(map(math.isfinite, (kp, ki, window))) or kp < 0 or ki < 0 or not 0 < window < 1
@@ -181,7 +187,7 @@ def main():
             source,
             args.replay or REPLAY,
             MODEL_DIR / "f450-asymmetric.xml",
-            25_000_000,
+            duration_us,
         )
     imu, truth = read_capture(source)
     noise_metadata = None

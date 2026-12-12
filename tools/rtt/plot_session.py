@@ -154,7 +154,8 @@ def load_run(
             start,
             end,
             required="angle" in kinds,
-            require_coverage=require_coverage,
+            require_coverage=require_coverage
+            and ("angle" in kinds or bool(state.attitude_control_points)),
         )
     if kinds & {"rate", "pid", "motor"}:
         streams["rate"] = window(

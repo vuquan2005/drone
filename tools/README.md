@@ -77,7 +77,7 @@ make report
 
 Khi dùng `--kind`, PID và động cơ được xuất thành các tệp riêng. Lệnh mặc định tạo đủ bộ hình của Chương 4, gồm các hình STM32 ghép hai nhóm tín hiệu này. Dùng `--output-dir` để xuất hình dùng riêng.
 
-Script lấy dữ liệu từ các thư mục phiên dưới `experiments/raw/mujoco/` và `experiments/raw/export/`. Nếu chưa giải nén phiên, script đọc CSV từ `experiments/raw/archive/mujoco-paired-f450-20261212.zip` cho MuJoCo, hoặc `experiments/raw/archive/raw (1).zip` và `experiments/raw/archive/raw.zip` cho STM32. Xem [chỉ mục MuJoCo](../experiments/mujoco-index.md) để đối chiếu các phiên và chạy lại replay. Có thể dùng `--experiments-dir` để trỏ tới một cây dữ liệu khác có cùng cấu trúc.
+Script lấy dữ liệu từ các thư mục phiên dưới `experiments/raw/mujoco/` và `experiments/raw/export/`. Nếu chưa giải nén phiên, script đọc CSV từ `experiments/raw/archive/mujoco-tuning-f450-20261212.zip` cho MuJoCo, hoặc `experiments/raw/archive/raw (1).zip` và `experiments/raw/archive/raw.zip` cho STM32. Xem [chỉ mục MuJoCo](../experiments/mujoco-index.md) để đối chiếu các phiên và chạy lại replay. Có thể dùng `--experiments-dir` để trỏ tới một cây dữ liệu khác có cùng cấu trúc.
 
 Tên phiên, segment và khoảng cắt được cố định trong script. Mỗi khoảng lấy mẫu từ mốc đầu đến trước mốc cuối. Hình MuJoCo giữ thời gian mô phỏng. Hình STM32 chọn mốc 0 s tại đầu đoạn cắt trên đồng hồ ghi dữ liệu. Các nét của tín hiệu đặt giữ giá trị đến mẫu mới, còn đường đo nối các mẫu hợp lệ.
 

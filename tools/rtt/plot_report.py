@@ -1,6 +1,7 @@
 """Render the Chapter 4 figures from the original MuJoCo and STM32 CSV sessions."""
 
 import argparse
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
@@ -11,7 +12,10 @@ import numpy as np
 from plot_session import (
     BLUE_SOLID_LINE,
     KINDS,
+    REQUESTED_LINE,
+    Run,
     SETPOINT_LINE,
+    TRUTH_LINE,
     angle,
     load_run,
     motors,
@@ -32,14 +36,22 @@ class Session:
     segment: int = 1
 
 
+AXES = ("roll", "pitch")
+TUNING_WINDOW = (2, 7.5)
+TUNING_DIRECTORY = "raw/mujoco/tuning-f450-20261212"
+TUNING_ARCHIVE = "raw/archive/mujoco-tuning-f450-20261212.zip"
+TUNING_CASES = ("low", "baseline", "high")
+TUNING_LINES = (BLUE_SOLID_LINE, TRUTH_LINE, REQUESTED_LINE)
+
+
+def tuning_session(directory):
+    return Session(f"{TUNING_DIRECTORY}/{directory}", TUNING_ARCHIVE, *TUNING_WINDOW)
+
+
 # These are the exact windows used for the analysis in Chapter 4.
-SIMULATION_ARCHIVE = "raw/archive/mujoco-paired-f450-20261212.zip"
 SIMULATIONS = {
-    model: tuple(
-        Session(f"raw/mujoco/paired-f450-20261212/{model}-{axis}", SIMULATION_ARCHIVE, 2, 7.5)
-        for axis in ("roll", "pitch")
-    )
-    for model in ("ideal", "nonideal")
+    "ideal": tuple(tuning_session(f"attitude/high-{axis}") for axis in AXES),
+    "nonideal": tuple(tuning_session(f"attitude/asymmetric-{axis}") for axis in AXES),
 }
 EXPERIMENTS = {
     "stand": Session(
@@ -63,16 +75,24 @@ EXPERIMENTS = {
 }
 
 
-def load_report_run(experiments, session, kinds, *, simulation=False, truth=False, throttle=False):
+@contextmanager
+def session_files(experiments, session):
+    directory = experiments / session.directory
+    if directory.is_dir():
+        yield directory
+        return
     with TemporaryDirectory() as temporary:
-        directory = experiments / session.directory
-        if not directory.is_dir():
-            directory = Path(temporary)
-            with ZipFile(experiments / session.archive) as archive:
-                for member in archive.namelist():
-                    path = PurePosixPath(member)
-                    if path.parent.as_posix() == session.directory and path.suffix == ".csv":
-                        (directory / path.name).write_bytes(archive.read(member))
+        directory = Path(temporary)
+        with ZipFile(experiments / session.archive) as archive:
+            for member in archive.namelist():
+                path = PurePosixPath(member)
+                if path.parent.as_posix() == session.directory and path.suffix == ".csv":
+                    (directory / path.name).write_bytes(archive.read(member))
+        yield directory
+
+
+def load_report_run(experiments, session, kinds, *, simulation=False, truth=False, throttle=False):
+    with session_files(experiments, session) as directory:
         return load_run(
             directory,
             kinds,
@@ -84,6 +104,63 @@ def load_report_run(experiments, session, kinds, *, simulation=False, truth=Fals
             throttle=throttle,
             require_coverage=True,
         )
+
+
+def controller_tuning_figure(output, experiments, stage):
+    is_rate = stage == "rate"
+    labels = (
+        (r"$0.75 K_{P,0}$", r"$K_{P,0}$", r"$1.25 K_{P,0}$")
+        if is_rate
+        else (r"$3.00\,\mathrm{s}^{-1}$", r"$4.14\,\mathrm{s}^{-1}$", r"$5.50\,\mathrm{s}^{-1}$")
+    )
+    panels = []
+    for i, axis in enumerate(AXES):
+        runs = [
+            load_report_run(
+                experiments,
+                tuning_session(f"{stage}/{condition}-{axis}"),
+                {"rate"} if is_rate else {"angle"},
+                simulation=True,
+                truth=not is_rate,
+            )
+            for condition in TUNING_CASES
+        ]
+        run = runs[1]
+        if is_rate:
+            symbol = ("p", "q")[i]
+            unit = "rad/s"
+            command_data, command_column = run.rate, 1 + i
+            traces = [(trial.rate, 4 + i) for trial in runs]
+        else:
+            symbol = (r"\phi", r"\theta")[i]
+            unit = "°"
+            command_data, command_column = run.attitude, 1 + 2 * i
+            traces = [(trial.truth, 1 + i) for trial in runs]
+        command = (command_data, command_column, "$" + symbol + "_d$", SETPOINT_LINE, True)
+        measured = [
+            (data, column, label, style, False)
+            for (data, column), label, style in zip(traces, labels, TUNING_LINES)
+        ]
+        panels.append((run, (f"${symbol}$ ({unit})", [command, *measured])))
+    response(output, f"mujoco-tuning-{stage}", panels)
+
+
+def mahony_tuning_figure(output, experiments):
+    panels = []
+    for axis, symbol in zip(AXES, (r"\phi", r"\theta")):
+        traces = []
+        with session_files(experiments, tuning_session(f"mahony/{axis}")) as directory:
+            for i, (kp, style) in enumerate(zip(("0.25", "1.00", "2.00"), TUNING_LINES), 1):
+                data = np.genfromtxt(directory / f"config-{i}.csv", delimiter=",", names=True)
+                time = data["t_sim_us"] / 1e6
+                start, end = TUNING_WINDOW
+                keep = (start <= time) & (time < end)
+                error = np.column_stack((time[keep], data[f"{axis}_error_deg"][keep]))
+                if not len(error) or not np.isfinite(error).all():
+                    raise ValueError(f"Invalid Mahony error samples for {axis}, Kp={kp}")
+                traces.append((error, 1, "$" + kp + r"\,\mathrm{s}^{-1}$", style, False))
+        panels.append((Run(TUNING_WINDOW), (f"$\\hat{{{symbol}}}-{symbol}$ (°)", traces)))
+    response(output, "mujoco-tuning-mahony", panels)
 
 
 def command_figure(output, runs):
@@ -186,6 +263,11 @@ def main():
         args.output_dir.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=args.output_dir) as temporary:
             output = Path(temporary)
+            if "rate" in kinds:
+                controller_tuning_figure(output, args.experiments_dir, "rate")
+            if "angle" in kinds:
+                mahony_tuning_figure(output, args.experiments_dir)
+                controller_tuning_figure(output, args.experiments_dir, "attitude")
             simulation_figures(output, simulations, kinds)
             experiment_figures(output, experiments, kinds, report_layout=args.kind is None)
             figures = sorted(output.glob("*.pdf"))

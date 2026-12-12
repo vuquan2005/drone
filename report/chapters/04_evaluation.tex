@@ -119,21 +119,39 @@ Hệ số tỉ lệ gốc $K_{P,0}$ của roll và pitch lần lượt là $0{,}
 
 \responseplot{mujoco-tuning-rate}{Vận tốc góc đặt và phản hồi con quay sau lọc khi thay đổi hệ số tỉ lệ của vòng vận tốc. Roll ở trên, pitch ở dưới.}
 
+RMSE được tính trên toàn đoạn từ $2$~s đến trước $7{,}5$~s và tính riêng trên hai xung có lệnh khác $0$. RMSE trong xung tập trung vào pha bám lệnh $\pm0{,}45$~rad/s, còn RMSE toàn đoạn gồm cả đáp ứng khi lệnh về $0$.
+
 \begin{table}[H]
 	\centering
-	\caption{RMSE vận tốc góc theo hệ số tỉ lệ của vòng trong.}
+	\caption{RMSE của phản hồi vận tốc góc trên toàn đoạn và trong hai xung lệnh, đơn vị rad/s.}
 	\label{tab:tuning-rate}
-	\begin{thesistable}{colspec={X[c] X[c] X[c]}}
-		Hệ số tỉ lệ & Roll (rad/s) & Pitch (rad/s) \\
-		$0{,}75K_{P,0}$ & $0{,}076$ & $0{,}078$ \\
-		$K_{P,0}$ & $0{,}066$ & $0{,}067$ \\
-		$1{,}25K_{P,0}$ & $0{,}058$ & $0{,}059$ \\
+	\begin{thesistable}{colspec={X[c] X[c] X[c] X[c] X[c]}}
+		Hệ số tỉ lệ & Roll toàn đoạn & Pitch toàn đoạn & Roll trong xung & Pitch trong xung \\
+		$0{,}75K_{P,0}$ & $0{,}076$ & $0{,}078$ & $0{,}132$ & $0{,}135$ \\
+		$K_{P,0}$ & $0{,}066$ & $0{,}067$ & $0{,}117$ & $0{,}118$ \\
+		$1{,}25K_{P,0}$ & $0{,}058$ & $0{,}059$ & $0{,}104$ & $0{,}106$ \\
 	\end{thesistable}
 \end{table}
 
-Với dải xác lập $\pm10\%$ quanh mức đặt, cấu hình $1{,}25K_{P,0}$ mất $90$--$100$~ms để phản hồi vào dải và giữ trong dải đến hết mỗi xung. Cấu hình gốc mất khoảng $104$--$348$~ms, còn ở mức $0{,}75K_{P,0}$, xung pitch dương chưa xác lập trong $0{,}4$~s (\fref{fig:mujoco-tuning-rate}).
+Thời gian xác lập được tính từ mẫu đầu của xung đến mẫu đầu tiên mà từ đó phản hồi nằm trong dải $\pm0{,}045$~rad/s quanh giá trị đặt đến hết xung. Độ vọt lố tính theo phần trăm biên độ lệnh, xét theo chiều của xung. Bảng~\ref{tab:tuning-rate-transient} ghi thời gian cho xung dương và âm theo thứ tự, còn cột vọt lố lấy giá trị lớn nhất trên bốn xung.
 
-Cấu hình $1{,}25K_{P,0}$ có RMSE thấp nhất ở cả hai trục (Bảng~\ref{tab:tuning-rate}). Độ vọt lố lớn nhất trên bốn xung là $5{,}83\%$ và lệnh động cơ nằm trong khoảng $0{,}378$--$0{,}450$. Hệ số tỉ lệ roll $0{,}15375$~s/rad và pitch $0{,}155$~s/rad được dùng cho phép thử vòng tư thế.
+\responseplot{mujoco-tuning-rate-pulses}{Pha bám xung dương (trái) và âm (phải) trên roll (trên) và pitch (dưới). Mốc $t_0$ là mẫu đầu tiên ghi lệnh xung. Vùng xám đánh dấu dải xác lập $\pm10\%$.}
+
+\begin{table}[H]
+	\centering
+	\caption{Thời gian xác lập và độ vọt lố của phản hồi vận tốc góc.}
+	\label{tab:tuning-rate-transient}
+	\begin{thesistable}{colspec={X[c] X[c] X[c] X[c]}}
+		Hệ số tỉ lệ & Xác lập roll $+/-$ (ms) & Xác lập pitch $+/-$ (ms) & Vọt lố lớn nhất (\%) \\
+		$0{,}75K_{P,0}$ & $358$ / $344$ & Chưa xác lập / $140$ & $13{,}35$ \\
+		$K_{P,0}$ & $110$ / $104$ & $118$ / $348$ & $11{,}52$ \\
+		$1{,}25K_{P,0}$ & $90$ / $90$ & $94$ / $100$ & $5{,}83$ \\
+	\end{thesistable}
+\end{table}
+
+Cấu hình $1{,}25K_{P,0}$ có RMSE thấp nhất ở cả hai trục khi tính toàn đoạn và khi tính riêng trong xung. Cả bốn xung xác lập trong $90$--$100$~ms, với độ vọt lố nhỏ nhất trong các cấu hình đã thử. Ở mức $0{,}75K_{P,0}$, phản hồi pitch của xung dương chưa giữ được trong dải đến hết $0{,}4$~s (\fref{fig:mujoco-tuning-rate-pulses}). Lệnh động cơ ở mức $1{,}25K_{P,0}$ nằm trong khoảng $0{,}378$--$0{,}450$.
+
+Khi tính lại RMSE toàn đoạn từ vận tốc góc của mô hình MuJoCo, mức $1{,}25K_{P,0}$ vẫn cho giá trị thấp nhất ở roll và pitch, lần lượt là $0{,}056$ và $0{,}057$~rad/s. Trong phạm vi mô hình và xung lệnh đã khảo sát, các hệ số tỉ lệ roll $0{,}15375$~s/rad và pitch $0{,}155$~s/rad được dùng cho phép thử vòng tư thế.
 
 \section{Khảo sát bộ ước lượng tư thế}
 

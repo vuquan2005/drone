@@ -7,6 +7,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
+from matplotlib.figure import Figure
 import numpy as np
 
 from plot_imu_report import WINDOW as IMU_WINDOW, load_imu, render_imu_figures
@@ -23,6 +24,7 @@ from plot_session import (
     pid,
     rate,
     response,
+    save,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -123,6 +125,49 @@ def load_report_run(experiments, session, kinds, *, simulation=False, truth=Fals
         )
 
 
+def rate_pulse_details(output, panels):
+    fig = Figure(figsize=(6.4, 3.9), layout="constrained")
+    axes = fig.subplots(2, 2, sharex=True)
+    for row_axes, (_, (ylabel, traces)) in zip(axes, panels):
+        command, column, _, _, _ = traces[0]
+        row_axes[0].set_ylabel(ylabel)
+        for axis, sign in zip(row_axes, (1, -1)):
+            pulse = np.flatnonzero(sign * command[:, column] > 0)
+            if not len(pulse) or pulse[-1] + 1 == len(command):
+                raise ValueError("The rate-tuning window must contain each complete command pulse")
+            start = command[pulse[0], 0]
+            end = (command[pulse[-1] + 1, 0] - start) * 1000
+            value = command[pulse[0], column]
+            axis.fill_between(
+                (0, end),
+                value - 0.1 * abs(value),
+                value + 0.1 * abs(value),
+                color="0.9",
+                label="Dải ±10%",
+            )
+            for i, (data, signal, label, style, step) in enumerate(traces):
+                time = (data[:, 0] - start) * 1000
+                keep = (time >= -30) & (time <= end + 30)
+                colour, linestyle = style
+                axis.plot(
+                    time[keep],
+                    data[keep, signal],
+                    color=colour,
+                    linestyle=linestyle,
+                    linewidth=0.9,
+                    label=label if i else "Giá trị đặt",
+                    drawstyle="steps-post" if step else "default",
+                )
+            axis.set_axisbelow(True)
+            axis.grid(color="#dddddd", linewidth=0.5)
+            axis.tick_params(labelsize=8)
+    axes[-1, 0].set(xlim=(-20, 420), xticks=(0, 100, 200, 300, 400))
+    fig.supxlabel(r"$t-t_0$ (ms)")
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside upper center", ncols=5, frameon=False, fontsize=8)
+    save(fig, output, "mujoco-tuning-rate-pulses")
+
+
 def controller_tuning_figure(output, experiments, stage):
     is_rate = stage == "rate"
     labels = (
@@ -160,6 +205,8 @@ def controller_tuning_figure(output, experiments, stage):
         ]
         panels.append((run, (f"${symbol}$ ({unit})", [command, *measured])))
     response(output, f"mujoco-tuning-{stage}", panels)
+    if is_rate:
+        rate_pulse_details(output, panels)
 
 
 def mahony_tuning_figure(output, experiments):

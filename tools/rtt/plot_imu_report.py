@@ -12,14 +12,15 @@ from tempfile import TemporaryDirectory
 from matplotlib.figure import Figure
 import numpy as np
 
-from plot_session import BLUE, ORANGE, PURPLE, TIME_LABEL, save
+from plot_session import BLUE, ORANGE, TIME_LABEL, save
 
 CONTROL = Path(__file__).resolve().parents[2] / "firmware/drone/Control"
 WINDOW = (0.5, 2.5)
 DISPLAY_WINDOW = (0.5, 0.75)
 SAMPLE_HZ = 800
 GYRO_ACCEL_CUTOFFS = ((40, 15), (80, 30), (120, 60))
-LPF_COLOURS = (BLUE, ORANGE, PURPLE)
+LPF_COLOURS = (BLUE, ORANGE, "#007A3D")
+LPF_LINE = {"linestyle": "-", "linewidth": 0.8}
 Vec = ct.c_float * 3
 
 
@@ -160,14 +161,14 @@ def lpf_time_figure(output, capture, filtered_runs):
     ):
         before = capture.calibrated[mask, column]
         centre = before.mean()
-        axis.plot(time, before - centre, color="0.65", linewidth=0.8, label="Trước LPF")
+        axis.plot(time, before - centre, color="0.65", linewidth=0.6, label="Trước LPF")
         for (cutoffs, filtered), colour in zip(filtered_runs, LPF_COLOURS):
             axis.plot(
                 time,
                 filtered[mask, column] - centre,
                 color=colour,
-                linewidth=1.0,
                 label=f"{cutoffs[0]}/{cutoffs[1]} Hz",
+                **LPF_LINE,
             )
         axis.set_ylabel(label)
         axis.grid(color="#dddddd", linewidth=0.5)
@@ -183,7 +184,11 @@ def lpf_step_figure(output, time_us, step_runs):
     for axis, column, label in zip(axes, (0, 3), (r"$y_\omega$", r"$y_a$")):
         for (cutoffs, response), colour in zip(step_runs, LPF_COLOURS):
             axis.plot(
-                time_ms, response[:, column], color=colour, label=f"{cutoffs[0]}/{cutoffs[1]} Hz"
+                time_ms,
+                response[:, column],
+                color=colour,
+                label=f"{cutoffs[0]}/{cutoffs[1]} Hz",
+                **LPF_LINE,
             )
         axis.axhline(0.9, color="0.45", linewidth=0.8, zorder=1, label="90%")
         axis.set(ylabel=label)

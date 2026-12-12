@@ -49,18 +49,16 @@ Sau khi bù, độ lớn sai lệch trên mỗi trục đều dưới $0{,}32\ti
 
 \subsection{Ảnh hưởng của bộ lọc thông thấp phần mềm}
 
-Hạ tần số cắt của LPF có thể làm giảm dao động khi cảm biến đứng yên nhưng cũng làm chậm đáp ứng khi tín hiệu thay đổi. Nhóm đánh giá hai ảnh hưởng này bằng cách phát lại dữ liệu đo tĩnh và khảo sát đáp ứng bước của bộ lọc. Các cặp tần số cắt được ghi theo thứ tự con quay/gia tốc kế.
-
-Nhóm phát lại cùng một chuỗi mẫu IMU đã hiệu chuẩn cho ba cấu hình LPF, giữ nguyên khoảng thời gian thực giữa các mẫu liên tiếp. Để so sánh mức dao động trên trục $x$, nhóm trừ cùng một giá trị trung bình trước lọc của từng cảm biến khỏi các đường tương ứng trong \fref{fig:imu-lpf-time}. Giá trị trung bình này được tính trên đoạn minh họa từ $0{,}50$~s đến trước $0{,}75$~s.
+Nhóm phát lại cùng một chuỗi dữ liệu đo tĩnh đã hiệu chuẩn cho ba cấu hình bộ lọc thông thấp (LPF), giữ nguyên khoảng thời gian giữa các mẫu. Các cặp tần số cắt được ghi theo thứ tự con quay/gia tốc kế. \fref{fig:imu-lpf-time} biểu diễn độ lệch so với giá trị trung bình trước lọc của từng cảm biến trên đoạn minh họa.
 
 \responseplot{imu-lpf-time}{Tín hiệu con quay (trên) và gia tốc kế (dưới) theo trục $x$ trước và sau LPF.}
 
-Với mỗi cảm biến, nhóm tính độ lệch chuẩn mẫu $\sigma_x$, $\sigma_y$, $\sigma_z$ trên $1\,616$ mẫu từ $0{,}5$~s đến trước $2{,}5$~s. Độ lệch chuẩn gộp của ba trục là
+Với mỗi cảm biến, nhóm tính độ lệch chuẩn mẫu $\sigma_x$, $\sigma_y$, $\sigma_z$ trên cùng đoạn đo $2$~s. Độ lệch chuẩn gộp đặc trưng cho mức dao động chung của ba trục và được tính theo
 \[
 	\sigma_{\text{gộp}}=\sqrt{\frac{\sigma_x^2+\sigma_y^2+\sigma_z^2}{3}}.
 \]
 
-Trong phép thử thứ hai, đầu vào là tín hiệu bước đơn vị lấy mẫu ở $800$~Hz. Thời gian đáp ứng $t_{90}$ được tính từ lúc đặt bước đến mẫu đầu tiên đạt ít nhất $90\%$ biên độ bước. Các đường $y_\omega$ và $y_a$ trong \fref{fig:imu-lpf-step} lần lượt biểu diễn đầu ra chuẩn hóa của bộ lọc con quay và gia tốc kế.
+Ở tần số lấy mẫu $800$~Hz, nhóm đo $t_{90}$ từ lúc đặt bước đơn vị đến mẫu đầu ra đầu tiên đạt ít nhất $90\%$ giá trị xác lập (\fref{fig:imu-lpf-step}).
 
 \responseplot{imu-lpf-step}{Đáp ứng bước của bộ lọc con quay (trên) và gia tốc kế (dưới). Đường ngang màu xám đánh dấu mức $90\%$ biên độ bước.}
 
@@ -77,11 +75,7 @@ Trong phép thử thứ hai, đầu vào là tín hiệu bước đơn vị lấ
 	\end{thesistable}
 \end{table}
 
-Bảng~\ref{tab:imu-lpf-cutoffs} cho thấy cặp $40/15$~Hz cho độ lệch chuẩn gộp nhỏ nhất nhưng có thời gian đáp ứng dài nhất. Khi tăng tần số cắt lên $120/60$~Hz, thời gian đáp ứng giảm từ $8{,}75$ xuống $2{,}50$~ms ở con quay và từ $28{,}75$ xuống $7{,}50$~ms ở gia tốc kế.
-
-Cặp $80/30$~Hz dùng trong bộ điều khiển nằm giữa hai cấu hình trên về cả độ phân tán và thời gian đáp ứng. So với tín hiệu trước lọc, độ lệch chuẩn gộp giảm $24{,}2\%$ ở con quay và $29{,}0\%$ ở gia tốc kế. Các giá trị $t_{90}$ chỉ mô tả đáp ứng của LPF phần mềm.
-
-Vòng vận tốc góc dùng tín hiệu con quay sau LPF. Mahony tích lũy góc quay từ tín hiệu trước LPF và hiệu chỉnh bằng gia tốc đã lọc (Mục~\ref{sec:design-flow}).
+Nhóm chọn cặp $80/30$~Hz cho bộ điều khiển vì cấu hình này đáp ứng nhanh hơn so với $40/15$~Hz và giảm dao động nhiều hơn so với $120/60$~Hz (Bảng~\ref{tab:imu-lpf-cutoffs}). So với trước lọc, độ lệch chuẩn gộp giảm $24{,}2\%$ ở con quay và $29{,}0\%$ ở gia tốc kế. Thời gian $t_{90}$ tương ứng của hai bộ lọc là $3{,}75$~ms và $13{,}75$~ms.
 
 \subsection{Đánh giá bộ ước lượng tư thế Mahony}
 

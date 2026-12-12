@@ -24,8 +24,6 @@ Mô hình được khai báo bằng MJCF (MuJoCo XML Format), gồm thân cứng
 	\label{fig:design-mujoco-geometry}
 \end{figure}
 
-\subsection{Tham số mô hình}
-
 Nhóm ước lượng khối lượng, vị trí trọng tâm và mômen quán tính bằng mô hình lắp ráp F450 trong Autodesk Inventor. Hai tấm khung và bốn tay đòn được gán vật liệu giả định lần lượt là FR-4 và polyamide 66 gia cường $30\%$ sợi thủy tinh (PA66-GF30). Pin và cụm điện tử, gá, dây được biểu diễn bằng các hộp, còn mỗi cụm động cơ--cánh quạt được biểu diễn bằng một hình trụ. Các khối đại diện được gán mật độ hiệu dụng theo khối lượng dự kiến của từng cụm. Inventor tính các đặc tính khối lượng từ hình học, vị trí và mật độ của từng chi tiết~\cite{autodeskInventorPhysicalProperties}.
 
 \begin{figure}[H]
@@ -48,6 +46,8 @@ Nhóm ước lượng khối lượng, vị trí trọng tâm và mômen quán t
 		Giới hạn lực đẩy mỗi động cơ & $6\,\mathrm{N}$ \\
 	\end{thesistable}
 \end{table}
+
+Giới hạn $6\,\mathrm{N}$ mỗi rôto là giá trị danh định đặt cho mô phỏng. Với khối lượng $1{,}005\,\mathrm{kg}$ và gia tốc trọng trường $9{,}81\,\mathrm{m/s^2}$, tỷ số giữa tổng lực đẩy cực đại và trọng lượng của mô hình xấp xỉ $2{,}43$.
 
 Các tọa độ trong Bảng~\ref{tab:mujoco-model-parameters} dùng hệ trục thân Trước--Trái--Lên (FLU), với gốc tại tâm khung. Khi xấp xỉ các trục quán tính chính trùng với các trục CAD, phép đổi $(X,Y,Z)$ sang $(X,-Z,Y)$ cho thứ tự $(I_{xx},I_{yy},I_{zz})\approx(I_1,I_3,I_2)$. Trọng tâm và quán tính của mẫu chế tạo chưa được kiểm chứng bằng phép đo thực nghiệm.
 

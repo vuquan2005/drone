@@ -34,7 +34,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y latexmk texlive-xetex \
-            texlive-latex-extra texlive-pictures texlive-fonts-recommended fonts-texgyre fonts-texgyre-math
+            texlive-latex-extra texlive-pictures texlive-fonts-recommended texlive-publishers \
+            fonts-texgyre fonts-texgyre-math
 
       - name: Build PDF
         run: make report

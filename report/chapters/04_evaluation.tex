@@ -18,24 +18,6 @@ Chương này đánh giá khả năng giữ thăng bằng và bám lệnh góc c
 
 Trong MuJoCo, nhóm giữ nguyên điều kiện ban đầu và chuỗi lệnh để so sánh đáp ứng giữa các cấu hình điều khiển. Để đánh giá bộ ước lượng Mahony, nhóm phát lại cùng một chuỗi mẫu IMU cho từng cấu hình. Dữ liệu ghi trên STM32 được dùng để đánh giá tín hiệu IMU khi đứng yên và đáp ứng của quadrotor trên bộ gá cũng như trong các chuyến bay thực tế.
 
-\begin{table}[H]
-	\centering
-	\caption{Điều kiện khảo sát đáp ứng của các vòng điều khiển.}
-	\label{tab:evaluation-windows}
-	\begin{thesistable}{colspec={X[1.7,l] X[1,c] X[1,c] X[0.8,c]}}
-		Điều kiện thử & Thời gian (s) & Lệnh đặt & Mức ga (\%) \\
-		MuJoCo, vòng vận tốc & $2$--$7{,}5$ & $\pm 0{,}45$~rad/s & $41{,}4$ \\
-		MuJoCo, vòng tư thế & $2$--$7{,}5$ & $\pm 12^\circ$ & $41{,}4$ \\
-		Gimbal trụ đứng & $5$--$30$ & Giữ $0^\circ$ & $11{,}4$--$42{,}4$ \\
-		Gimbal khung vuông & $11$--$17{,}6$ & Giữ $0^\circ$ & $12{,}2$--$38{,}7$ \\
-		Giữ ngang (P) & $40$--$50$ & Giữ $0^\circ$ & $30{,}0$ \\
-		Giữ ngang (PID) & $61{,}5$--$71{,}5$ & Giữ $0^\circ$ & $38{,}9$--$48{,}7$ \\
-		Đổi lệnh (PID) & $47$--$57$ & Đổi góc & $18{,}8$--$68{,}7$ \\
-	\end{thesistable}
-\end{table}
-
-Bảng~\ref{tab:evaluation-windows} ghi thời gian từ đầu mô phỏng hoặc theo thời gian của phiên ghi STM32. Mỗi đoạn bao gồm mốc đầu và loại mốc cuối. Trong mô phỏng, lệnh trên trục khảo sát (roll hoặc pitch) thay đổi từ $0$ đến các mức trong bảng rồi trở về $0$ sau mỗi xung. Trên bộ gá và trong hai đoạn bay giữ ngang, góc đặt của cả hai trục đều bằng $0^\circ$. Mức ga trong mô phỏng lấy từ kịch bản lệnh. Với STM32, mức ga được quy đổi từ kênh 3 của bộ thu. Ký hiệu P và PID chỉ bộ điều khiển vận tốc góc trên roll và pitch.
-
 Đồ thị MuJoCo giữ mốc thời gian mô phỏng. Mốc $0$~s trên đồ thị đáp ứng STM32 là đầu đoạn cắt, còn trên đồ thị IMU là mẫu đầu phiên. BMI160 có tốc độ dữ liệu đầu ra danh định $800$~Hz. Nhật ký STM32 ghi góc khoảng $100$~mẫu/s và các tín hiệu vòng vận tốc góc khoảng $20$~mẫu/s trong các đoạn đáp ứng.
 
 Góc được biểu diễn theo độ và vận tốc góc $p$, $q$, $r$ theo rad/s quanh các trục thân FRD. Chỉ số $d$ chỉ giá trị đặt, dấu mũ chỉ góc ước lượng hoặc vận tốc góc từ con quay sau lọc. Các ký hiệu $p_{\mathrm{req}}$ và $q_{\mathrm{req}}$ là yêu cầu vận tốc góc từ vòng ngoài trước khi giới hạn. $u_{\tau,j}$ là lệnh chuẩn hóa của vòng trong quanh trục $j$, $u_{f,i}$ là lệnh lực đẩy chuẩn hóa của động cơ $i$ và $u_{\mathrm{ga}}$ là mức ga trên thang $[0,1]$.

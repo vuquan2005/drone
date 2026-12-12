@@ -73,7 +73,21 @@
 
 % Khổ A4: lề trái 3.5 cm (chừa khoảng đóng gáy), phải 2 cm,
 % trên/dưới đều 2 cm. Thay các tham số geometry tại đây để đổi lề.
-\RequirePackage[a4paper,left=3.5cm,right=2cm,top=2cm,bottom=2cm]{geometry}
+\RequirePackage[a4paper,left=3.5cm,right=2cm,top=2cm,bottom=2cm,headheight=18pt,headsep=7pt]{geometry}
+\RequirePackage{fancyhdr}
+\fancypagestyle{plain}{%
+	\fancyhf{}%
+	% Mở rộng đầu trang về bên trái để căn số theo tâm khổ giấy.
+	\fancyheadoffset[L]{1.5cm}%
+	\fancyhead[C]{\normalfont\thepage}%
+	\renewcommand{\headrulewidth}{0pt}%
+}
+
+% Bản vẽ giữ nguyên khổ giấy, đặt số trang trong khoảng trắng phía trên khung.
+\newcommand{\drawingpagenumber}{%
+	\put(\dimexpr\paperwidth/2\relax,\dimexpr\paperheight-11bp\relax){%
+		\makebox[0pt][c]{\normalfont\fontsize{9}{11}\selectfont\thepage}}%
+}
 
 % Ưu tiên Times New Roman cho văn bản chính, chỉ rõ các biến thể đậm/nghiêng.
 % Nếu máy không có font này, chuyển sang TeX Gyre Termes.
@@ -204,7 +218,7 @@
 	}
 
 	% Trước bước \cleardoublepage của \chapter, chuyển kiểu trang sang plain.
-	% Với các lớp chuẩn, plain thường chỉ có số trang ở giữa chân trang.
+	% Kiểu plain của báo cáo đặt số trang ở giữa đầu trang.
 	% Bản vá chỉ có tác dụng nếu định nghĩa \chapter có chứa \cleardoublepage;
 	% phát cảnh báo nếu không tìm thấy đoạn cần thay thế.
 	\patchcmd{\chapter}{\cleardoublepage}{

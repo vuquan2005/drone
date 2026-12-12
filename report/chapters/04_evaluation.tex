@@ -11,24 +11,18 @@
 	\end{figure}%
 }
 
-\section{Điều kiện thử và phương pháp đánh giá}
+\section{Phương pháp đánh giá}
 \label{sec:evaluation-setup}
 
-Chương này đánh giá khả năng giữ thăng bằng và bám lệnh góc của quadrotor trên hai trục roll và pitch. Vận tốc góc yaw cho biết mức quay quanh trục đứng của thân khi quadrotor đáp ứng lệnh trên hai trục còn lại.
+Nhóm đánh giá khả năng giữ thăng bằng và bám lệnh góc trên hai trục roll và pitch, đồng thời theo dõi vận tốc góc yaw khi thay đổi lệnh.
 
-Trong MuJoCo, nhóm giữ nguyên điều kiện ban đầu và chuỗi lệnh để so sánh đáp ứng giữa các cấu hình điều khiển. Để đánh giá bộ ước lượng Mahony, nhóm phát lại cùng một chuỗi mẫu IMU cho từng cấu hình. Dữ liệu ghi trên STM32 được dùng để đánh giá tín hiệu IMU khi đứng yên và đáp ứng của quadrotor trên bộ gá cũng như trong các chuyến bay thực tế.
+Trong mô phỏng, nhóm lấy góc từ trạng thái MuJoCo trừ góc đặt để tính sai số bám lệnh và lấy góc ước lượng trừ góc từ MuJoCo để tính sai số ước lượng. Trong thực nghiệm, do thiếu phép đo tư thế độc lập, nhóm chỉ tính được độ lệch giữa góc ước lượng và góc đặt. Với vòng vận tốc góc, sai số là vận tốc góc từ con quay sau lọc trừ vận tốc góc đặt.
 
-Đồ thị MuJoCo giữ mốc thời gian mô phỏng. Mốc $0$~s trên đồ thị đáp ứng STM32 là đầu đoạn cắt, còn trên đồ thị IMU là mẫu đầu phiên. BMI160 có tốc độ dữ liệu đầu ra danh định $800$~Hz. Nhật ký STM32 ghi góc khoảng $100$~mẫu/s và các tín hiệu vòng vận tốc góc khoảng $20$~mẫu/s trong các đoạn đáp ứng.
-
-Góc được biểu diễn theo độ và vận tốc góc $p$, $q$, $r$ theo rad/s quanh các trục thân FRD. Chỉ số $d$ chỉ giá trị đặt, dấu mũ chỉ góc ước lượng hoặc vận tốc góc từ con quay sau lọc. Các ký hiệu $p_{\mathrm{req}}$ và $q_{\mathrm{req}}$ là yêu cầu vận tốc góc từ vòng ngoài trước khi giới hạn. $u_{\tau,j}$ là lệnh chuẩn hóa của vòng trong quanh trục $j$, $u_{f,i}$ là lệnh lực đẩy chuẩn hóa của động cơ $i$ và $u_{\mathrm{ga}}$ là mức ga trên thang $[0,1]$.
-
-Trong mô phỏng, sai số bám góc là hiệu giữa góc từ trạng thái MuJoCo và góc đặt. Sai số ước lượng là hiệu giữa góc ước lượng và góc từ trạng thái MuJoCo tại cùng thời điểm. Trên thiết bị thật, nhật ký STM32 chỉ cho phép tính độ lệch giữa góc ước lượng và góc đặt vì thiếu phép đo tư thế độc lập.
-
-Với vòng vận tốc góc, sai số là vận tốc góc từ con quay sau lọc trừ giá trị đặt. Trên mỗi trục, gọi $e_k$ là sai số hoặc độ lệch đang xét tại mẫu thứ $k$. Với $N$ mẫu hợp lệ trong đoạn đánh giá, căn sai số bình phương trung bình (RMSE) được tính theo
+Gọi $e_k$ là sai số hoặc độ lệch tại mẫu thứ $k$ trên trục đang xét. Với $N$ mẫu hợp lệ, căn sai số bình phương trung bình (RMSE) được tính theo
 \[
 	\mathrm{RMSE}=\sqrt{\frac{1}{N}\sum_{k=1}^{N}e_k^2}.
 \]
-RMSE có đơn vị độ đối với góc và rad/s đối với vận tốc góc. Giá trị trung bình có dấu cho biết hướng lệch trong đoạn khảo sát, còn giá trị nhỏ nhất và lớn nhất cho biết phạm vi biến thiên quan sát được.
+Đơn vị của RMSE là độ đối với góc và rad/s đối với vận tốc góc.
 
 \section{Xử lý tín hiệu IMU và ước lượng tư thế}
 \label{sec:evaluation-imu}
@@ -224,6 +218,8 @@ RMSE bám lệnh của hai mô hình gần nhau trên cả hai trục. Tuy nhiê
 
 \subsection{Đáp ứng vận tốc góc}
 
+Trên các đồ thị, $p_{\mathrm{req}}$ và $q_{\mathrm{req}}$ là vận tốc góc roll và pitch do vòng ngoài yêu cầu trước khi giới hạn.
+
 \responseplot{mujoco-ideal-rates}{Vận tốc roll (trên) và pitch (dưới) trong hai lượt chạy với mô hình lý tưởng.}
 
 \responseplot{mujoco-nonideal-rates}{Vận tốc roll (trên) và pitch (dưới) trong hai lượt chạy với mô hình không lý tưởng.}
@@ -235,6 +231,8 @@ Vận tốc roll và pitch biến thiên rõ nhất ngay sau mỗi lần đổi 
 \responseplot{mujoco-nonideal-yaw-rate}{Vận tốc yaw khi đổi lệnh roll (trên) và pitch (dưới) với mô hình không lý tưởng.}
 
 \subsection{Đầu ra điều khiển và lệnh động cơ}
+
+Các đồ thị biểu diễn lệnh điều khiển chuẩn hóa $u_{\tau,j}$ trên trục $j$, mức ga $u_{\mathrm{ga}}$ và lệnh lực đẩy chuẩn hóa $u_{f,i}$ của động cơ $i$.
 
 Với cùng mức ga, lệnh động cơ trên mô hình không lý tưởng biến thiên trong khoảng $0{,}29$--$0{,}54$, rộng hơn khoảng $0{,}33$--$0{,}50$ trên mô hình lý tưởng. Không có lệnh nào chạm biên $0$ hoặc $1$ trong đoạn khảo sát (\fref{fig:mujoco-ideal-motor-thrust} và \fref{fig:mujoco-nonideal-motor-thrust}).
 
@@ -248,7 +246,7 @@ Với cùng mức ga, lệnh động cơ trên mô hình không lý tưởng bi�
 
 \section{Thực nghiệm trên hệ thống quadrotor}
 
-Nhóm sử dụng cụm điều khiển lắp trên bo mạch lỗ (\fref{fig:design-control-assembly}) cho các thử nghiệm trên bộ gá và khi bay. Sai lệch góc được tính giữa góc ước lượng và góc đặt.
+Nhóm sử dụng cụm điều khiển lắp trên bo mạch lỗ (\fref{fig:design-control-assembly}) cho các thử nghiệm trên bộ gá và khi bay. Trong các lượt thử này, STM32 ghi góc ước lượng ở khoảng $100$~mẫu/s và các tín hiệu của vòng vận tốc góc ở khoảng $20$~mẫu/s.
 
 \subsection{Thực nghiệm trên gimbal}
 \label{sec:evaluation-model-setup}

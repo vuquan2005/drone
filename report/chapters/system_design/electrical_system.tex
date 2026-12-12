@@ -16,12 +16,14 @@ Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm ba khối c
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.46\linewidth]{figures/ch03/power-block.png}
+	\includegraphics[width=0.90\linewidth]{figures/ch03/power-block.png}
 	\caption{Sơ đồ nguyên lý khối nguồn.}
 	\label{fig:design-power-block-schematic}
 \end{figure}
 
-Pin LiPo 3S cấp trực tiếp cho bốn ESC qua đường \texttt{VBAT\_LIPO}. BEC của ESC2 cấp 5 V cho DevKit và bộ thu ELRS. Đầu ra BEC của ba ESC còn lại để hở. DevKit tích hợp bộ ổn áp tuyến tính (LDO) và các tụ lọc nguồn. Đường 3,3 V từ LDO được đưa ra hàng chân cắm để cấp cho BMI160. Các khối dùng chung GND làm mức điện áp tham chiếu cho nguồn và tín hiệu.
+Pin LiPo 3S (BT1) cấp điện cho bốn ESC qua đường \texttt{VBAT\_LIPO}. BEC của ESC2 cấp 5~V cho DevKit và bộ thu ELRS. Đầu ra BEC của ba ESC còn lại để hở.
+
+Để lọc nguồn BEC, nhóm hàn tụ hóa C2 ($47\,\mu\mathrm{F}$, $50\,\mathrm{V}$) trên bo mạch lỗ, nối cực dương với đường 5~V và cực âm với GND như trong \fref{fig:design-power-block-schematic}. DevKit tích hợp bộ ổn áp tuyến tính (LDO) và các tụ lọc nguồn. Đầu ra 3,3~V của LDO cấp nguồn cho BMI160.
 
 \clearpage
 \subsection{Khối điều khiển}
@@ -52,18 +54,26 @@ Khối cơ cấu chấp hành gồm bốn tổ hợp ESC--động cơ--cánh qu�
 \subsection{Thiết kế mạch in}
 \label{subsec:design-control-pcb}
 
-Mạch in (PCB) thiết kế trong KiCad là bo đế cho STM32 DevKit. Bo đế bố trí hàng chân cắm cho DevKit và BMI160, đầu nối bốn chân U2 cho bộ thu ELRS, bốn đầu nối ESC, nhánh đo điện áp pin và hai LED. Mẫu dùng trong thử nghiệm hiện thực các kết nối này trên bo mạch lỗ bằng dây hàn tay, như thể hiện ở \fref{fig:design-control-assembly}.
+Mạch in (PCB) thiết kế trong KiCad là bo đế cho STM32 DevKit. Bo đế bố trí hàng chân cắm cho DevKit và BMI160, đầu nối bốn chân U2 cho bộ thu ELRS, bốn đầu nối ESC, nhánh đo điện áp pin và hai LED. Để thuận tiện cho việc chế tạo PCB thủ công, nhóm bố trí phần lớn đường mạch ở mặt dưới.
 
+\begingroup
+\setlength{\intextsep}{4pt}
+\captionsetup{skip=4pt}
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.96\linewidth]{figures/ch03/control-pcb-layout.pdf}
+	\includegraphics[width=0.69\linewidth]{figures/ch03/control-pcb-layout.pdf}
 	\caption{Bố trí linh kiện và đường mạch trên PCB điều khiển.}
 	\label{fig:design-control-pcb-layout}
 \end{figure}
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.62\linewidth]{figures/ch03/control-pcb-render.png}
+	\includegraphics[width=0.40\linewidth]{figures/ch03/control-pcb-render.png}
 	\caption{Mặt trên PCB điều khiển (mô hình 3D KiCad).}
 	\label{fig:design-control-pcb}
 \end{figure}
+\endgroup
+
+Khi gia công thủ công, sai lệch bề rộng đường đồng và mối hàn kém có thể làm giảm độ tin cậy của kết nối. Nếu cần đổi chân kết nối trên PCB, nhóm có thể phải cắt đường đồng hoặc hàn thêm dây.
+
+Vì vậy, nhóm lựa chọn lắp ráp mẫu thử trên bo mạch lỗ (\fref{fig:design-control-assembly}) nhằm thuận tiện cho việc kiểm tra tín hiệu, điều chỉnh các kết nối và hiệu chỉnh phần cứng trong quá trình thực nghiệm. Bản thiết kế PCB được xây dựng nhằm định hướng phát triển và hoàn thiện bộ điều khiển trong tương lai. Việc chế tạo và sử dụng PCB ở các phiên bản tiếp theo sẽ hướng đến giảm kích thước, khối lượng, hạn chế dây dẫn, nâng cao độ tin cậy của các kết nối điện và tăng tính ổn định của hệ thống trong quá trình hoạt động.

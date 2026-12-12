@@ -3,7 +3,7 @@
 \addcontentsline{toc}{chapter}{KẾT LUẬN}
 \label{chap:conclusion}
 
-Nhóm đã thiết kế và chế tạo bộ điều khiển cân bằng cho quadrotor khung F450 sử dụng vi điều khiển STM32F103VET6 và cảm biến quán tính BMI160. Phần mềm trên bo điều khiển ước lượng tư thế bằng thuật toán Mahony và điều khiển roll, pitch theo cấu trúc nối tầng. Vòng ngoài xác định vận tốc góc đặt từ sai lệch tư thế, còn vòng trong điều khiển vận tốc góc của thân.
+Nhóm đã thiết kế bộ điều khiển cân bằng cho quadrotor khung F450. Dựa trên bản thiết kế PCB của bo đế, nhóm đã lắp ráp và hàn nối thủ công mẫu thực nghiệm trên bo mạch lỗ. Bộ điều khiển sử dụng vi điều khiển STM32F103VET6 và cảm biến quán tính BMI160. Phần mềm trên bo điều khiển ước lượng tư thế bằng thuật toán Mahony và điều khiển roll, pitch theo cấu trúc nối tầng. Vòng ngoài xác định vận tốc góc đặt từ sai lệch tư thế, còn vòng trong điều khiển vận tốc góc của thân.
 
 Kết quả bay thực tế cho thấy quadrotor có thể duy trì tư thế gần nằm ngang trong đoạn thử giữ cân bằng. Trong $10$~s khảo sát với bộ điều khiển PID ở vòng trong, RMSE giữa góc ước lượng và góc đặt $0^\circ$ là $0{,}19^\circ$ trên trục roll và $0{,}56^\circ$ trên trục pitch. Các giá trị này phản ánh mức độ bám lệnh theo tín hiệu phản hồi trên bo. Độ chính xác của góc ước lượng khi bay vẫn cần được kiểm chứng bằng phép đo tư thế độc lập.
 

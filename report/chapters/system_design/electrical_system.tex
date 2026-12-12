@@ -54,7 +54,7 @@ Khối cơ cấu chấp hành gồm bốn tổ hợp ESC--động cơ--cánh qu�
 \subsection{Thiết kế mạch in}
 \label{subsec:design-control-pcb}
 
-Mạch in (PCB) thiết kế trong KiCad là bo đế cho STM32 DevKit. Bo đế bố trí hàng chân cắm cho DevKit và BMI160, đầu nối bốn chân U2 cho bộ thu ELRS, bốn đầu nối ESC, nhánh đo điện áp pin và hai LED. Để thuận tiện cho việc chế tạo PCB thủ công, nhóm bố trí phần lớn đường mạch ở mặt dưới.
+Nhóm thiết kế bo đế cho STM32 DevKit trên KiCad để xác định vị trí linh kiện và đường kết nối giữa các khối. Bản thiết kế mạch in (PCB) bố trí chân cắm cho DevKit và BMI160, các đầu nối bộ thu và ESC, mạch đo điện áp pin và đèn báo.
 
 \begingroup
 \setlength{\intextsep}{4pt}
@@ -73,7 +73,3 @@ Mạch in (PCB) thiết kế trong KiCad là bo đế cho STM32 DevKit. Bo đế
 	\label{fig:design-control-pcb}
 \end{figure}
 \endgroup
-
-Khi gia công thủ công, sai lệch bề rộng đường đồng và mối hàn kém có thể làm giảm độ tin cậy của kết nối. Nếu cần đổi chân kết nối trên PCB, nhóm có thể phải cắt đường đồng hoặc hàn thêm dây.
-
-Vì vậy, nhóm lựa chọn lắp ráp mẫu thử trên bo mạch lỗ (\fref{fig:design-control-assembly}) nhằm thuận tiện cho việc kiểm tra tín hiệu, điều chỉnh các kết nối và hiệu chỉnh phần cứng trong quá trình thực nghiệm. Bản thiết kế PCB được xây dựng nhằm định hướng phát triển và hoàn thiện bộ điều khiển trong tương lai. Việc chế tạo và sử dụng PCB ở các phiên bản tiếp theo sẽ hướng đến giảm kích thước, khối lượng, hạn chế dây dẫn, nâng cao độ tin cậy của các kết nối điện và tăng tính ổn định của hệ thống trong quá trình hoạt động.

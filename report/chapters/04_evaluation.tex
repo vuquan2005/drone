@@ -28,9 +28,9 @@ Trong MuJoCo, nhóm giữ nguyên điều kiện ban đầu và chuỗi lệnh �
 		MuJoCo, vòng tư thế & $2$--$7{,}5$ & $\pm 12^\circ$ & $41{,}4$ \\
 		Gimbal trụ đứng & $5$--$30$ & Giữ $0^\circ$ & $11{,}4$--$42{,}4$ \\
 		Gimbal khung vuông & $11$--$17{,}6$ & Giữ $0^\circ$ & $12{,}2$--$38{,}7$ \\
-		Giữ ngang 27/11 (P) & $40$--$50$ & Giữ $0^\circ$ & $30{,}0$ \\
-		Giữ ngang 27/11 (PID) & $61{,}5$--$71{,}5$ & Giữ $0^\circ$ & $38{,}9$--$48{,}7$ \\
-		Đổi lệnh 05/12 (PID) & $47$--$57$ & Đổi góc & $18{,}8$--$68{,}7$ \\
+		Giữ ngang (P) & $40$--$50$ & Giữ $0^\circ$ & $30{,}0$ \\
+		Giữ ngang (PID) & $61{,}5$--$71{,}5$ & Giữ $0^\circ$ & $38{,}9$--$48{,}7$ \\
+		Đổi lệnh (PID) & $47$--$57$ & Đổi góc & $18{,}8$--$68{,}7$ \\
 	\end{thesistable}
 \end{table}
 
@@ -266,7 +266,7 @@ Với cùng mức ga, lệnh động cơ trên mô hình không lý tưởng bi�
 
 \section{Thực nghiệm trên hệ thống quadrotor}
 
-Nhóm đánh giá đáp ứng trên hai bộ gá và trong hai buổi bay thực tế. Các kết quả dưới đây sử dụng cấu hình ghi trên STM32 trong từng lượt thử. Sai lệch góc được tính giữa góc ước lượng và góc đặt.
+Nhóm sử dụng cụm điều khiển lắp trên bo mạch lỗ (\fref{fig:design-control-assembly}) cho các thử nghiệm trên bộ gá và khi bay. Sai lệch góc được tính giữa góc ước lượng và góc đặt.
 
 \subsection{Thực nghiệm trên gimbal}
 \label{sec:evaluation-model-setup}
@@ -311,7 +311,7 @@ Trên trụ đứng, góc pitch ước lượng dao động từ $-25{,}13^\circ
 
 Tại $6{,}37$~s, vận tốc roll đạt $+7{,}33$~rad/s và lệnh động cơ M3 chạm $0$ (\fref{fig:experiment-frame-rates} và \fref{fig:experiment-frame-pid-motors}). Với chu kỳ ghi khoảng $50$~ms, nhật ký vòng trong chưa cho biết chính xác thời gian kéo dài của biến động này.
 
-\subsection{Bay giữ ngang ngày 27/11}
+\subsection{Bay giữ ngang}
 
 Trong hai đoạn ghi dài $10$~s, góc đặt roll và pitch đều bằng $0^\circ$. Lượt thứ nhất dùng bộ điều khiển P ở mức ga $30{,}0\%$. Lượt thứ hai dùng PID trên roll và pitch với mức ga từ $38{,}9\%$ đến $48{,}7\%$.
 
@@ -332,9 +332,9 @@ Trong hai đoạn ghi dài $10$~s, góc đặt roll và pitch đều bằng $0^\
 
 \responseplot{experiment-flight-pid-motors}{Đầu ra vòng vận tốc góc, mức ga và lệnh động cơ trong lượt giữ ngang dùng PID.}
 
-\subsection{Bay thay đổi lệnh góc ngày 05/12}
+\subsection{Bay thay đổi lệnh góc}
 
-Trong đoạn $10$~s này, nhóm thay đổi đồng thời lệnh roll và pitch. Vòng vận tốc góc dùng PID với hệ số tỉ lệ trên cả hai trục thấp hơn lượt giữ ngang ngày 27/11.
+Trong đoạn $10$~s này, nhóm thay đổi lệnh góc roll và pitch. Vòng vận tốc góc dùng PID trên cả hai trục.
 
 \responseplot{experiment-moving-angles}{Góc đặt và góc ước lượng khi thay đổi lệnh roll và pitch.}
 
@@ -358,12 +358,12 @@ Từ khoảng $5$ đến $9$~s, góc đặt roll gần $-20^\circ$ nhưng góc �
 	\end{thesistable}
 \end{table}
 
-Trong hai đoạn giữ ngang, lượt dùng PID có RMSE góc thấp hơn trên cả hai trục (Bảng~\ref{tab:evaluation-rmse}). Hai lượt khác nhau cả về mức ga và giới hạn vận tốc đặt nên chưa thể tách riêng ảnh hưởng của bộ điều khiển. Khi thay đổi lệnh góc ngày 05/12, sai lệch bám lệnh lớn hơn và các lệnh động cơ thường xuyên chạm biên.
+Trong hai đoạn giữ ngang, lượt dùng PID có RMSE góc thấp hơn trên cả hai trục (Bảng~\ref{tab:evaluation-rmse}). Hai lượt khác nhau cả về mức ga và giới hạn vận tốc đặt nên chưa thể tách riêng ảnh hưởng của bộ điều khiển. Khi thay đổi lệnh góc, sai lệch bám lệnh lớn hơn và các lệnh động cơ thường xuyên chạm biên.
 
 \section{Nhận xét và hạn chế}
 
-Trong đoạn bay giữ ngang $10$~s ngày 27/11 với bộ điều khiển PID, góc ước lượng trên cả hai trục duy trì gần tư thế nằm ngang. RMSE so với lệnh $0^\circ$ là $0{,}19^\circ$ trên roll và $0{,}56^\circ$ trên pitch. Do thiếu phép đo tư thế độc lập, các giá trị này chưa cho biết độ lệch giữa góc ước lượng và góc thực của quadrotor.
+Trong đoạn bay giữ ngang $10$~s với bộ điều khiển PID, góc ước lượng trên cả hai trục duy trì gần tư thế nằm ngang. RMSE so với lệnh $0^\circ$ là $0{,}19^\circ$ trên roll và $0{,}56^\circ$ trên pitch. Do thiếu phép đo tư thế độc lập, các giá trị này chưa cho biết độ lệch giữa góc ước lượng và góc thực của quadrotor.
 
-Khi thay đổi lệnh góc ngày 05/12, sai lệch vẫn xuất hiện trong khoảng giữ lệnh roll gần $-20^\circ$. Lệnh động cơ nhiều lần chạm giới hạn trong đoạn này (\fref{fig:experiment-moving-angles} và \fref{fig:experiment-moving-motor-thrust}). Vì vậy, kết quả giữ ngang ở lệnh $0^\circ$ chưa đủ để đánh giá khả năng bám lệnh khi quadrotor nghiêng góc lớn.
+Khi thay đổi lệnh góc, sai lệch vẫn xuất hiện trong khoảng giữ lệnh roll gần $-20^\circ$. Lệnh động cơ nhiều lần chạm giới hạn trong đoạn này (\fref{fig:experiment-moving-angles} và \fref{fig:experiment-moving-motor-thrust}). Vì vậy, kết quả giữ ngang ở lệnh $0^\circ$ chưa đủ để đánh giá khả năng bám lệnh khi quadrotor nghiêng góc lớn.
 
 Mô phỏng cho phép đối chiếu hai mô hình với cùng chuỗi lệnh và cùng nhiễu đầu vào. Tuy nhiên, chuỗi nhiễu lấy từ IMU đứng yên chưa phản ánh rung động khi động cơ hoạt động. Mô hình cũng bỏ qua độ trễ động cơ và lực cản khí động. Ngoài ra, các hệ số điều khiển dùng khi bay khác với cấu hình mô phỏng. Do đó, các lượt bay hiện có chưa kiểm chứng trực tiếp cấu hình đã khảo sát trên MuJoCo.

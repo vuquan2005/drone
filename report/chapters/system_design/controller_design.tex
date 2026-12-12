@@ -47,7 +47,7 @@ Chế độ góc dùng lại vòng PID vận tốc góc và bộ phân bổ Quad
 	\label{fig:design-control-angle}
 \end{figure}
 
-Lệnh RC xác định góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Bộ lọc Mahony ở Mục~\ref{subsec:background-mahony} ước lượng phép quay $R$ từ hệ thân sang hệ FRU. Bộ lọc dùng vận tốc góc trung bình tính từ các mẫu trước lọc thông thấp và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp, theo Mục~\ref{sec:design-flow}. Gọi $\mathbf e_3$ là hướng xuống trong hệ Bắc--Đông--Xuống. Hướng xuống hiện tại $\mathbf d$ và hướng xuống đặt $\mathbf d_d$ trong hệ thân được xác định như sau.
+Lệnh RC xác định góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Bộ lọc Mahony ở Mục~\ref{subsec:background-mahony} ước lượng phép quay $R$ từ hệ thân sang hệ NED. Bộ lọc dùng vận tốc góc trung bình tính từ các mẫu trước lọc thông thấp và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp, theo Mục~\ref{sec:design-flow}. Gọi $\mathbf e_3$ là hướng xuống trong hệ Bắc--Đông--Xuống. Hướng xuống hiện tại $\mathbf d$ và hướng xuống đặt $\mathbf d_d$ trong hệ thân được xác định như sau.
 \[
 	\mathbf{d}=R^\mathsf{T}\mathbf{e}_3,\qquad
 	\mathbf{d}_d =

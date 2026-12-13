@@ -1,4 +1,4 @@
-"""Measure the selected BMI160 captures and replay the firmware LPF."""
+"""Measure the selected BMI160 capture and replay the firmware LPF."""
 
 import csv
 import ctypes as ct
@@ -12,14 +12,15 @@ from tempfile import TemporaryDirectory
 from matplotlib.figure import Figure
 import numpy as np
 
-from plot_session import BLUE, ORANGE, PURPLE, TIME_LABEL, save
+from plot_session import BLUE, ORANGE, TIME_LABEL, save
 
 CONTROL = Path(__file__).resolve().parents[2] / "firmware/drone/Control"
 WINDOW = (0.5, 2.5)
 DISPLAY_WINDOW = (0.5, 0.75)
 SAMPLE_HZ = 800
 GYRO_ACCEL_CUTOFFS = ((40, 15), (80, 30), (120, 60))
-LPF_COLOURS = (BLUE, ORANGE, PURPLE)
+LPF_COLOURS = (BLUE, ORANGE, "#007A3D")
+LPF_LINE = {"linestyle": "-", "linewidth": 0.8}
 Vec = ct.c_float * 3
 
 
@@ -42,7 +43,6 @@ class ImuCapture:
     time_us: np.ndarray
     uncalibrated: np.ndarray
     calibrated: np.ndarray
-    filter_codes: tuple[int, int]
     timeout_us: int
 
     def interval(self, start, end):
@@ -93,12 +93,10 @@ def load_imu(directory):
             calibration["accel_matrix"]
         ).T
 
-    codes = imu["driver_codes"]
     return ImuCapture(
         stamp - stamp[0],
         uncalibrated,
         calibrated,
-        (codes["gyro_filter_code"], codes["accel_filter_code"]),
         int(config["imu_timeout_us"]),
     )
 
@@ -153,46 +151,6 @@ def replay_filter(library, time_us, samples, cutoffs, timeout_us):
     return result
 
 
-def noise_figure(output, statistics):
-    fig = Figure(figsize=(6.4, 3.8), layout="constrained")
-    axes = fig.subplots(2, 1)
-    positions = np.arange(3)
-    width = 0.24
-    for j, (label, deviations) in enumerate(statistics.items()):
-        for axis, values in zip(axes, (deviations[:3], deviations[3:])):
-            axis.bar(positions + (j - 1) * width, values, width, label=label)
-    for axis, label in zip(axes, (r"$\sigma_\omega$ (rad/s)", r"$\sigma_a$ (m/s²)")):
-        axis.set(xticks=positions, xticklabels=("x", "y", "z"), ylabel=label)
-        axis.set_axisbelow(True)
-        axis.grid(axis="y", color="#dddddd", linewidth=0.5)
-    axes[0].legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3, frameon=False, fontsize=8)
-    save(fig, output, "imu-osr-noise")
-
-
-def osr_time_figures(output, captures):
-    windows = {}
-    for name, capture in captures.items():
-        mask = capture.interval(*DISPLAY_WINDOW)
-        windows[name] = (capture.time_us[mask] / 1e6, capture.calibrated[mask])
-
-    for sensor, symbol, unit, offset in (
-        ("gyro", r"\omega", "rad/s", 0),
-        ("accel", "a", "m/s²", 3),
-    ):
-        fig = Figure(figsize=(6.4, 4.5), layout="constrained")
-        axes = fig.subplots(3, 1, sharex=True)
-        for i, (axis, component) in enumerate(zip(axes, "xyz")):
-            for name, (time, values) in windows.items():
-                axis.plot(time, values[:, offset + i], linewidth=0.8, alpha=0.85, label=name)
-            axis.set_ylabel(f"${symbol}_{component}$ ({unit})")
-            axis.grid(color="#dddddd", linewidth=0.5)
-        axes[-1].set(xlabel=TIME_LABEL, xlim=DISPLAY_WINDOW)
-        axes[0].legend(
-            loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3, frameon=False, fontsize=8
-        )
-        save(fig, output, f"imu-osr-{sensor}-time")
-
-
 def lpf_time_figure(output, capture, filtered_runs):
     fig = Figure(figsize=(6.4, 4.0), layout="constrained")
     axes = fig.subplots(2, 1, sharex=True)
@@ -203,17 +161,14 @@ def lpf_time_figure(output, capture, filtered_runs):
     ):
         before = capture.calibrated[mask, column]
         centre = before.mean()
-        axis.plot(time, before - centre, color="0.65", linewidth=0.8, label="Trước LPF")
-        for (cutoffs, filtered), colour, style in zip(
-            filtered_runs, LPF_COLOURS, ("-", "--", "-.")
-        ):
+        axis.plot(time, before - centre, color="0.65", linewidth=0.6, label="Trước LPF")
+        for (cutoffs, filtered), colour in zip(filtered_runs, LPF_COLOURS):
             axis.plot(
                 time,
                 filtered[mask, column] - centre,
                 color=colour,
-                linestyle=style,
-                linewidth=1.0,
                 label=f"{cutoffs[0]}/{cutoffs[1]} Hz",
+                **LPF_LINE,
             )
         axis.set_ylabel(label)
         axis.grid(color="#dddddd", linewidth=0.5)
@@ -229,9 +184,13 @@ def lpf_step_figure(output, time_us, step_runs):
     for axis, column, label in zip(axes, (0, 3), (r"$y_\omega$", r"$y_a$")):
         for (cutoffs, response), colour in zip(step_runs, LPF_COLOURS):
             axis.plot(
-                time_ms, response[:, column], color=colour, label=f"{cutoffs[0]}/{cutoffs[1]} Hz"
+                time_ms,
+                response[:, column],
+                color=colour,
+                label=f"{cutoffs[0]}/{cutoffs[1]} Hz",
+                **LPF_LINE,
             )
-        axis.axhline(0.9, color="0.45", linestyle="--", linewidth=0.8, label="90%")
+        axis.axhline(0.9, color="0.45", linewidth=0.8, zorder=1, label="90%")
         axis.set(ylabel=label)
         axis.grid(color="#dddddd", linewidth=0.5)
     axes[-1].set(xlabel=r"$t$ (ms)", xlim=(time_ms[0], 60))
@@ -239,27 +198,16 @@ def lpf_step_figure(output, time_us, step_runs):
     save(fig, output, "imu-lpf-step")
 
 
-def render_imu_figures(output, captures):
-    static = captures["OSR2"]
-    raw = static.uncalibrated[static.interval(*WINDOW)]
-    calibrated = static.calibrated[static.interval(*WINDOW)]
-    deviations = {}
-    for label, capture in captures.items():
-        samples = capture.calibrated[capture.interval(*WINDOW)]
-        deviations[label] = samples.std(axis=0, ddof=1)
-        print(
-            f"IMU {label}: N={len(samples)}, filter codes gyro/accel={capture.filter_codes}, "
-            f"std={deviations[label].tolist()}"
-        )
+def render_imu_figures(output, capture):
+    mask = capture.interval(*WINDOW)
+    raw = capture.uncalibrated[mask]
+    calibrated = capture.calibrated[mask]
+    print(f"IMU before calibration: N={len(raw)}, mean={raw.mean(axis=0).tolist()}")
     print(
-        f"IMU OSR2 before calibration: mean={raw.mean(axis=0).tolist()}, std={raw.std(axis=0, ddof=1).tolist()}"
-    )
-    print(
-        f"IMU OSR2 after calibration: mean={calibrated.mean(axis=0).tolist()}, std={deviations['OSR2'].tolist()}"
+        f"IMU after calibration: mean={calibrated.mean(axis=0).tolist()}, "
+        f"std={calibrated.std(axis=0, ddof=1).tolist()}"
     )
 
-    noise_figure(output, deviations)
-    osr_time_figures(output, captures)
     step_time = np.arange(160) * (1_000_000 // SAMPLE_HZ)
     step = np.ones((len(step_time), 6))
     step[0] = 0
@@ -269,13 +217,13 @@ def render_imu_figures(output, captures):
         library = firmware_filter(Path(temporary))
         for cutoffs in GYRO_ACCEL_CUTOFFS:
             filtered = replay_filter(
-                library, static.time_us, static.calibrated, cutoffs, static.timeout_us
+                library, capture.time_us, capture.calibrated, cutoffs, capture.timeout_us
             )
-            deviation = filtered[static.interval(*WINDOW)].std(axis=0, ddof=1)
+            deviation = filtered[mask].std(axis=0, ddof=1)
             overall = [
                 float(np.sqrt(np.mean(values**2))) for values in (deviation[:3], deviation[3:])
             ]
-            response = replay_filter(library, step_time, step, cutoffs, static.timeout_us)
+            response = replay_filter(library, step_time, step, cutoffs, capture.timeout_us)
             filtered_runs.append((cutoffs, filtered))
             step_runs.append((cutoffs, response))
             t90 = [
@@ -285,5 +233,5 @@ def render_imu_figures(output, captures):
             print(
                 f"IMU LPF {cutoffs} Hz: std={deviation.tolist()}, RMS std={overall}, t90 (ms)={t90}"
             )
-    lpf_time_figure(output, static, filtered_runs)
+    lpf_time_figure(output, capture, filtered_runs)
     lpf_step_figure(output, step_time, step_runs)

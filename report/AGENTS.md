@@ -9,9 +9,9 @@ report/
 ├── main.tex          # Điều phối thứ tự các phần của báo cáo
 ├── metadata.tex      # Thông tin đề tài, giảng viên và sinh viên
 ├── frontmatter/      # Bìa, mở đầu, cảm ơn và các danh mục
-├── chapters/         # Nội dung các chương
+├── chapters/         # Năm chương theo số thứ tự, kèm các mục con của Chương 2 và 3
 ├── appendices/       # Phụ lục
-├── figures/          # Hình và sơ đồ; template/ chứa tài nguyên bìa
+├── figures/          # Hình và sơ đồ theo chương, phụ lục và bìa
 ├── bibliography/     # Tài liệu được trích dẫn trong báo cáo
 ├── styles/           # Định dạng và các lệnh dùng chung
 ├── latexmkrc         # Cấu hình biên dịch
@@ -40,7 +40,7 @@ report/
 ## Bảng thông số và hình minh họa
 
 - Mọi bảng dữ liệu trong nội dung báo cáo phải có viền ngoài và đường kẻ ngang, dọc phân cách các ô. Dùng môi trường `thesistable` trong `styles/thesis.sty` khi thêm hoặc sửa bảng. Quy tắc này áp dụng cho bảng thông số, bảng so sánh và bảng kết quả, còn trang bìa và các danh mục đầu báo cáo dùng bố cục riêng.
-- Dùng `\begin{thesistable}{}` cho bảng hai cột mặc định, hoặc truyền `colspec` để chọn số cột, độ rộng và cách căn. Xem [bảng thông số STM32](chapters/system_design/control_hardware.tex) để lấy mẫu. Nếu bảng cần trải qua nhiều trang, giữ viền và đường phân ô ở mỗi trang, đồng thời lặp hàng tiêu đề.
+- Dùng `\begin{thesistable}{}` cho bảng hai cột mặc định, hoặc truyền `colspec` để chọn số cột, độ rộng và cách căn. Xem [bảng thông số STM32](chapters/system-design/control-hardware.tex) để lấy mẫu. Nếu bảng cần trải qua nhiều trang, giữ viền và đường phân ô ở mỗi trang, đồng thời lặp hàng tiêu đề.
 - Đặt `\caption` trên bảng và `\label` ngay sau `\caption`. Khi xem PDF, kiểm tra cả viền và đường phân ô, chữ tràn ô, ngắt trang và vị trí chú thích.
 - Trước khi thay hoặc chỉnh ảnh, đối chiếu nội dung liên quan trong báo cáo: đoạn mô tả, chú thích, tham chiếu, quy ước trục, chiều quay, ký hiệu, thông số và công thức sử dụng hình. Ảnh thay thế phải thể hiện đủ thông tin cần thiết và nhất quán với các nội dung này; cập nhật phần liên quan khi cần.
 - Dùng ảnh trong `figures/chXX/` ở đúng phần mô tả thiết bị. Giữ nguyên tỉ lệ, cắt lề trắng khi cần và không che mất nội dung ảnh.
@@ -54,7 +54,7 @@ report/
 - Dùng chú giải trong hình để phân biệt các đường bằng ký hiệu ngắn gọn. Giữ màu và kiểu nét nhất quán cho cùng vai trò tín hiệu. Nếu các ô dùng cùng một nhóm đường, có thể dùng chung chú giải.
 - Bỏ tiêu đề trong PDF đồ thị. Đặt tên hình, điều kiện thử vàtrong `\caption` của LaTeX bên dưới hình. Viết nhận xét, số liệu nổi bật và giải thích kết quả trong đoạn văn đi kèm.
 - Chỉnh phiên dữ liệu, segment, khoảng cắt và bố cục ghép hình trong [`plot_report.py`](../tools/rtt/plot_report.py). Chỉnh quy ước màu và kiểu nét dùng chung trong [`plot_session.py`](../tools/rtt/plot_session.py). CLI của file này dùng để xem một phiên riêng. Xem cú pháp trong [hướng dẫn công cụ](../tools/README.md#vẽ-một-phiên-dữ-liệu).
-- Chạy `make report-plots` từ gốc repo để tái tạo các PDF vector trong `report/figures/ch04/`. Sửa đồ thị ở mã nguồn và tạo lại PDF từ dữ liệu gốc trong `experiments/`.
+- Chạy `make report-plots` từ gốc repo để tái tạo các PDF vector trong `report/figures/ch04/{imu,simulation,gimbal,flight}/`. Sửa đồ thị ở mã nguồn và tạo lại PDF từ dữ liệu gốc trong `experiments/`.
 - Khi đổi phiên hoặc khoảng cắt, đối chiếu lại mốc thời gian, đơn vị trục và các số liệu được dẫn trong phần đánh giá. Sau khi tạo lại hình, biên dịch báo cáo và xem các trang bị ảnh hưởng để kiểm tra nhãn trục, chú giải và khả năng phân biệt các đường.
 
 ## Bố cục và phạm vi sửa

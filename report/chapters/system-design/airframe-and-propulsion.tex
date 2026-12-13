@@ -1,0 +1,136 @@
+% !TEX root = ../../main.tex
+\section{Kết cấu cơ khí, hệ động lực và nguồn cấp}
+\label{sec:design-hardware}
+
+\subsection{Khung quadrotor F450}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[trim=0 40bp 0 40bp,clip,height=4.0cm]{figures/ch03/propulsion/f450-frame.png}
+	\caption{Bộ khung F450.}
+	\label{fig:hardware-f450-frame}
+\end{figure}
+
+Bộ khung F450 trong \fref{fig:hardware-f450-frame} gồm hai tấm trung tâm và bốn tay đòn, được bố trí theo cấu hình chữ X~\cite{djiF450Manual}. Động cơ lắp tại đầu các tay đòn; pin, bo điều khiển và các module được bố trí quanh vùng trung tâm.
+
+\begin{table}[H]
+	\centering
+	\caption{Thông số cơ bản của bộ khung F450.}
+	\label{tab:hardware-frame-specifications}
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
+		Loại khung & F450, quadrotor cấu hình chữ X \\
+		Kết cấu chính & Hai tấm trung tâm và bốn tay đòn \\
+		Đường chéo hai trục động cơ & 450 mm \\
+	\end{thesistable}
+\end{table}
+
+\clearpage
+\subsection{Động cơ không chổi than A2212/10T 1400KV}
+
+Bốn động cơ A2212/10T 1400KV được bố trí tại đầu các tay đòn, mỗi động cơ dẫn động một cánh quạt. Động cơ nhận điện ba pha từ ESC để tạo mômen quay.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.43\linewidth]{figures/ch03/propulsion/a2212-1400kv-motor.png}
+	\caption{Động cơ không chổi than A2212/10T 1400KV.}
+	\label{fig:hardware-a2212-motor}
+\end{figure}
+
+\begin{table}[H]
+	\centering
+	\caption{Thông số nhận dạng và cấu hình sử dụng động cơ.}
+	\label{tab:hardware-motor-specifications}
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
+		Mã ghi trên động cơ & A2212/10T \\
+		Loại động cơ & Không chổi than, ba pha \\
+		Hằng số tốc độ $K_V$ & 1400 vòng/phút/V \\
+		Số lượng & 4 động cơ \\
+		Cấu hình ghép trong đề tài & Mỗi động cơ ghép một ESC 30 A và một cánh quạt 9 inch \\
+	\end{thesistable}
+\end{table}
+
+\clearpage
+\subsection{Cánh quạt 9 inch}
+
+Cánh quạt chuyển mômen quay của động cơ thành lực đẩy. Hệ thống sử dụng bốn cánh quạt hai lá, đường kính 9 inch, gồm hai cánh quay thuận chiều kim đồng hồ (CW) và hai cánh quay ngược chiều kim đồng hồ (CCW), xét từ phía trên. Các cánh được lắp phù hợp với chiều quay của từng động cơ để cùng tạo lực đẩy hướng lên.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[trim=220bp 0 220bp 0,clip,height=5.2cm]{figures/ch03/propulsion/propeller-9inch.png}
+	\caption{Cặp cánh quạt hai lá 9 inch.}
+	\label{fig:hardware-propeller}
+\end{figure}
+
+\begin{table}[H]
+	\centering
+	\caption{Thông số cơ bản của cánh quạt.}
+	\label{tab:hardware-propeller-specifications}
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
+		Đường kính lựa chọn & 9 inch, tương đương 228,6 mm \\
+		Số lá trên mỗi cánh quạt & 2 \\
+		Số lượng & 4 cánh quạt \\
+		Phân loại chiều quay & 2 CW và 2 CCW, xét từ phía trên \\
+	\end{thesistable}
+\end{table}
+
+\clearpage
+\subsection{Bộ điều tốc ESC 30 A}
+
+Hệ thống sử dụng bốn bộ điều tốc ESC 30 A, mỗi bộ điều khiển một động cơ A2212/10T. ESC nối giữa pin và động cơ, nhận điện một chiều từ pin LiPo 3S và chuyển mạch để cấp điện ba pha cho động cơ.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.43\linewidth]{figures/ch03/propulsion/esc-30a.png}
+	\caption{Bộ điều tốc ESC 30 A.}
+	\label{fig:hardware-esc-30a}
+\end{figure}
+
+\begin{table}[H]
+	\centering
+	\caption{Thông số và cấu hình sử dụng ESC.}
+	\label{tab:hardware-esc-specifications}
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
+		Dòng điện ESC & 30 A \\
+		Số lượng & 4 ESC \\
+		Loại động cơ điều khiển & Động cơ không chổi than ba pha \\
+		Tín hiệu điều khiển & PWM từ vi điều khiển \\
+		Nguồn cấp trong đề tài & Pin LiPo 3S \\
+	\end{thesistable}
+\end{table}
+
+STM32 gửi lệnh PWM riêng đến từng ESC để điều chỉnh tốc độ bốn động cơ. Khi tốc độ một động cơ thay đổi, lực đẩy của cánh quạt tương ứng cũng thay đổi. Bằng cách điều chỉnh lực đẩy khác nhau giữa các cụm động cơ--cánh quạt, hệ thống tạo mômen để hiệu chỉnh tư thế quadrotor. ESC đảm nhiệm khâu công suất, chuyển lệnh từ vi điều khiển thành tác động lên động cơ.
+
+Bên cạnh nhánh công suất cấp cho động cơ, mạch BEC (Battery Eliminator Circuit) tích hợp trong ESC cung cấp nguồn 5 V cho bo STM32 và bộ thu ELRS.
+
+\clearpage
+\subsection{Pin LiPo 3S 5200 mAh}
+
+Pin được sử dụng có cấu hình 3S1P, gồm ba cell mắc nối tiếp trong một nhánh. Bộ pin LiPo có điện áp danh định 11,1 V và dung lượng 5200 mAh, cung cấp năng lượng cho bốn ESC cùng nhánh nguồn điện tử.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[trim=0 60bp 0 65bp,clip,width=0.60\linewidth]{figures/ch03/propulsion/lipo-3s-5200mah.png}
+	\caption{Pin LiPo 3S1P dung lượng 5200 mAh.}
+	\label{fig:hardware-lipo-battery}
+\end{figure}
+
+\begin{table}[H]
+	\centering
+	\caption{Thông số của pin LiPo.}
+	\label{tab:hardware-battery-specifications}
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
+		Loại pin & Lithium polymer (LiPo) \\
+		Cấu hình cell & 3S1P \\
+		Điện áp danh định & 11,1 V \\
+		Dung lượng & 5200 mAh (5,2 Ah) \\
+		Năng lượng danh định & 57,72 Wh \\
+		Hệ số xả  & 90C \\
+	\end{thesistable}
+\end{table}
+
+\clearpage

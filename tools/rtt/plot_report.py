@@ -19,15 +19,18 @@ from plot_session import (
     SETPOINT_LINE,
     TRUTH_LINE,
     angle,
+    combined_response,
     load_run,
     motors,
     pid,
     rate,
     response,
     save,
+    session_figures,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
+REPORT_FIGURES = ROOT / "report/figures/ch04"
 
 
 @dataclass(frozen=True)
@@ -82,12 +85,6 @@ EXPERIMENTS = {
         11,
         17.6,
     ),
-    "level": Session(
-        "raw/export/flash_export_20261127_172308_468704/session_05852",
-        "raw/archive/raw.zip",
-        40,
-        50,
-    ),
     "moving": Session(
         "raw/export/flash_export_20261205_110908_039343/session_00000",
         "raw.zip",
@@ -102,19 +99,7 @@ EXPERIMENTS = {
     ),
 }
 
-IMU_EXPERIMENTS = {
-    "Normal": Session(
-        "raw/export/flash_export_20261125_175341_561089/session_10388",
-        "raw/archive/raw.zip",
-        *IMU_WINDOW,
-    ),
-    "Gyro OSR4": Session(
-        "raw/export/flash_export_20261125_181702_070078/session_00000",
-        "raw/archive/raw.zip",
-        *IMU_WINDOW,
-    ),
-    "OSR2": Session("raw/telemetry/telemetry_20261203_133805", "raw.zip", *IMU_WINDOW),
-}
+IMU_SESSION = Session("raw/telemetry/telemetry_20261203_133805", "raw.zip", *IMU_WINDOW)
 
 
 @contextmanager
@@ -304,10 +289,51 @@ def command_figure(output, runs):
             (run.attitude, 3, r"$\theta_d$", SETPOINT_LINE, True),
         ]
         panels.append((run, (r"$\phi_d, \theta_d$ (°)", traces)))
-    response(output, "mujoco-replay-commands", panels, ylim=(-15, 15))
+    response(output, "mujoco-replay-commands", panels, ylims=[(-15, 15)] * len(panels))
 
 
-def simulation_figures(output, simulations, kinds):
+def combined_simulation_figures(output, simulations, kinds):
+    renderers = {
+        "angle": angle,
+        "rate": rate,
+        "pid": lambda run, axis: pid(run),
+        "motor": lambda run, axis: motors(run),
+    }
+    panels = {
+        f"mujoco-{condition}-{axis_name}": [
+            (kind, run, renderers[kind](run, axis)) for kind in KINDS if kind in kinds
+        ]
+        for condition, runs in simulations.items()
+        for axis, (axis_name, run) in enumerate(zip(AXES, runs))
+    }
+    limits = {"angle": (-15, 15)}
+    for kind in kinds - {"angle"}:
+        values = np.concatenate(
+            [
+                data[:, column]
+                for trial_panels in panels.values()
+                for group, _, (_, traces) in trial_panels
+                if group == kind
+                for data, column, *_ in traces
+            ]
+        )
+        values = values[np.isfinite(values)]
+        if not len(values):
+            raise ValueError(f"no finite MuJoCo {kind} signals in the selected window")
+        lower, upper = values.min(), values.max()
+        margin = 0.05 * (upper - lower or abs(upper) or 1)
+        limits[kind] = (lower - margin, upper + margin)
+
+    for name, trial_panels in panels.items():
+        combined_response(
+            output,
+            name,
+            [(run, panel) for _, run, panel in trial_panels],
+            ylims=[limits[kind] for kind, _, _ in trial_panels],
+        )
+
+
+def simulation_figures(output, simulations, kinds, *, report_layout, combine):
     for axis, ideal, nonideal in zip(
         ("roll", "pitch"), simulations["ideal"], simulations["nonideal"]
     ):
@@ -319,8 +345,20 @@ def simulation_figures(output, simulations, kinds):
             ideal.throttle, nonideal.throttle, equal_nan=True
         ):
             raise ValueError(f"MuJoCo {axis} trials have different throttle commands or timestamps")
-    if "angle" in kinds:
-        command_figure(output, simulations["ideal"])
+    if not report_layout:
+        if "angle" in kinds:
+            command_figure(output, simulations["ideal"])
+        if "rate" in kinds:
+            for condition, runs in simulations.items():
+                response(
+                    output,
+                    f"mujoco-{condition}-yaw-rate",
+                    [(run, rate(run, 2)) for run in runs],
+                    ylims=[(-0.0075, 0.0075)] * len(runs),
+                )
+    if combine:
+        combined_simulation_figures(output, simulations, kinds)
+        return
 
     for condition, runs in simulations.items():
         prefix = f"mujoco-{condition}"
@@ -329,30 +367,27 @@ def simulation_figures(output, simulations, kinds):
                 output,
                 f"{prefix}-angles",
                 [(run, angle(run, i)) for i, run in enumerate(runs)],
-                ylim=(-15, 15),
+                ylims=[(-15, 15)] * len(runs),
             )
-        if "rate" in kinds:
+        if "rate" in kinds and (not report_layout or condition == "nonideal"):
             response(output, f"{prefix}-rates", [(run, rate(run, i)) for i, run in enumerate(runs)])
-            response(
-                output,
-                f"{prefix}-yaw-rate",
-                [(run, rate(run, 2)) for run in runs],
-                ylim=(-0.0075, 0.0075),
-            )
-        if "pid" in kinds:
+        if not report_layout and "pid" in kinds:
             response(output, f"{prefix}-pid-output", [(run, pid(run)) for run in runs])
         if "motor" in kinds:
             response(output, f"{prefix}-motor-thrust", [(run, motors(run)) for run in runs])
 
 
-def experiment_figures(output, experiments, kinds, *, report_layout):
+def experiment_figures(output, experiments, kinds, *, report_layout, combine):
     for name, run in experiments.items():
         prefix = f"experiment-{name}"
+        if combine:
+            selected = kinds & {"angle", "motor"} if report_layout and name == "moving" else kinds
+            session_figures(output, run, selected, combined_name=prefix)
+            continue
         if "angle" in kinds:
             response(output, f"{prefix}-angles", [(run, angle(run, i)) for i in range(2)])
-        if report_layout and name in {"level", "moving"}:
-            if name == "moving":
-                response(output, f"{prefix}-motor-thrust", [(run, motors(run))])
+        if report_layout and name == "moving":
+            response(output, f"{prefix}-motor-thrust", [(run, motors(run))])
             continue
         if "rate" in kinds:
             response(output, f"{prefix}-rates", [(run, rate(run, i)) for i in range(3)])
@@ -365,10 +400,20 @@ def experiment_figures(output, experiments, kinds, *, report_layout):
                 response(output, f"{prefix}-motor-thrust", [(run, motors(run))])
 
 
+def report_figure_group(name):
+    if name.startswith(("imu-", "mujoco-tuning-mahony")):
+        return "imu"
+    if name.startswith("mujoco-"):
+        return "simulation"
+    if name.startswith(("experiment-stand", "experiment-frame")):
+        return "gimbal"
+    return "flight"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiments-dir", type=Path, default=ROOT / "experiments")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "report/figures/ch04")
+    parser.add_argument("--output-dir", type=Path, default=REPORT_FIGURES)
     parser.add_argument(
         "--kind",
         choices=(*KINDS, "imu"),
@@ -376,10 +421,18 @@ def main():
         action="extend",
         help="export only the selected signal groups (default: all Chapter 4 figures)",
     )
+    parser.add_argument(
+        "--combine",
+        action=argparse.BooleanOptionalAction,
+        help="combine signal groups into one PDF per STM32 or MuJoCo trial",
+    )
     args = parser.parse_args()
+    report_layout = args.kind is None
+    combine = report_layout if args.combine is None else args.combine
     kinds = set(args.kind or (*KINDS, "imu"))
     imu_requested = "imu" in kinds
     kinds.discard("imu")
+    simulation_kinds = kinds - {"pid"} if report_layout else kinds
     try:
         simulations = (
             {
@@ -387,7 +440,11 @@ def main():
                     load_report_run(
                         args.experiments_dir,
                         session,
-                        kinds,
+                        (
+                            simulation_kinds - {"rate"}
+                            if report_layout and not combine and model == "ideal"
+                            else simulation_kinds
+                        ),
                         simulation=True,
                         truth=True,
                         throttle=True,
@@ -408,30 +465,40 @@ def main():
             else {}
         )
         args.output_dir.mkdir(parents=True, exist_ok=True)
+        report_destination = args.output_dir.resolve() == REPORT_FIGURES
         with TemporaryDirectory(dir=args.output_dir) as temporary:
             output = Path(temporary)
-            if "rate" in kinds:
+            if not report_layout and "rate" in kinds:
                 controller_tuning_figure(output, args.experiments_dir, "rate")
                 rate_gain_sweep_metrics(args.experiments_dir)
             if "angle" in kinds:
                 mahony_tuning_figure(output, args.experiments_dir)
+            if not report_layout and "angle" in kinds:
                 controller_tuning_figure(output, args.experiments_dir, "attitude")
             if kinds:
-                simulation_figures(output, simulations, kinds)
-                experiment_figures(output, experiments, kinds, report_layout=args.kind is None)
+                simulation_figures(
+                    output,
+                    simulations,
+                    simulation_kinds,
+                    report_layout=report_layout,
+                    combine=combine,
+                )
+                experiment_figures(
+                    output, experiments, kinds, report_layout=report_layout, combine=combine
+                )
             if imu_requested:
-                captures = {}
-                for name, session in IMU_EXPERIMENTS.items():
-                    with session_files(
-                        args.experiments_dir,
-                        session,
-                        ("imu_raw_*.csv", "config.jsonl"),
-                    ) as directory:
-                        captures[name] = load_imu(directory)
-                render_imu_figures(output, captures)
+                with session_files(
+                    args.experiments_dir, IMU_SESSION, ("imu_raw_*.csv", "config.jsonl")
+                ) as directory:
+                    capture = load_imu(directory)
+                render_imu_figures(output, capture)
             figures = sorted(output.glob("*.pdf"))
             for figure in figures:
-                figure.replace(args.output_dir / figure.name)
+                destination = args.output_dir
+                if report_destination:
+                    destination /= report_figure_group(figure.stem)
+                    destination.mkdir(exist_ok=True)
+                figure.replace(destination / figure.name)
         print(f"Wrote {len(figures)} PDF figures to {args.output_dir}")
     except (OSError, ValueError, BadZipFile) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")

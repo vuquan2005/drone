@@ -1,0 +1,114 @@
+% !TEX root = ../../main.tex
+\section{Phần cứng xử lý, cảm biến và liên lạc vô tuyến}
+\label{sec:design-control}
+
+\subsection{Vi điều khiển STM32F103VET6}
+
+Bo mạch phát triển STM32F103VET6 DevKit được sử dụng làm bộ xử lý chính. Vi điều khiển có các giao tiếp SPI, I\textsuperscript{2}C, USART và bộ định thời hỗ trợ phát PWM. Bo phát triển đưa các chân nguồn và tín hiệu ra hàng chân cắm, thuận tiện khi lắp mẫu thử.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[height=4.0cm]{figures/ch03/control-hardware/stm32f103-devkit.png}
+	\caption{Bo STM32F103VET6 DevKit.}
+	\label{fig:control-stm32f103vet6}
+\end{figure}
+
+\begin{table}[H]
+	\centering
+	\caption{Thông số chính của STM32F103VET6~\cite{stm32f103veDatasheet}.}
+	\label{tab:control-mcu-specifications}
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
+		Nhân xử lý & Arm Cortex-M3, 32 bit \\
+		Tần số hoạt động tối đa & 72 MHz \\
+		Bộ nhớ Flash tích hợp & 512 KiB \\
+		Bộ nhớ SRAM & 64 KiB \\
+		Điện áp cấp cho IC & 2,0--3,6 V \\
+		Giao tiếp nối tiếp & SPI, I\textsuperscript{2}C, USART \\
+		Ngoại vi hỗ trợ điều khiển & Timer, PWM, DMA \\
+	\end{thesistable}
+\end{table}
+
+Ngoài bộ nhớ flash tích hợp trong vi điều khiển, DevKit có chip flash W25Q128FV dung lượng 16 MiB, giao tiếp qua SPI2, cùng khe cắm thẻ microSD. Bộ nhớ flash trong vi điều khiển chứa chương trình điều khiển, chip flash ngoài và thẻ microSD có thể hỗ trợ lưu trữ dữ liệu.
+
+\clearpage
+\subsection{Cảm biến quán tính BMI160}
+
+BMI160 là cảm biến quán tính sáu trục, tích hợp gia tốc kế ba trục và con quay hồi chuyển ba trục. Cảm biến cung cấp dữ liệu gia tốc và vận tốc góc để xác định trạng thái chuyển động của quadrotor.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[height=4.2cm]{figures/ch03/control-hardware/bmi160.png}
+	\caption{Module cảm biến quán tính BMI160.}
+	\label{fig:control-bmi160}
+\end{figure}
+
+Module BMI160 trong \fref{fig:control-bmi160} đưa các chân nguồn và tín hiệu ra vị trí thuận tiện cho kết nối với bo xử lý.
+
+\begin{table}[H]
+	\centering
+	\caption{Thông số chính của IC cảm biến BMI160~\cite{boschBmi160Datasheet}.}
+	\label{tab:control-imu-specifications}
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
+		Đại lượng đo & Gia tốc ba trục và vận tốc góc ba trục \\
+		Dữ liệu đầu ra & 16 bit cho mỗi trục đo \\
+		Dải đo gia tốc lựa chọn được & $\pm2g$, $\pm4g$, $\pm8g$, $\pm16g$ \\
+		Dải đo vận tốc góc lựa chọn được & $\pm125$, $\pm250$, $\pm500$, $\pm1000$, $\pm2000\ ^\circ$/s \\
+		Giao tiếp với bộ xử lý & I\textsuperscript{2}C hoặc SPI \\
+		Điện áp nguồn VDD của IC & 1,71--3,6 V \\
+		Điện áp giao tiếp VDDIO của IC & 1,2--3,6 V \\
+	\end{thesistable}
+\end{table}
+
+\clearpage
+\subsection{Tay điều khiển Jumper T20 V2}
+
+Tay điều khiển Jumper T20 V2 tạo lệnh điều khiển thông qua hai cần điều khiển và các công tắc chức năng. Trong đề tài, thiết bị được ghép với bộ thu ELRS 2,4 GHz để truyền lệnh của người vận hành đến quadrotor. Tay điều khiển sử dụng bộ pin riêng, độc lập với pin cấp nguồn cho hệ thống bay.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[height=4.8cm]{figures/ch03/control-hardware/jumper-t20-v2.png}
+	\caption{Tay điều khiển Jumper T20 V2.}
+	\label{fig:control-jumper-t20}
+\end{figure}
+
+\begin{table}[H]
+	\centering
+	\caption{Thông số chính của tay điều khiển Jumper T20 V2~\cite{jumperT20V2}.}
+	\label{tab:control-transmitter-specifications}
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
+		Điện áp hoạt động & 6--8,4 V \\
+		Nguồn pin & Hai cell loại 21700 \\
+		Màn hình & OLED 1,3 inch \\
+		Độ phân giải màn hình & $128\times64$ điểm ảnh \\
+		Khối lượng & 443 g, chưa bao gồm pin \\
+	\end{thesistable}
+\end{table}
+
+\clearpage
+\subsection{Bộ thu ExpressLRS 2,4 GHz}
+
+Bộ thu nhận lệnh vô tuyến từ tay điều khiển Jumper T20 V2 và chuyển dữ liệu kênh đến STM32. Phương án sử dụng bộ thu ELRS ở băng tần 2,4 GHz, dạng Nano để bố trí trong vùng trung tâm khung. Với loại bộ thu dùng UART, dữ liệu trao đổi với bộ điều khiển theo giao thức CRSF~\cite{expresslrsReceiverWiring}.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[height=4.2cm]{figures/ch03/control-hardware/elrs-24ghz-receiver.png}
+	\caption{Bộ thu ELRS 2,4 GHz dạng Nano.}
+	\label{fig:control-elrs-receiver}
+\end{figure}
+
+\begin{table}[H]
+	\centering
+	\caption{Đặc điểm của bộ thu và giao tiếp với bộ điều khiển~\cite{expresslrsReceiverWiring}.}
+	\label{tab:control-receiver-specifications}
+	\begin{thesistable}{}
+		Thông số & Giá trị \\
+		Hệ thống liên lạc & ExpressLRS (ELRS) \\
+		Băng tần sử dụng & 2,4 GHz \\
+		Dạng module & Nano \\
+		Giao tiếp với vi điều khiển & UART, giao thức CRSF \\
+		Các chân kết nối thể hiện trên module & TX, RX, VCC và GND \\
+	\end{thesistable}
+\end{table}

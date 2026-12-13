@@ -6,7 +6,7 @@ Mỗi lượt điều khiển bắt đầu bằng việc tiếp nhận lệnh v�
 
 \fref{fig:design-imu-flow} mô tả cách tạo phản hồi từ mẫu IMU. Khi chưa có mẫu mới, phản hồi trước đó được giữ trong thời hạn hiệu lực. Lỗi đọc hoặc lỗi cảm biến làm mất hiệu lực phản hồi. Với mẫu hợp lệ, quy đổi gia tốc sang $\mathrm{m/s^2}$, vận tốc góc sang $\mathrm{rad/s}$, chuyển cả hai về hệ trục thân và áp dụng hệ số hiệu chuẩn theo Mục~\ref{subsec:design-imu-calibration}. Vận tốc góc sau lọc thông thấp là phản hồi của vòng trong.
 
-Bộ ước lượng Mahony khởi tạo tư thế khi mẫu gia tốc cho phép xác định hướng trọng lực. Sau khi khởi tạo, tích lũy góc quay từ vận tốc góc trước lọc thông thấp theo khoảng thời gian giữa hai mẫu. Đến kỳ cập nhật, bộ ước lượng dùng vận tốc góc trung bình suy ra từ góc quay tích lũy để cập nhật tư thế và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp.
+Bộ lọc bù khởi tạo tư thế khi mẫu gia tốc cho phép xác định hướng trọng lực. Sau khi khởi tạo, tích lũy góc quay từ vận tốc góc trước lọc thông thấp theo khoảng thời gian giữa hai mẫu. Đến kỳ cập nhật, bộ ước lượng dùng vận tốc góc trung bình suy ra từ góc quay tích lũy để cập nhật tư thế và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp.
 
 \begin{figure}[H]
 	\centering

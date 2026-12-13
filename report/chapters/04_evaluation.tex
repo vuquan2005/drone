@@ -77,27 +77,27 @@ Với mỗi cảm biến, nhóm tính độ lệch chuẩn mẫu $\sigma_x$, $\s
 
 Nhóm chọn cặp $80/30$~Hz cho bộ điều khiển vì cấu hình này đáp ứng nhanh hơn so với $40/15$~Hz và giảm dao động nhiều hơn so với $120/60$~Hz (Bảng~\ref{tab:imu-lpf-cutoffs}). So với trước lọc, độ lệch chuẩn gộp giảm $24{,}2\%$ ở con quay và $29{,}0\%$ ở gia tốc kế. Thời gian $t_{90}$ tương ứng của hai bộ lọc là $3{,}75$~ms và $13{,}75$~ms.
 
-\subsection{Đánh giá bộ ước lượng tư thế Mahony}
+\subsection{Đánh giá bộ lọc bù}
 
-Nhóm ghi hai chuỗi IMU ở $800$~Hz từ mô hình F450 không lý tưởng trong MuJoCo, một lượt đổi lệnh roll và một lượt đổi lệnh pitch. Với mỗi lượt, nhóm cộng nhiễu BMI160 đã trừ trung bình vào dữ liệu mô phỏng rồi phát lại cùng chuỗi mẫu cho cả ba cấu hình Mahony.
+Nhóm ghi hai chuỗi IMU ở $800$~Hz từ mô hình F450 không lý tưởng trong MuJoCo, một lượt đổi lệnh roll và một lượt đổi lệnh pitch. Với mỗi lượt, nhóm cộng nhiễu BMI160 đã trừ trung bình vào dữ liệu mô phỏng rồi phát lại cùng chuỗi mẫu cho cả ba cấu hình của bộ lọc bù.
 
-Ba giá trị $K_{P,\mathrm{M}}$ được khảo sát là $0{,}25$, $1{,}00$ và $2{,}00\,\mathrm{s}^{-1}$. Hệ số tích phân bằng $0$ và khoảng độ lớn gia tốc cho phép hiệu chỉnh là $0{,}90g$ đến $1{,}10g$. Trên trục đổi lệnh, nhóm đối chiếu góc ước lượng với góc từ trạng thái MuJoCo tại cùng thời điểm. Mỗi lượt có $550$ cặp mẫu góc ở $100$~Hz từ $2$~s đến trước $7{,}5$~s.
+Ba giá trị của hệ số tỉ lệ $k_P$ được khảo sát là $0{,}25$, $1{,}00$ và $2{,}00\,\mathrm{s}^{-1}$. Hệ số tích phân bằng $0$ và khoảng độ lớn gia tốc cho phép hiệu chỉnh là $0{,}90g$ đến $1{,}10g$. Trên trục đổi lệnh, nhóm đối chiếu góc ước lượng với góc từ trạng thái MuJoCo tại cùng thời điểm. Mỗi lượt có $550$ cặp mẫu góc ở $100$~Hz từ $2$~s đến trước $7{,}5$~s.
 
-\responseplot{imu}{mujoco-tuning-mahony}{Sai số ước lượng góc khi phát lại cùng IMU với ba hệ số Mahony. Sai số roll ở trên, sai số pitch ở dưới.}
+\responseplot{imu}{mujoco-tuning-mahony}{Sai số ước lượng góc khi phát lại cùng chuỗi mẫu IMU với ba giá trị của $k_P$. Sai số roll ở trên, sai số pitch ở dưới.}
 
 \begin{table}[H]
 	\centering
-	\caption{RMSE ước lượng tư thế khi thay đổi hệ số Mahony.}
+	\caption{RMSE ước lượng tư thế khi thay đổi hệ số $k_P$ của bộ lọc bù.}
 	\label{tab:tuning-mahony}
 	\begin{thesistable}{colspec={X[c] X[c] X[c]}}
-		$K_{P,\mathrm{M}}$ ($\mathrm{s}^{-1}$) & Roll (°) & Pitch (°) \\
+		$k_P$ ($\mathrm{s}^{-1}$) & Roll (°) & Pitch (°) \\
 		$0{,}25$ & $1{,}51$ & $1{,}18$ \\
 		$1{,}00$ & $3{,}74$ & $3{,}62$ \\
 		$2{,}00$ & $4{,}97$ & $4{,}96$ \\
 	\end{thesistable}
 \end{table}
 
-Trong hai lượt phát lại, $K_{P,\mathrm{M}}=0{,}25\,\mathrm{s}^{-1}$ cho RMSE nhỏ nhất trên cả hai trục (Bảng~\ref{tab:tuning-mahony}). Với hệ số này, sai số trung bình trong giây cuối gần bằng $0^\circ$ trên roll và bằng $+0{,}96^\circ$ trên pitch (\fref{fig:mujoco-tuning-mahony}).
+Trong hai lượt phát lại, $k_P=0{,}25\,\mathrm{s}^{-1}$ cho RMSE nhỏ nhất trên cả hai trục (Bảng~\ref{tab:tuning-mahony}). Với hệ số này, sai số trung bình trong giây cuối gần bằng $0^\circ$ trên roll và bằng $+0{,}96^\circ$ trên pitch (\fref{fig:mujoco-tuning-mahony}).
 
 \clearpage
 \section{Đánh giá hệ thống trên mô phỏng}
@@ -107,7 +107,7 @@ Trong hai lượt phát lại, $K_{P,\mathrm{M}}=0{,}25\,\mathrm{s}^{-1}$ cho RM
 
 Nhóm so sánh hai mô hình F450 để đánh giá ảnh hưởng kết hợp của độ lệch trọng tâm và chênh lệch lực đẩy giữa các động cơ. So với mô hình lý tưởng, mô hình không lý tưởng có trọng tâm dịch $10$~mm về trước và $7$~mm sang trái. Giới hạn lực đẩy của từng động cơ thay đổi như mô tả ở Mục~\ref{sec:design-mujoco}.
 
-Cả hai mô hình dùng cùng chuỗi nhiễu BMI160 và cùng hệ số Mahony $K_{P,\mathrm{M}}=0{,}25\,\mathrm{s}^{-1}$. Vòng tư thế dùng $K_{P,\mathrm{góc}}=5{,}50\,\mathrm{s}^{-1}$ và giới hạn vận tốc góc đặt ở $\pm1{,}50$~rad/s. Các hệ số PID trong Bảng~\ref{tab:mujoco-rate-pid} ứng với đầu ra chuẩn hóa $u_{\tau,j}$ của vòng vận tốc góc trên trục $j$.
+Cả hai mô hình dùng cùng chuỗi nhiễu BMI160 và cùng hệ số của bộ lọc bù $k_P=0{,}25\,\mathrm{s}^{-1}$. Vòng tư thế dùng $K_{P,\mathrm{góc}}=5{,}50\,\mathrm{s}^{-1}$ và giới hạn vận tốc góc đặt ở $\pm1{,}50$~rad/s. Các hệ số PID trong Bảng~\ref{tab:mujoco-rate-pid} ứng với đầu ra chuẩn hóa $u_{\tau,j}$ của vòng vận tốc góc trên trục $j$.
 
 \begin{table}[H]
 	\centering

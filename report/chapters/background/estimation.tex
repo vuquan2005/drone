@@ -108,12 +108,12 @@ Vectơ $\widehat{\mathbf b}_a$ có đơn vị $\mathrm{m/s^2}$, còn $\mathbf M_
 
 Tích phân vận tốc góc từ con quay cho phép theo sát chuyển động trong thời gian ngắn, nhưng sai lệch còn dư của con quay tích lũy thành sai số góc. Gia tốc kế cung cấp tham chiếu phương trọng lực để hiệu chỉnh roll và pitch khi gia tốc tịnh tiến nhỏ. Khi thân tăng tốc hoặc rung, phương suy ra từ gia tốc kế có thể lệch khỏi phương trọng lực. Lọc thông thấp riêng tín hiệu con quay vẫn để lại sai lệch gần như hằng, còn lọc riêng gia tốc kế vẫn có thể giữ lại thành phần gia tốc tịnh tiến kéo dài.
 
-Vì vậy, bộ lọc bổ sung dùng con quay để cập nhật tư thế ở mỗi mẫu và dùng hướng suy ra từ gia tốc kế để hiệu chỉnh dần khi phép đo này đủ tin cậy. Luật hiệu chỉnh theo phương trọng lực cho phép xét trực tiếp mức tác động của tín hiệu gia tốc kế lên ước lượng tư thế và độ lệch con quay~\cite{kok2017inertial}.
+Vì vậy, bộ lọc bù dùng con quay để cập nhật tư thế ở mỗi mẫu và dùng hướng suy ra từ gia tốc kế để hiệu chỉnh dần khi phép đo này đủ tin cậy. Luật hiệu chỉnh theo phương trọng lực cho phép xét trực tiếp mức tác động của tín hiệu gia tốc kế lên ước lượng tư thế và độ lệch con quay~\cite{kok2017inertial}.
 
-\subsection{Bộ lọc Mahony và cách cập nhật tư thế}
+\subsection{Ước lượng tư thế bằng bộ lọc bù phi tuyến}
 \label{subsec:background-mahony}
 
-Bộ lọc bổ sung phi tuyến Mahony dạng tường minh~\cite{mahony2008nonlinear} duy trì một tư thế ước lượng và dùng tư thế đó để dự đoán hướng xuống trong hệ trục thân $B$. Hướng xuống suy ra từ gia tốc kế cũng được biểu diễn trong $B$ và theo cùng quy ước dấu. Nhờ đó, chênh lệch giữa hai hướng phản ánh sai lệch độ nghiêng khi gia tốc kế là tham chiếu tin cậy. Bộ lọc dùng chênh lệch này để hiệu chỉnh vận tốc góc trước khi tích phân và cập nhật ước lượng độ lệch con quay.
+Bộ lọc bù phi tuyến dạng tường minh~\cite{mahony2008nonlinear} duy trì một tư thế ước lượng và dùng tư thế đó để dự đoán hướng xuống trong hệ trục thân $B$. Hướng xuống suy ra từ gia tốc kế cũng được biểu diễn trong $B$ và theo cùng quy ước dấu. Nhờ đó, chênh lệch giữa hai hướng phản ánh sai lệch độ nghiêng khi gia tốc kế là tham chiếu tin cậy. Bộ lọc dùng chênh lệch này để hiệu chỉnh vận tốc góc trước khi tích phân và cập nhật ước lượng độ lệch con quay.
 
 \subsubsection{Biểu diễn tư thế bằng quaternion}
 
@@ -188,7 +188,7 @@ Hệ số $k_P>0$ quyết định mức sửa tư thế tức thời. Hệ số 
 \begin{figure}[H]
 	\centering
 	\resizebox{\linewidth}{!}{\input{figures/ch02/mahony_filter.tex}}
-	\caption{Sơ đồ của bộ lọc Mahony.}
+	\caption{Sơ đồ bộ lọc bù phi tuyến.}
 	\label{fig:background-mahony-filter}
 \end{figure}
 

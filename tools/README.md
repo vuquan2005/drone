@@ -76,7 +76,7 @@ make report
 
 [Script tái tạo hình Chương 4](rtt/plot_report.py) dùng chung hàm đọc và vẽ với CLI một phiên. Script ghi các hình PDF vector vào `report/figures/ch04/`. `make report` dùng các hình đã lưu trong Git và chạy được sau khi clone chỉ với bộ công cụ LaTeX.
 
-Lệnh mặc định tạo các hình được chèn trong Chương 4. Mỗi lượt thử STM32 có một PDF một trang, chẳng hạn `experiment-stand.pdf`. Dùng `--no-combine` để xuất các hình STM32 riêng theo bố cục cũ. Khi chỉ định `--kind`, script xuất thêm đồ thị khảo sát tương ứng và mặc định tách hình STM32 theo nhóm tín hiệu. Thêm `--combine` để gộp các nhóm được chọn thành một PDF cho mỗi lượt STM32. Dùng `--output-dir` để xuất hình dùng riêng.
+Lệnh mặc định tạo các hình được chèn trong Chương 4. Mỗi lượt STM32 có một PDF, chẳng hạn `experiment-stand.pdf`. Với mỗi mô hình MuJoCo, lượt roll và lượt pitch xuất thành hai PDF riêng, chẳng hạn `mujoco-ideal-roll.pdf` và `mujoco-ideal-pitch.pdf`. Dùng `--no-combine` để xuất riêng theo nhóm tín hiệu. Khi chỉ định `--kind`, script xuất thêm đồ thị khảo sát tương ứng và mặc định tách hình theo nhóm tín hiệu. Thêm `--combine` để gộp các nhóm đã chọn cho từng lượt. Dùng `--output-dir` để xuất hình dùng riêng.
 
 Tùy chọn `--kind rate` cũng in RMSE trong xung, thời gian xác lập dài nhất và độ vọt lố lớn nhất của các cấu hình vòng vận tốc đã khảo sát.
 

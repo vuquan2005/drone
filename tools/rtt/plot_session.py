@@ -284,21 +284,25 @@ def save(fig, output, name):
     FigureCanvasPdf(fig).print_pdf(output / f"{name}.pdf", metadata={"CreationDate": None})
 
 
-def response(output, name, panels, *, ylim=None, figsize=None):
-    shared_time = all(run is panels[0][0] for run, _ in panels)
+def response(output, name, panels, *, ylims=None, figsize=None, sharex=False):
+    shared_time = sharex or all(run is panels[0][0] for run, _ in panels)
     figsize = figsize or (6.4, 1.5 * len(panels) + 0.5)
     fig = Figure(figsize=figsize, layout="constrained")
     axes = fig.subplots(len(panels), sharex=shared_time, squeeze=False).ravel()
-    for ax, (run, (ylabel, traces)) in zip(axes, panels):
+    for i, (ax, (run, (ylabel, traces))) in enumerate(zip(axes, panels)):
         xlabel = TIME_LABEL if not shared_time or ax is axes[-1] else ""
         plot(ax, run, ylabel, traces, xlabel=xlabel)
-        if ylim is not None:
-            ax.set_ylim(ylim)
+        if ylims is not None:
+            ax.set_ylim(ylims[i])
     first_labels = set(axes[0].get_legend_handles_labels()[1])
     shared_legend = all(first_labels.issuperset(ax.get_legend_handles_labels()[1]) for ax in axes)
     for ax in axes[:1] if shared_legend else axes:
         legend(ax)
     save(fig, output, name)
+
+
+def combined_response(output, name, panels, *, ylims=None):
+    response(output, name, panels, ylims=ylims, figsize=(7, 1.4 * len(panels) + 0.4), sharex=True)
 
 
 def session_figures(output, run, kinds, *, combined_name=None):
@@ -325,9 +329,7 @@ def session_figures(output, run, kinds, *, combined_name=None):
         else:
             combined_panels.extend(panels)
     if combined_panels:
-        response(
-            output, combined_name, combined_panels, figsize=(7, 1.4 * len(combined_panels) + 0.4)
-        )
+        combined_response(output, combined_name, combined_panels)
 
 
 def main():

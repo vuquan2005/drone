@@ -19,6 +19,7 @@ from plot_session import (
     SETPOINT_LINE,
     TRUTH_LINE,
     angle,
+    combined_response,
     load_run,
     motors,
     pid,
@@ -287,10 +288,51 @@ def command_figure(output, runs):
             (run.attitude, 3, r"$\theta_d$", SETPOINT_LINE, True),
         ]
         panels.append((run, (r"$\phi_d, \theta_d$ (°)", traces)))
-    response(output, "mujoco-replay-commands", panels, ylim=(-15, 15))
+    response(output, "mujoco-replay-commands", panels, ylims=[(-15, 15)] * len(panels))
 
 
-def simulation_figures(output, simulations, kinds, *, report_layout):
+def combined_simulation_figures(output, simulations, kinds):
+    renderers = {
+        "angle": angle,
+        "rate": rate,
+        "pid": lambda run, axis: pid(run),
+        "motor": lambda run, axis: motors(run),
+    }
+    panels = {
+        f"mujoco-{condition}-{axis_name}": [
+            (kind, run, renderers[kind](run, axis)) for kind in KINDS if kind in kinds
+        ]
+        for condition, runs in simulations.items()
+        for axis, (axis_name, run) in enumerate(zip(AXES, runs))
+    }
+    limits = {"angle": (-15, 15)}
+    for kind in kinds - {"angle"}:
+        values = np.concatenate(
+            [
+                data[:, column]
+                for trial_panels in panels.values()
+                for group, _, (_, traces) in trial_panels
+                if group == kind
+                for data, column, *_ in traces
+            ]
+        )
+        values = values[np.isfinite(values)]
+        if not len(values):
+            raise ValueError(f"no finite MuJoCo {kind} signals in the selected window")
+        lower, upper = values.min(), values.max()
+        margin = 0.05 * (upper - lower or abs(upper) or 1)
+        limits[kind] = (lower - margin, upper + margin)
+
+    for name, trial_panels in panels.items():
+        combined_response(
+            output,
+            name,
+            [(run, panel) for _, run, panel in trial_panels],
+            ylims=[limits[kind] for kind, _, _ in trial_panels],
+        )
+
+
+def simulation_figures(output, simulations, kinds, *, report_layout, combine):
     for axis, ideal, nonideal in zip(
         ("roll", "pitch"), simulations["ideal"], simulations["nonideal"]
     ):
@@ -302,8 +344,20 @@ def simulation_figures(output, simulations, kinds, *, report_layout):
             ideal.throttle, nonideal.throttle, equal_nan=True
         ):
             raise ValueError(f"MuJoCo {axis} trials have different throttle commands or timestamps")
-    if not report_layout and "angle" in kinds:
-        command_figure(output, simulations["ideal"])
+    if not report_layout:
+        if "angle" in kinds:
+            command_figure(output, simulations["ideal"])
+        if "rate" in kinds:
+            for condition, runs in simulations.items():
+                response(
+                    output,
+                    f"mujoco-{condition}-yaw-rate",
+                    [(run, rate(run, 2)) for run in runs],
+                    ylims=[(-0.0075, 0.0075)] * len(runs),
+                )
+    if combine:
+        combined_simulation_figures(output, simulations, kinds)
+        return
 
     for condition, runs in simulations.items():
         prefix = f"mujoco-{condition}"
@@ -312,17 +366,10 @@ def simulation_figures(output, simulations, kinds, *, report_layout):
                 output,
                 f"{prefix}-angles",
                 [(run, angle(run, i)) for i, run in enumerate(runs)],
-                ylim=(-15, 15),
+                ylims=[(-15, 15)] * len(runs),
             )
         if "rate" in kinds and (not report_layout or condition == "nonideal"):
             response(output, f"{prefix}-rates", [(run, rate(run, i)) for i, run in enumerate(runs)])
-        if not report_layout and "rate" in kinds:
-            response(
-                output,
-                f"{prefix}-yaw-rate",
-                [(run, rate(run, 2)) for run in runs],
-                ylim=(-0.0075, 0.0075),
-            )
         if not report_layout and "pid" in kinds:
             response(output, f"{prefix}-pid-output", [(run, pid(run)) for run in runs])
         if "motor" in kinds:
@@ -366,7 +413,7 @@ def main():
     parser.add_argument(
         "--combine",
         action=argparse.BooleanOptionalAction,
-        help="combine STM32 signal groups into one PDF per trial (default without --kind)",
+        help="combine signal groups into one PDF per STM32 or MuJoCo trial",
     )
     args = parser.parse_args()
     report_layout = args.kind is None
@@ -374,6 +421,7 @@ def main():
     kinds = set(args.kind or (*KINDS, "imu"))
     imu_requested = "imu" in kinds
     kinds.discard("imu")
+    simulation_kinds = kinds - {"pid"} if report_layout else kinds
     try:
         simulations = (
             {
@@ -382,9 +430,9 @@ def main():
                         args.experiments_dir,
                         session,
                         (
-                            kinds - ({"pid", "rate"} if model == "ideal" else {"pid"})
-                            if report_layout
-                            else kinds
+                            simulation_kinds - {"rate"}
+                            if report_layout and not combine and model == "ideal"
+                            else simulation_kinds
                         ),
                         simulation=True,
                         truth=True,
@@ -416,7 +464,13 @@ def main():
             if not report_layout and "angle" in kinds:
                 controller_tuning_figure(output, args.experiments_dir, "attitude")
             if kinds:
-                simulation_figures(output, simulations, kinds, report_layout=report_layout)
+                simulation_figures(
+                    output,
+                    simulations,
+                    simulation_kinds,
+                    report_layout=report_layout,
+                    combine=combine,
+                )
                 experiment_figures(
                     output, experiments, kinds, report_layout=report_layout, combine=combine
                 )

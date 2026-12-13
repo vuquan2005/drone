@@ -215,9 +215,9 @@ Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimb
 	\label{fig:experiment-flight-photo}
 \end{figure}
 
-\responseplot{experiment-level-angles}{Góc đặt và góc ước lượng khi giữ ngang với bộ điều khiển P.}
+Trong đoạn bay giữ ngang $10$~s, góc đặt roll và pitch đều bằng $0^\circ$. Vòng vận tốc góc dùng PID trên hai trục này.
 
-\responseplot{experiment-flight-angles}{Góc đặt và góc ước lượng khi giữ ngang với bộ điều khiển PID.}
+\responseplot{experiment-flight-angles}{Góc đặt và góc ước lượng trong lượt bay giữ ngang.}
 
 \responseplot{experiment-flight-rates}{Vận tốc góc yêu cầu, vận tốc đặt và vận tốc đo trong lượt giữ ngang dùng PID.}
 
@@ -241,13 +241,12 @@ Trong đoạn $10$~s này, nhóm thay đổi lệnh góc roll và pitch. Vòng v
 		Lượt thử & $\phi$ (°) & $\theta$ (°) & $p$ (rad/s) & $q$ (rad/s) & $r$ (rad/s) \\
 		Trụ đứng & $8{,}72$ & $9{,}72$ & $0{,}67$ & $0{,}86$ & $0{,}16$ \\
 		Khung vuông & $1{,}28$ & $1{,}75$ & $0{,}71$ & $0{,}65$ & $0{,}22$ \\
-		Giữ ngang (P) & $4{,}50$ & $5{,}05$ & $0{,}43$ & $0{,}60$ & $0{,}20$ \\
 		Giữ ngang (PID) & $0{,}19$ & $0{,}56$ & $0{,}23$ & $0{,}26$ & $0{,}11$ \\
 		Đổi lệnh (PID) & $7{,}86$ & $5{,}79$ & $2{,}33$ & $2{,}19$ & $0{,}52$ \\
 	\end{thesistable}
 \end{table}
 
-Trong đoạn bay giữ ngang $10$~s dùng PID, góc ước lượng trên cả hai trục duy trì gần $0^\circ$. RMSE góc thấp hơn so với lượt dùng P (Bảng~\ref{tab:evaluation-rmse}). Hai lượt khác nhau cả về mức ga và giới hạn vận tốc đặt nên chưa thể tách riêng ảnh hưởng của bộ điều khiển.
+Trong đoạn bay giữ ngang, góc ước lượng duy trì gần giá trị đặt, với RMSE $0{,}19^\circ$ trên roll và $0{,}56^\circ$ trên pitch (Bảng~\ref{tab:evaluation-rmse}).
 
 Khi đổi lệnh, độ lệch bám góc lớn hơn và lệnh động cơ thường xuyên chạm biên. Do thiếu phép đo tư thế độc lập khi bay, các giá trị RMSE góc chỉ phản ánh độ lệch giữa góc ước lượng và góc đặt.
 

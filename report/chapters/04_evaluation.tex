@@ -130,28 +130,7 @@ Hai trục roll và pitch có đáp ứng tương đối giống nhau. Sự sai 
 
 \responseplot{simulation}{mujoco-nonideal-pitch}{Đáp ứng khi đổi lệnh pitch trên mô hình không lý tưởng.}
 
-Trên mô hình không lý tưởng, lệnh của bốn động cơ chênh lệch khi vận tốc góc đã về gần $0$~rad/s. Điều này là do trọng tâm của mô hình và lực đẩy mà các động cơ tạo ra có sự chênh lệch.
-
-\subsection{So sánh hai mô hình}
-
-\begin{table}[H]
-	\centering
-	\caption{Sai số góc trên trục đổi lệnh của hai mô hình F450.}
-	\label{tab:mujoco-paired-rmse}
-	\begin{thesistable}{colspec={X[1.4,l] X[0.7,c] X[c] X[c]}}
-		Mô hình & Trục & RMSE bám lệnh (°) & RMSE ước lượng (°) \\
-		Lý tưởng & Roll & $4{,}13$ & $1{,}55$ \\
-		Không lý tưởng & Roll & $4{,}15$ & $1{,}54$ \\
-		Lý tưởng & Pitch & $4{,}15$ & $1{,}55$ \\
-		Không lý tưởng & Pitch & $4{,}02$ & $1{,}28$ \\
-	\end{thesistable}
-\end{table}
-
-Trên trục pitch, RMSE bám lệnh toàn lượt ở mô hình không lý tưởng thấp hơn ở mô hình lý tưởng ($4{,}02^\circ$ so với $4{,}15^\circ$ theo Bảng~\ref{tab:mujoco-paired-rmse}). Tuy nhiên, ở bước lệnh đầu tiên, thời gian tăng từ $10\%$ đến $90\%$ giá trị đặt kéo dài từ $263{,}5$ lên $314{,}1$~ms. Sau khi lệnh trở về $0^\circ$, góc pitch trung bình trong giây cuối cũng lệch xa vị trí nằm ngang hơn, từ gần $0^\circ$ ở mô hình lý tưởng đến $-0{,}77^\circ$ ở mô hình không lý tưởng (\fref{fig:mujoco-ideal-pitch} và \fref{fig:mujoco-nonideal-pitch}). RMSE toàn lượt vì thế chưa phản ánh đầy đủ tốc độ đáp ứng và độ lệch còn lại khi giữ ngang.
-
-Trong cả bốn lượt, độ lớn vận tốc yaw sau lọc đều dưới $0{,}0023$~rad/s.
-
-Với cùng mức ga $u_{\mathrm{ga}}$, lệnh lực đẩy chuẩn hóa $u_{f,i}$ của bốn động cơ nằm trong khoảng $0{,}33$--$0{,}50$ trên mô hình lý tưởng và $0{,}29$--$0{,}54$ trên mô hình không lý tưởng. Cả hai mô hình đều chưa chạm giới hạn lệnh động cơ. Do vị trí trọng tâm và giới hạn lực đẩy thay đổi đồng thời, kết quả chỉ phản ánh ảnh hưởng kết hợp của hai yếu tố này.
+Với cùng bộ điều khiển và kịch bản lệnh, RMSE bám góc trong khoảng $2 \le t < 7{,}5$~s của mô hình lý tưởng và mô hình không lý tưởng lần lượt là $4{,}13^\circ$ và $4{,}15^\circ$ ở lượt roll. Ở lượt pitch, RMSE giảm từ $4{,}15^\circ$ xuống $4{,}02^\circ$ trên mô hình không lý tưởng. Trong $0{,}5$~s cuối, khi góc đặt đã trở về $0^\circ$, chênh lệch trung bình giữa lệnh động cơ lớn nhất và nhỏ nhất gần bằng $0$ ở mô hình lý tưởng và xấp xỉ $7{,}2$ điểm phần trăm ở mô hình không lý tưởng. Như vậy, trong các lượt thử này, sai số bám góc của hai mô hình gần nhau, còn bộ điều khiển duy trì chênh lệch lệnh giữa các động cơ để bù bất đối xứng.
 
 \section{Thực nghiệm trên bộ gá}
 \label{sec:evaluation-model-setup}

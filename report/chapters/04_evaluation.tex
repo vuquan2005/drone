@@ -186,17 +186,38 @@ Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimb
 	\label{fig:experiment-flight-photo}
 \end{figure}
 
-Trong lượt bay giữ ngang, nhóm đặt góc roll và pitch bằng $0^\circ$ trong đoạn khảo sát $10$~s. Vòng vận tốc góc dùng PID trên hai trục này.
+Hai lượt bay sử dụng mô hình quadrotor, mỗi lượt được đánh giá trên một đoạn $10$~s, với $t=0$ là đầu đoạn khảo sát.
+
+Trong cả hai lượt, vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}14\,\mathrm{s}^{-1}$. Bộ ước lượng Mahony dùng $K_{P,\mathrm{M}}=2{,}00\,\mathrm{s}^{-1}$ và hệ số tích phân bằng $0$. Giới hạn góc nghiêng đặt là $25^\circ$ ở lượt giữ ngang và $20^\circ$ ở lượt đổi lệnh. Lệnh vận tốc góc trên mỗi trục được giới hạn lần lượt ở $\pm2{,}00$ và $\pm1{,}134$~rad/s.
+
+Các hệ số vòng vận tốc góc được lấy từ cấu hình ghi trong từng phiên bay (Bảng~\ref{tab:flight-rate-gains}). Cả hai lượt dùng hằng số thời gian lọc nhánh D là $8$~ms trên roll và pitch, và giới hạn độ lớn thành phần tích phân ở $0{,}10$ trên cả ba trục.
+
+\begin{table}[H]
+	\centering
+	\caption{Hệ số điều khiển vòng vận tốc góc trong hai lượt bay.}
+	\label{tab:flight-rate-gains}
+	\begin{thesistable}{colspec={X[1.2,l] X[0.7,c] X[c] X[c] X[c]}}
+		Lượt bay & Trục & $K_P$ (s/rad) & $K_I$ (rad$^{-1}$) & $K_D$ (s$^2$/rad) \\
+		Giữ ngang & Roll & $0{,}123$ & $0{,}485$ & $0{,}00250$ \\
+		Giữ ngang & Pitch & $0{,}124$ & $0{,}504$ & $0{,}00254$ \\
+		Giữ ngang & Yaw & $0{,}154$ & $0{,}973$ & $0$ \\
+		Đổi lệnh & Roll & $0{,}09297$ & $0{,}485$ & $0{,}00250$ \\
+		Đổi lệnh & Pitch & $0{,}09373$ & $0{,}504$ & $0{,}00254$ \\
+		Đổi lệnh & Yaw & $0{,}155$ & $0{,}973$ & $0$ \\
+	\end{thesistable}
+\end{table}
 
 \subsection{Bay giữ ngang}
 
-\responseplot{flight}{experiment-flight}{Góc, vận tốc góc, đầu ra vòng vận tốc góc và lệnh động cơ cùng mức ga trong lượt bay giữ ngang.}
+\responseplot[0.79\linewidth]{flight}{experiment-flight}{Góc, vận tốc góc, đầu ra vòng vận tốc góc và lệnh động cơ cùng mức ga trong lượt bay giữ ngang.}
+
+Trong lượt bay giữ ngang, góc đặt roll và pitch đều bằng $0^\circ$. Góc roll ước lượng dao động quanh $0^\circ$, với độ lệch lớn nhất khoảng $0{,}53^\circ$. Góc pitch ước lượng duy trì ở phía dương và đạt khoảng $1{,}01^\circ$ tại $t=7{,}89$~s (\fref{fig:experiment-flight}). Trong $200$ mẫu ghi lệnh động cơ, các lệnh chuẩn hóa nằm trong khoảng xấp xỉ $0{,}28$ đến $0{,}67$.
 
 \subsection{Bay thay đổi lệnh góc}
 
-Trong đoạn $10$~s này, nhóm thay đổi lệnh góc roll và pitch. Vòng vận tốc góc dùng PID trên cả hai trục.
-
 \responseplot{flight}{experiment-moving}{Góc đặt, góc ước lượng, mức ga và lệnh động cơ trong lượt bay thay đổi lệnh góc.}
+
+Từ khoảng $5{,}04$ đến $9{,}1$~s, góc đặt roll giữ gần $-20^\circ$. Góc roll ước lượng tiến gần giá trị đặt ở khoảng $5{,}5$~s, sau đó dao động và lệch tới $23{,}7^\circ$ so với lệnh tại $t=6{,}70$~s (\fref{fig:experiment-moving}). Trên trục pitch, độ lệch lớn nhất giữa góc ước lượng và góc đặt là $20{,}9^\circ$ tại $t=1{,}21$~s. Trong đoạn khảo sát, ít nhất một lệnh động cơ chạm biên $0$ hoặc $1$ ở $155$ trên $200$ mẫu ghi.
 
 \section{Đánh giá kết quả và hạn chế}
 
@@ -215,6 +236,6 @@ Trong đoạn $10$~s này, nhóm thay đổi lệnh góc roll và pitch. Vòng v
 
 Trong đoạn bay giữ ngang, góc ước lượng duy trì gần giá trị đặt, với RMSE $0{,}19^\circ$ trên roll và $0{,}56^\circ$ trên pitch (Bảng~\ref{tab:evaluation-rmse}).
 
-Khi đổi lệnh, độ lệch bám góc lớn hơn và lệnh động cơ thường xuyên chạm biên. Do thiếu phép đo tư thế độc lập khi bay, các giá trị RMSE góc chỉ phản ánh độ lệch giữa góc ước lượng và góc đặt.
+Ở lượt đổi lệnh, RMSE là $7{,}86^\circ$ trên roll và $5{,}79^\circ$ trên pitch. Hai lượt bay khác nhau về lệnh góc, hệ số $K_P$ của vòng vận tốc góc và các giới hạn lệnh. Do thiếu phép đo tư thế độc lập khi bay, các giá trị RMSE góc chỉ phản ánh độ lệch giữa góc ước lượng và góc đặt.
 
 Mô hình MuJoCo bỏ qua độ trễ động cơ và lực cản khí động. Bốn lượt mô phỏng hệ kín chưa đánh giá ảnh hưởng của nhiễu đo và rung động khi động cơ hoạt động. Các hệ số điều khiển khi bay cũng khác với cấu hình mô phỏng, nên kết quả bay chưa kiểm chứng trực tiếp cấu hình này.

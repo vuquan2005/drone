@@ -74,7 +74,7 @@ make report-plots REPORT_PLOT_ARGS="--kind rate motor --combine --output-dir /tm
 make report
 ```
 
-[Script tái tạo hình Chương 4](rtt/plot_report.py) dùng chung hàm đọc và vẽ với CLI một phiên. Script ghi các hình PDF vector vào `report/figures/ch04/`. `make report` dùng các hình đã lưu trong Git và chạy được sau khi clone chỉ với bộ công cụ LaTeX.
+[Script tái tạo hình Chương 4](rtt/plot_report.py) dùng chung hàm đọc và vẽ với CLI một phiên. Script ghi các hình PDF vector vào thư mục `imu/`, `simulation/`, `gimbal/` và `flight/` trong `report/figures/ch04/`. Khi dùng `--output-dir` để xuất sang thư mục riêng, script ghi các PDF trực tiếp vào thư mục đã chọn. `make report` dùng các hình đã lưu trong Git và chạy được sau khi clone chỉ với bộ công cụ LaTeX.
 
 Lệnh mặc định tạo các hình được chèn trong Chương 4. Mỗi lượt STM32 có một PDF, chẳng hạn `experiment-stand.pdf`. Với mỗi mô hình MuJoCo, lượt roll và lượt pitch xuất thành hai PDF riêng, chẳng hạn `mujoco-ideal-roll.pdf` và `mujoco-ideal-pitch.pdf`. Dùng `--no-combine` để xuất riêng theo nhóm tín hiệu. Khi chỉ định `--kind`, script xuất thêm đồ thị khảo sát tương ứng và mặc định tách hình theo nhóm tín hiệu. Thêm `--combine` để gộp các nhóm đã chọn cho từng lượt. Dùng `--output-dir` để xuất hình dùng riêng.
 

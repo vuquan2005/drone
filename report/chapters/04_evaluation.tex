@@ -2,12 +2,12 @@
 \chapter{THỰC NGHIỆM VÀ ĐÁNH GIÁ}
 \label{chap:evaluation}
 
-\newcommand{\responseplot}[2]{%
+\newcommand{\responseplot}[3]{%
 	\begin{figure}[H]
 		\centering
 		\captionsetup{skip=3pt}
-		\includegraphics[width=\linewidth]{figures/ch04/#1.pdf}
-		\caption{#2}\label{fig:#1}
+		\includegraphics[width=\linewidth]{figures/ch04/#1/#2.pdf}
+		\caption{#3}\label{fig:#2}
 	\end{figure}%
 }
 
@@ -51,7 +51,7 @@ Sau khi bù, độ lớn sai lệch trên mỗi trục đều dưới $0{,}32\ti
 
 Nhóm phát lại cùng một chuỗi dữ liệu đo tĩnh đã hiệu chuẩn cho ba cấu hình bộ lọc thông thấp (LPF), giữ nguyên khoảng thời gian giữa các mẫu. Các cặp tần số cắt được ghi theo thứ tự con quay/gia tốc kế.\ \fref{fig:imu-lpf-time} biểu diễn độ lệch so với giá trị trung bình trước lọc của từng cảm biến trên đoạn minh họa.
 
-\responseplot{imu-lpf-time}{Tín hiệu con quay (trên) và gia tốc kế (dưới) theo trục $x$ trước và sau LPF.}
+\responseplot{imu}{imu-lpf-time}{Tín hiệu con quay (trên) và gia tốc kế (dưới) theo trục $x$ trước và sau LPF.}
 
 Với mỗi cảm biến, nhóm tính độ lệch chuẩn mẫu $\sigma_x$, $\sigma_y$, $\sigma_z$ trên cùng đoạn đo $2$~s. Độ lệch chuẩn gộp đặc trưng cho mức dao động chung của ba trục và được tính theo
 \[
@@ -60,7 +60,7 @@ Với mỗi cảm biến, nhóm tính độ lệch chuẩn mẫu $\sigma_x$, $\s
 
 Ở tần số lấy mẫu $800$~Hz, nhóm đo $t_{90}$ từ lúc đặt bước đơn vị đến mẫu đầu ra đầu tiên đạt ít nhất $90\%$ giá trị xác lập (\fref{fig:imu-lpf-step}).
 
-\responseplot{imu-lpf-step}{Đáp ứng bước của bộ lọc con quay (trên) và gia tốc kế (dưới). Đường ngang màu xám đánh dấu mức $90\%$ biên độ bước.}
+\responseplot{imu}{imu-lpf-step}{Đáp ứng bước của bộ lọc con quay (trên) và gia tốc kế (dưới). Đường ngang màu xám đánh dấu mức $90\%$ biên độ bước.}
 
 \begin{table}[H]
 	\centering
@@ -83,7 +83,7 @@ Nhóm ghi hai chuỗi IMU ở $800$~Hz từ mô hình F450 không lý tưởng t
 
 Ba giá trị $K_{P,\mathrm{M}}$ được khảo sát là $0{,}25$, $1{,}00$ và $2{,}00\,\mathrm{s}^{-1}$. Hệ số tích phân bằng $0$ và khoảng độ lớn gia tốc cho phép hiệu chỉnh là $0{,}90g$ đến $1{,}10g$. Trên trục đổi lệnh, nhóm đối chiếu góc ước lượng với góc từ trạng thái MuJoCo tại cùng thời điểm. Mỗi lượt có $550$ cặp mẫu góc ở $100$~Hz từ $2$~s đến trước $7{,}5$~s.
 
-\responseplot{mujoco-tuning-mahony}{Sai số ước lượng góc khi phát lại cùng IMU với ba hệ số Mahony. Sai số roll ở trên, sai số pitch ở dưới.}
+\responseplot{imu}{mujoco-tuning-mahony}{Sai số ước lượng góc khi phát lại cùng IMU với ba hệ số Mahony. Sai số roll ở trên, sai số pitch ở dưới.}
 
 \begin{table}[H]
 	\centering
@@ -129,15 +129,15 @@ Mỗi hình trình bày một lượt mô phỏng, gồm đồ thị góc, vận
 
 \subsection{Mô hình lý tưởng}
 
-\responseplot{mujoco-ideal-roll}{Đáp ứng khi đổi lệnh roll trên mô hình lý tưởng.}
+\responseplot{simulation}{mujoco-ideal-roll}{Đáp ứng khi đổi lệnh roll trên mô hình lý tưởng.}
 
-\responseplot{mujoco-ideal-pitch}{Đáp ứng khi đổi lệnh pitch trên mô hình lý tưởng.}
+\responseplot{simulation}{mujoco-ideal-pitch}{Đáp ứng khi đổi lệnh pitch trên mô hình lý tưởng.}
 
 \subsection{Mô hình không lý tưởng}
 
-\responseplot{mujoco-nonideal-roll}{Đáp ứng khi đổi lệnh roll trên mô hình không lý tưởng.}
+\responseplot{simulation}{mujoco-nonideal-roll}{Đáp ứng khi đổi lệnh roll trên mô hình không lý tưởng.}
 
-\responseplot{mujoco-nonideal-pitch}{Đáp ứng khi đổi lệnh pitch trên mô hình không lý tưởng.}
+\responseplot{simulation}{mujoco-nonideal-pitch}{Đáp ứng khi đổi lệnh pitch trên mô hình không lý tưởng.}
 
 \subsection{So sánh hai mô hình}
 
@@ -172,13 +172,13 @@ Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimb
 	\centering
 	\begin{minipage}{0.48\linewidth}
 		\centering
-		\includegraphics[width=\linewidth,height=9.5cm,keepaspectratio]{figures/ch04/gimbal-stand.jpg}
+		\includegraphics[width=\linewidth,height=9.5cm,keepaspectratio]{figures/ch04/gimbal/gimbal-stand.jpg}
 		\caption{Gimbal dạng trụ đứng.}
 		\label{fig:evaluation-stand}
 	\end{minipage}\hfill
 	\begin{minipage}{0.48\linewidth}
 		\centering
-		\includegraphics[width=\linewidth,height=9.5cm,keepaspectratio]{figures/ch04/gimbal-frame.jpg}
+		\includegraphics[width=\linewidth,height=9.5cm,keepaspectratio]{figures/ch04/gimbal/gimbal-frame.jpg}
 		\caption{Gimbal khung vuông.}
 		\label{fig:evaluation-gimbal}
 	\end{minipage}
@@ -186,11 +186,11 @@ Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimb
 
 \subsection{Gimbal trụ đứng}
 
-\responseplot{experiment-stand}{Góc, vận tốc góc, đầu ra bộ điều khiển P và lệnh động cơ cùng mức ga trên gimbal trụ đứng.}
+\responseplot{gimbal}{experiment-stand}{Góc, vận tốc góc, đầu ra bộ điều khiển P và lệnh động cơ cùng mức ga trên gimbal trụ đứng.}
 
 \subsection{Gimbal khung vuông}
 
-\responseplot{experiment-frame}{Góc, vận tốc góc, đầu ra bộ điều khiển P và lệnh động cơ cùng mức ga trên gimbal khung vuông.}
+\responseplot{gimbal}{experiment-frame}{Góc, vận tốc góc, đầu ra bộ điều khiển P và lệnh động cơ cùng mức ga trên gimbal khung vuông.}
 
 \section{Thực nghiệm bay}
 
@@ -198,11 +198,11 @@ Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimb
 	\centering
 	\begin{subfigure}[b]{0.48\linewidth}
 		\centering
-		\includegraphics[width=\linewidth]{figures/ch04/anhbaythucte.jpg}
+		\includegraphics[width=\linewidth]{figures/ch04/flight/anhbaythucte.jpg}
 	\end{subfigure}\hfill
 	\begin{subfigure}[b]{0.48\linewidth}
 		\centering
-		\includegraphics[width=\linewidth]{figures/ch04/bay.png}
+		\includegraphics[width=\linewidth]{figures/ch04/flight/bay.png}
 	\end{subfigure}
 	\caption{Quadrotor trong các buổi bay thử.}
 	\label{fig:experiment-flight-photo}
@@ -212,13 +212,13 @@ Trong lượt bay giữ ngang, nhóm đặt góc roll và pitch bằng $0^\circ$
 
 \subsection{Bay giữ ngang}
 
-\responseplot{experiment-flight}{Góc, vận tốc góc, đầu ra vòng vận tốc góc và lệnh động cơ cùng mức ga trong lượt bay giữ ngang.}
+\responseplot{flight}{experiment-flight}{Góc, vận tốc góc, đầu ra vòng vận tốc góc và lệnh động cơ cùng mức ga trong lượt bay giữ ngang.}
 
 \subsection{Bay thay đổi lệnh góc}
 
 Trong đoạn $10$~s này, nhóm thay đổi lệnh góc roll và pitch. Vòng vận tốc góc dùng PID trên cả hai trục.
 
-\responseplot{experiment-moving}{Góc đặt, góc ước lượng, mức ga và lệnh động cơ trong lượt bay thay đổi lệnh góc.}
+\responseplot{flight}{experiment-moving}{Góc đặt, góc ước lượng, mức ga và lệnh động cơ trong lượt bay thay đổi lệnh góc.}
 
 \section{Đánh giá kết quả và hạn chế}
 

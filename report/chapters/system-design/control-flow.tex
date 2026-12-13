@@ -10,14 +10,14 @@ Bộ ước lượng Mahony khởi tạo tư thế khi mẫu gia tốc cho phép
 
 \begin{figure}[H]
 	\centering
-	\input{figures/ch03/imu_flow}
+	\input{figures/ch03/controller/imu_flow}
 	\caption{Lưu đồ xử lý mẫu IMU và ước lượng tư thế.}
 	\label{fig:design-imu-flow}
 \end{figure}
 
 \begin{figure}[H]
 	\centering
-	\input{figures/ch03/controller_flow}
+	\input{figures/ch03/controller/controller_flow}
 	\caption{Lưu đồ tính toán điều khiển và cập nhật tín hiệu PWM.}
 	\label{fig:design-controller-flow}
 \end{figure}
@@ -35,7 +35,7 @@ Với gia tốc kế, ghi vectơ trung bình trong cửa sổ ổn định $1\,\
 
 \begin{figure}[H]
 	\centering
-	\input{figures/ch03/imu_calibration_flow}
+	\input{figures/ch03/controller/imu_calibration_flow}
 	\caption{Lưu đồ xác định hệ số hiệu chuẩn IMU.}
 	\label{fig:design-imu-calibration-flow}
 \end{figure}
@@ -49,7 +49,7 @@ Hiệu chuẩn thiết lập hai đầu dải lệnh ga của ESC theo độ r�
 
 \begin{figure}[htbp]
 	\centering
-	\input{figures/ch03/esc_calibration_flow}
+	\input{figures/ch03/controller/esc_calibration_flow}
 	\caption{Lưu đồ phát xung hiệu chuẩn dải lệnh PWM của ESC.}
 	\label{fig:design-esc-calibration-flow}
 \end{figure}

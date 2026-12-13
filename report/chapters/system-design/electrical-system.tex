@@ -4,7 +4,7 @@
 
 \begin{figure}[H]
 	\centering
-	\input{figures/ch03/electrical_blocks}
+	\input{figures/ch03/electrical/electrical_blocks}
 	\caption{Sơ đồ khối hệ thống điện quadrotor.}
 	\label{fig:design-electrical-blocks}
 \end{figure}
@@ -16,7 +16,7 @@ Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm ba khối c
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.90\linewidth]{figures/ch03/power-block.png}
+	\includegraphics[width=0.90\linewidth]{figures/ch03/electrical/power-block.png}
 	\caption{Sơ đồ nguyên lý khối nguồn.}
 	\label{fig:design-power-block-schematic}
 \end{figure}
@@ -30,7 +30,7 @@ Pin LiPo 3S (BT1) cấp điện cho bốn ESC qua đường \texttt{VBAT\_LIPO}.
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=\linewidth,height=15.5cm,keepaspectratio]{figures/ch03/control-block.png}
+	\includegraphics[width=\linewidth,height=15.5cm,keepaspectratio]{figures/ch03/electrical/control-block.png}
 	\caption{Sơ đồ nguyên lý khối điều khiển.}
 	\label{fig:design-control-block-schematic}
 \end{figure}
@@ -43,7 +43,7 @@ Trong \fref{fig:design-control-block-schematic}, A1 biểu diễn toàn bộ Dev
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=\linewidth,height=16cm,keepaspectratio]{figures/ch03/actuator-block.png}
+	\includegraphics[width=\linewidth,height=16cm,keepaspectratio]{figures/ch03/electrical/actuator-block.png}
 	\caption{Sơ đồ nguyên lý khối cơ cấu chấp hành.}
 	\label{fig:design-actuator-block-schematic}
 \end{figure}
@@ -61,14 +61,14 @@ Nhóm thiết kế bo đế cho STM32 DevKit trên KiCad để xác định vị
 \captionsetup{skip=4pt}
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.69\linewidth]{figures/ch03/control-pcb-layout.pdf}
+	\includegraphics[width=0.69\linewidth]{figures/ch03/electrical/control-pcb-layout.pdf}
 	\caption{Bố trí linh kiện và đường mạch trên PCB điều khiển.}
 	\label{fig:design-control-pcb-layout}
 \end{figure}
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.40\linewidth]{figures/ch03/control-pcb-render.png}
+	\includegraphics[width=0.40\linewidth]{figures/ch03/electrical/control-pcb-render.png}
 	\caption{Mặt trên PCB điều khiển (mô hình 3D KiCad).}
 	\label{fig:design-control-pcb}
 \end{figure}

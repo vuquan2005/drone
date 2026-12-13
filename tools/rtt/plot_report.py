@@ -30,6 +30,7 @@ from plot_session import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
+REPORT_FIGURES = ROOT / "report/figures/ch04"
 
 
 @dataclass(frozen=True)
@@ -399,10 +400,20 @@ def experiment_figures(output, experiments, kinds, *, report_layout, combine):
                 response(output, f"{prefix}-motor-thrust", [(run, motors(run))])
 
 
+def report_figure_group(name):
+    if name.startswith(("imu-", "mujoco-tuning-mahony")):
+        return "imu"
+    if name.startswith("mujoco-"):
+        return "simulation"
+    if name.startswith(("experiment-stand", "experiment-frame")):
+        return "gimbal"
+    return "flight"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiments-dir", type=Path, default=ROOT / "experiments")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "report/figures/ch04")
+    parser.add_argument("--output-dir", type=Path, default=REPORT_FIGURES)
     parser.add_argument(
         "--kind",
         choices=(*KINDS, "imu"),
@@ -454,6 +465,7 @@ def main():
             else {}
         )
         args.output_dir.mkdir(parents=True, exist_ok=True)
+        report_destination = args.output_dir.resolve() == REPORT_FIGURES
         with TemporaryDirectory(dir=args.output_dir) as temporary:
             output = Path(temporary)
             if not report_layout and "rate" in kinds:
@@ -482,7 +494,11 @@ def main():
                 render_imu_figures(output, capture)
             figures = sorted(output.glob("*.pdf"))
             for figure in figures:
-                figure.replace(args.output_dir / figure.name)
+                destination = args.output_dir
+                if report_destination:
+                    destination /= report_figure_group(figure.stem)
+                    destination.mkdir(exist_ok=True)
+                figure.replace(destination / figure.name)
         print(f"Wrote {len(figures)} PDF figures to {args.output_dir}")
     except (OSError, ValueError, BadZipFile) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")

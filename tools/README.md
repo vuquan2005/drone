@@ -56,7 +56,7 @@ uv run --locked --no-dev --group plots tools/rtt/plot_session.py \
 
 [CLI vẽ một phiên](rtt/plot_session.py) nhận thư mục phiên STM32 hoặc MuJoCo, hoặc tệp `telemetry.csv` của MuJoCo. Mặc định dùng segment 1, vẽ toàn phiên và ghi PDF vector vào thư mục `plots/` tại nơi chạy lệnh. Có thể chọn segment bằng `--segment` và cắt theo `--start`, `--end` tính bằng giây. Mẫu tại mốc đầu được giữ, mẫu tại mốc cuối được loại. Trục thời gian dùng mốc mô phỏng hoặc mốc bộ điều khiển của phiên STM32.
 
-`--kind` nhận một hoặc nhiều nhóm tín hiệu, mặc định là cả bốn. Mỗi nhóm tạo một PDF.
+`--kind` nhận một hoặc nhiều nhóm tín hiệu, mặc định là cả bốn. Mỗi nhóm tạo một PDF. Thêm `--combine` để xuất các đồ thị đã chọn vào một cột trên cùng một trang trong `session.pdf`. Các đồ thị dùng chung trục thời gian.
 
 | Giá trị | Tệp PDF            | Đồ thị                              |
 | ------- | ------------------ | ----------------------------------- |
@@ -70,13 +70,13 @@ uv run --locked --no-dev --group plots tools/rtt/plot_session.py \
 ```sh
 make report-plots
 make report-plots REPORT_PLOT_ARGS="--kind imu"
-make report-plots REPORT_PLOT_ARGS="--kind rate motor --output-dir /tmp/ch04-plots"
+make report-plots REPORT_PLOT_ARGS="--kind rate motor --combine --output-dir /tmp/ch04-plots"
 make report
 ```
 
 [Script tái tạo hình Chương 4](rtt/plot_report.py) dùng chung hàm đọc và vẽ với CLI một phiên. Script ghi các hình PDF vector vào `report/figures/ch04/`. `make report` dùng các hình đã lưu trong Git và chạy được sau khi clone chỉ với bộ công cụ LaTeX.
 
-Lệnh mặc định chỉ tạo các đồ thị được chèn trong Chương 4, gồm các hình STM32 ghép PID và động cơ. Khi chỉ định `--kind`, script xuất cả đồ thị khảo sát của nhóm đã chọn và tách PID, động cơ thành các tệp riêng. Dùng `--output-dir` để xuất hình dùng riêng.
+Lệnh mặc định tạo các hình được chèn trong Chương 4. Mỗi lượt thử STM32 có một PDF một trang, chẳng hạn `experiment-stand.pdf`. Dùng `--no-combine` để xuất các hình STM32 riêng theo bố cục cũ. Khi chỉ định `--kind`, script xuất thêm đồ thị khảo sát tương ứng và mặc định tách hình STM32 theo nhóm tín hiệu. Thêm `--combine` để gộp các nhóm được chọn thành một PDF cho mỗi lượt STM32. Dùng `--output-dir` để xuất hình dùng riêng.
 
 Tùy chọn `--kind rate` cũng in RMSE trong xung, thời gian xác lập dài nhất và độ vọt lố lớn nhất của các cấu hình vòng vận tốc đã khảo sát.
 

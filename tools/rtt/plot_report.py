@@ -25,6 +25,7 @@ from plot_session import (
     rate,
     response,
     save,
+    session_figures,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -328,9 +329,13 @@ def simulation_figures(output, simulations, kinds, *, report_layout):
             response(output, f"{prefix}-motor-thrust", [(run, motors(run)) for run in runs])
 
 
-def experiment_figures(output, experiments, kinds, *, report_layout):
+def experiment_figures(output, experiments, kinds, *, report_layout, combine):
     for name, run in experiments.items():
         prefix = f"experiment-{name}"
+        if combine:
+            selected = kinds & {"angle", "motor"} if report_layout and name == "moving" else kinds
+            session_figures(output, run, selected, combined_name=prefix)
+            continue
         if "angle" in kinds:
             response(output, f"{prefix}-angles", [(run, angle(run, i)) for i in range(2)])
         if report_layout and name == "moving":
@@ -358,8 +363,14 @@ def main():
         action="extend",
         help="export only the selected signal groups (default: all Chapter 4 figures)",
     )
+    parser.add_argument(
+        "--combine",
+        action=argparse.BooleanOptionalAction,
+        help="combine STM32 signal groups into one PDF per trial (default without --kind)",
+    )
     args = parser.parse_args()
     report_layout = args.kind is None
+    combine = report_layout if args.combine is None else args.combine
     kinds = set(args.kind or (*KINDS, "imu"))
     imu_requested = "imu" in kinds
     kinds.discard("imu")
@@ -406,7 +417,9 @@ def main():
                 controller_tuning_figure(output, args.experiments_dir, "attitude")
             if kinds:
                 simulation_figures(output, simulations, kinds, report_layout=report_layout)
-                experiment_figures(output, experiments, kinds, report_layout=report_layout)
+                experiment_figures(
+                    output, experiments, kinds, report_layout=report_layout, combine=combine
+                )
             if imu_requested:
                 with session_files(
                     args.experiments_dir, IMU_SESSION, ("imu_raw_*.csv", "config.jsonl")

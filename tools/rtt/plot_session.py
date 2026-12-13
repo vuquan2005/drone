@@ -284,10 +284,10 @@ def save(fig, output, name):
     FigureCanvasPdf(fig).print_pdf(output / f"{name}.pdf", metadata={"CreationDate": None})
 
 
-def response(output, name, panels, *, ylim=None):
+def response(output, name, panels, *, ylim=None, figsize=None):
     shared_time = all(run is panels[0][0] for run, _ in panels)
-    height = 1.5 * len(panels) + 0.5
-    fig = Figure(figsize=(6.4, height), layout="constrained")
+    figsize = figsize or (6.4, 1.5 * len(panels) + 0.5)
+    fig = Figure(figsize=figsize, layout="constrained")
     axes = fig.subplots(len(panels), sharex=shared_time, squeeze=False).ravel()
     for ax, (run, (ylabel, traces)) in zip(axes, panels):
         xlabel = TIME_LABEL if not shared_time or ax is axes[-1] else ""
@@ -301,13 +301,14 @@ def response(output, name, panels, *, ylim=None):
     save(fig, output, name)
 
 
-def session_figures(output, run, kinds):
+def session_figures(output, run, kinds, *, combined_name=None):
     figures = (
         ("angle", "angles", (angle, angle)),
         ("rate", "rates", (rate, rate, rate)),
         ("pid", "pid-output", (pid,)),
         ("motor", "motor-thrust", (motors,)),
     )
+    combined_panels = []
     for kind, name, renderers in figures:
         if kind not in kinds:
             continue
@@ -319,7 +320,14 @@ def session_figures(output, run, kinds):
                 panels.append((run, (ylabel, traces)))
         if not panels:
             raise ValueError(f"no valid {kind} signals in the selected window")
-        response(output, name, panels)
+        if combined_name is None:
+            response(output, name, panels)
+        else:
+            combined_panels.extend(panels)
+    if combined_panels:
+        response(
+            output, combined_name, combined_panels, figsize=(7, 1.4 * len(combined_panels) + 0.4)
+        )
 
 
 def main():
@@ -336,6 +344,9 @@ def main():
         nargs="+",
         action="extend",
         help="signal groups (default: all four)",
+    )
+    parser.add_argument(
+        "--combine", action="store_true", help="export the selected groups as session.pdf"
     )
     parser.add_argument("--output-dir", type=Path, default=Path("plots"))
     args = parser.parse_args()
@@ -369,7 +380,7 @@ def main():
         args.output_dir.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=args.output_dir) as temporary:
             output = Path(temporary)
-            session_figures(output, run, kinds)
+            session_figures(output, run, kinds, combined_name="session" if args.combine else None)
             for figure in sorted(output.glob("*.pdf")):
                 print(figure.replace(args.output_dir / figure.name))
     except (OSError, ValueError) as error:

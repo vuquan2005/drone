@@ -183,23 +183,13 @@ Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimb
 
 \subsection{Gimbal trụ đứng}
 
-\responseplot{experiment-stand-angles}{Góc đặt và góc ước lượng trên gimbal trụ đứng.}
-
-\responseplot{experiment-stand-rates}{Vận tốc góc yêu cầu, đặt và đo trên gimbal trụ đứng.}
-
-\responseplot{experiment-stand-pid-motors}{Đầu ra bộ điều khiển P, mức ga và lệnh động cơ trên gimbal trụ đứng.}
+\responseplot{experiment-stand}{Góc, vận tốc góc, đầu ra bộ điều khiển P và lệnh động cơ cùng mức ga trên gimbal trụ đứng.}
 
 \subsection{Gimbal khung vuông}
 
-\responseplot{experiment-frame-angles}{Góc đặt và góc ước lượng trong lượt thử trên gimbal khung vuông.}
-
-\responseplot{experiment-frame-rates}{Vận tốc góc yêu cầu, đặt và đo trên gimbal khung vuông.}
-
-\responseplot{experiment-frame-pid-motors}{Đầu ra bộ điều khiển P, mức ga và lệnh động cơ trên gimbal khung vuông.}
+\responseplot{experiment-frame}{Góc, vận tốc góc, đầu ra bộ điều khiển P và lệnh động cơ cùng mức ga trên gimbal khung vuông.}
 
 \section{Thực nghiệm bay}
-
-\subsection{Bay giữ ngang}
 
 \begin{figure}[H]
 	\centering
@@ -215,21 +205,17 @@ Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimb
 	\label{fig:experiment-flight-photo}
 \end{figure}
 
-Trong đoạn bay giữ ngang $10$~s, góc đặt roll và pitch đều bằng $0^\circ$. Vòng vận tốc góc dùng PID trên hai trục này.
+Trong lượt bay giữ ngang, nhóm đặt góc roll và pitch bằng $0^\circ$ trong đoạn khảo sát $10$~s. Vòng vận tốc góc dùng PID trên hai trục này.
 
-\responseplot{experiment-flight-angles}{Góc đặt và góc ước lượng trong lượt bay giữ ngang.}
+\subsection{Bay giữ ngang}
 
-\responseplot{experiment-flight-rates}{Vận tốc góc yêu cầu, vận tốc đặt và vận tốc đo trong lượt giữ ngang dùng PID.}
-
-\responseplot{experiment-flight-pid-motors}{Đầu ra vòng vận tốc góc, mức ga và lệnh động cơ trong lượt giữ ngang dùng PID.}
+\responseplot{experiment-flight}{Góc, vận tốc góc, đầu ra vòng vận tốc góc và lệnh động cơ cùng mức ga trong lượt bay giữ ngang.}
 
 \subsection{Bay thay đổi lệnh góc}
 
 Trong đoạn $10$~s này, nhóm thay đổi lệnh góc roll và pitch. Vòng vận tốc góc dùng PID trên cả hai trục.
 
-\responseplot{experiment-moving-angles}{Góc đặt và góc ước lượng khi thay đổi lệnh roll và pitch.}
-
-\responseplot{experiment-moving-motor-thrust}{Mức ga và lệnh của bốn động cơ khi thay đổi lệnh góc.}
+\responseplot{experiment-moving}{Góc đặt, góc ước lượng, mức ga và lệnh động cơ trong lượt bay thay đổi lệnh góc.}
 
 \section{Đánh giá kết quả và hạn chế}
 

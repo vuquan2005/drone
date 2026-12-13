@@ -67,10 +67,18 @@ def attitude_session(directory):
     return Session(f"{ATTITUDE_DIRECTORY}/{directory}", ATTITUDE_ARCHIVE, *TUNING_WINDOW)
 
 
+def common_pid_session(model, axis):
+    return Session(
+        f"raw/mujoco/common-pid-ideal-imu-20261213/{model}-{axis}",
+        "raw/archive/mujoco-common-pid-ideal-imu-20261213.zip",
+        *TUNING_WINDOW,
+    )
+
+
 # These are the exact windows used for the analysis in Chapter 4.
 SIMULATIONS = {
-    "ideal": tuple(attitude_session(f"high-{axis}") for axis in AXES),
-    "nonideal": tuple(attitude_session(f"asymmetric-{axis}") for axis in AXES),
+    "ideal": tuple(common_pid_session("f450", axis) for axis in AXES),
+    "nonideal": tuple(common_pid_session("f450-asymmetric", axis) for axis in AXES),
 }
 EXPERIMENTS = {
     "stand": Session(

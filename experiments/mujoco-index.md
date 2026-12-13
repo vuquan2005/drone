@@ -1,6 +1,33 @@
 # Chỉ mục dữ liệu mô phỏng MuJoCo
 
-## Dữ liệu hiệu chỉnh dùng trong Chương 4
+## Đối chiếu hai mô hình với PID chung trong Chương 4
+
+Bốn lượt đối chiếu dùng IMU mô phỏng không cộng nhiễu BMI160 (`--ideal-imu`), MuJoCo 3.17.0 và cùng hệ số vòng vận tốc góc trên cả ba trục. Mỗi phiên có 550 mẫu góc từ 2 s đến trước 7,5 s. Tại bước lệnh đầu tiên từ 2,5 s đến trước 3,5 s, nội suy tuyến tính giữa hai mẫu góc MuJoCo liên tiếp tại lần đầu vượt mỗi ngưỡng 1,2° và 10,8°. Thời gian tăng là hiệu hai thời điểm này. Góc lớn nhất cũng lấy trong khoảng này.
+
+Bản lưu cục bộ là `experiments/raw/archive/mujoco-common-pid-ideal-imu-20261213.zip` với SHA-256 `2bae1fe4a00348e9556a93a51f7a1c0d00837fe45c1d6baed1c97138ca668a7b`. Nếu chưa có bản lưu, chạy từ gốc repo để tạo các phiên trong thư mục tạm và vẽ lại bốn đồ thị. Các nhóm dữ liệu khác vẫn lấy từ `experiments/`.
+
+```sh
+cmake -S simulations/controller_bridge -B build/controller_bridge
+cmake --build build/controller_bridge
+output=$(mktemp -d /tmp/common-pid.XXXXXX)
+for axis in roll pitch; do
+  for model in f450 f450-asymmetric; do
+    uv run --locked --no-dev --group simulation python -m simulations.mujoco.run_f450 build/controller_bridge/libdrone_control.so \
+      --headless --ideal-imu --log-state --duration-us 8000000 --mahony 0.25 0 0.10 \
+      --replay "simulations/mujoco/replays/f450-paired-$axis.csv" \
+      --model "simulations/mujoco/models/$model.xml" --attitude-kp 5.5 \
+      --rate-kp 0.15 0.15 0.15 --rate-ki 0.485 0.485 0.485 --rate-kd 0.0025 0.0025 0.0025 \
+      --session-dir "$output/raw/mujoco/common-pid-ideal-imu-20261213/$model-$axis"
+  done
+done
+mkdir -p experiments/raw/archive
+archive="$PWD/experiments/raw/archive/mujoco-common-pid-ideal-imu-20261213.zip"
+(cd "$output" && zip -q "$output/sessions.zip" raw/mujoco/common-pid-ideal-imu-20261213/*/telemetry.*)
+cp -n "$output/sessions.zip" "$archive"
+make report-plots
+```
+
+## Dữ liệu hiệu chỉnh và các lượt khảo sát trước đây
 
 Mọi chỉ số dùng khoảng từ 2 s đến trước 7,5 s. Các đường dẫn phiên trong bảng tính từ `experiments/raw/mujoco/`. Lệnh `make report-plots` đọc được dữ liệu từ thư mục phiên hoặc bản ZIP tương ứng trong `experiments/raw/archive/`.
 

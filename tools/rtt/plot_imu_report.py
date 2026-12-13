@@ -18,7 +18,8 @@ CONTROL = Path(__file__).resolve().parents[2] / "firmware/drone/Control"
 WINDOW = (0.5, 2.5)
 DISPLAY_WINDOW = (0.5, 0.75)
 SAMPLE_HZ = 800
-GYRO_ACCEL_CUTOFFS = ((40, 15), (80, 30), (120, 60))
+FIRMWARE_CUTOFFS = (80, 30)
+GYRO_ACCEL_CUTOFFS = ((40, 15), FIRMWARE_CUTOFFS, (120, 60))
 LPF_COLOURS = (BLUE, ORANGE, "#007A3D")
 LPF_LINE = {"linestyle": "-", "linewidth": 0.8}
 Vec = ct.c_float * 3
@@ -151,6 +152,26 @@ def replay_filter(library, time_us, samples, cutoffs, timeout_us):
     return result
 
 
+def gyro_bias_figure(output, capture):
+    fig = Figure(figsize=(6.4, 3.9), layout="constrained")
+    axes = fig.subplots(3, 1, sharex=True, sharey=True)
+    mask = capture.interval(*WINDOW)
+    time = capture.time_us[mask] / 1e6
+    traces = (
+        (capture.uncalibrated, "0.65", "Trước bù"),
+        (capture.calibrated, BLUE, "Sau bù"),
+    )
+    for column, (axis, name) in enumerate(zip(axes, "xyz")):
+        for samples, colour, label in traces:
+            axis.plot(time, samples[mask, column] * 1e3, color=colour, linewidth=0.65, label=label)
+        axis.axhline(0, color="0.25", linestyle="--", linewidth=0.65)
+        axis.set_ylabel(rf"$\omega_{name}$ ($10^{{-3}}$ rad/s)")
+        axis.grid(color="#dddddd", linewidth=0.5)
+    axes[-1].set(xlabel=TIME_LABEL, xlim=WINDOW)
+    axes[0].legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3, frameon=False)
+    save(fig, output, "imu-gyro-bias")
+
+
 def lpf_time_figure(output, capture, filtered_runs):
     fig = Figure(figsize=(6.4, 4.0), layout="constrained")
     axes = fig.subplots(2, 1, sharex=True)
@@ -207,6 +228,7 @@ def render_imu_figures(output, capture):
         f"IMU after calibration: mean={calibrated.mean(axis=0).tolist()}, "
         f"std={calibrated.std(axis=0, ddof=1).tolist()}"
     )
+    gyro_bias_figure(output, capture)
 
     step_time = np.arange(160) * (1_000_000 // SAMPLE_HZ)
     step = np.ones((len(step_time), 6))
@@ -233,5 +255,7 @@ def render_imu_figures(output, capture):
             print(
                 f"IMU LPF {cutoffs} Hz: std={deviation.tolist()}, RMS std={overall}, t90 (ms)={t90}"
             )
+            if cutoffs == FIRMWARE_CUTOFFS:
+                print(f"Gyro after compensation and LPF (rad/s): {filtered[mask, :3].mean(axis=0)}")
     lpf_time_figure(output, capture, filtered_runs)
     lpf_step_figure(output, step_time, step_runs)

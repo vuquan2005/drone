@@ -29,26 +29,27 @@ Gọi $e_k$ là sai số hoặc độ lệch tại mẫu thứ $k$ trên trục 
 
 \subsection{Đánh giá sai lệch điểm không của con quay}
 
-Khi bo điều khiển đứng yên và động cơ không hoạt động, vận tốc góc thực quanh mỗi trục xấp xỉ bằng $0$. Bảng~\ref{tab:imu-gyro-bias} so sánh giá trị trung bình của tín hiệu con quay trong cùng một đoạn $2$~s trước và sau khi áp dụng hệ số bù đã lưu trên STM32.
+Khi bo điều khiển đứng yên và động cơ không hoạt động, vận tốc góc quanh mỗi trục xấp xỉ bằng $0$. Nhóm dùng $1\,616$ mẫu BMI160 trong khoảng $0{,}5 \le t < 2{,}5$~s, tính từ mẫu đầu phiên đo. Mẫu đọc từ cảm biến được đổi sang rad/s và chuyển về hệ trục thân FRD (trước, phải, xuống). Trên cùng cửa sổ, \fref{fig:imu-gyro-bias} và Bảng~\ref{tab:imu-gyro-bias} đối chiếu vận tốc góc trước và sau khi trừ hệ số bù.
+
+\responseplot{imu}{imu-gyro-bias}{Vận tốc góc trên ba trục trước và sau bù khi bo đứng yên. Đường ngang nét đứt đánh dấu mức $0$.}
 
 \begin{table}[H]
 	\centering
-	\caption{Tín hiệu con quay khi đứng yên, đơn vị $10^{-3}\,\mathrm{rad/s}$.}
+	\caption{Trung bình vận tốc góc khi đứng yên, đơn vị $10^{-3}\,\mathrm{rad/s}$.}
 	\label{tab:imu-gyro-bias}
 	\begin{thesistable}{colspec={X[0.5,c] X[c] X[c]}}
-		Trục & Trung bình trước khi bù & Trung bình sau khi bù \\
+		Trục & Trước bù & Sau bù \\
 		$x$ & $-2{,}810$ & $-0{,}318$ \\
 		$y$ & $-4{,}932$ & $-0{,}082$ \\
 		$z$ & $-5{,}672$ & $+0{,}241$ \\
 	\end{thesistable}
 \end{table}
 
-
-Để tạo chuỗi nhiễu cho thí nghiệm phát lại dữ liệu IMU đánh giá bộ lọc bù, nhóm dùng toàn bộ phiên đo tĩnh. Sau khi hiệu chuẩn, nhóm trừ giá trị trung bình toàn phiên trên từng trục của con quay và gia tốc kế để loại bỏ sai lệch tĩnh còn lại và thành phần trọng lực.
+Hệ số bù được xác định từ cửa sổ đứng yên $3$~s ở lần hiệu chuẩn trước. Theo công thức~\eqref{eq:background-gyro-bias-correction}, trung bình sau bù bằng chênh lệch giữa trung bình của đoạn đánh giá và hệ số đã lưu. Chẳng hạn, trên trục $x$, trung bình và hệ số lần lượt xấp xỉ $-2{,}810$ và $-2{,}492$, cùng theo đơn vị $10^{-3}\,\mathrm{rad/s}$, nên còn dư $-0{,}318$.
 
 \subsection{Ảnh hưởng của bộ lọc thông thấp phần mềm}
 
-Nhóm phát lại cùng một chuỗi dữ liệu đo tĩnh đã hiệu chuẩn cho ba cấu hình bộ lọc thông thấp (LPF), giữ nguyên khoảng thời gian giữa các mẫu. Các cặp tần số cắt được ghi theo thứ tự con quay/gia tốc kế.\ \fref{fig:imu-lpf-time} biểu diễn độ lệch so với giá trị trung bình trước lọc của từng cảm biến trên đoạn minh họa.
+Nhóm phát lại chuỗi mẫu IMU đã hiệu chuẩn bằng mã C của bộ lọc thông thấp (LPF) trong firmware. Bộ lọc dùng tần số lấy mẫu danh định $800$~Hz và khoảng thời gian thực giữa các lần đọc trên STM32. Nhóm chạy bộ lọc từ mẫu đầu phiên rồi lấy đoạn $0{,}5 \le t < 2{,}5$~s để tính trung bình và độ lệch chuẩn. Các cặp tần số cắt được ghi theo thứ tự con quay/gia tốc kế. Trên đoạn minh họa ở \fref{fig:imu-lpf-time}, mỗi tín hiệu được biểu diễn theo độ lệch so với trung bình trước lọc của cảm biến tương ứng.
 
 \responseplot{imu}{imu-lpf-time}{Tín hiệu con quay (trên) và gia tốc kế (dưới) theo trục $x$ trước và sau LPF.}
 
@@ -56,6 +57,8 @@ Với mỗi cảm biến, nhóm tính độ lệch chuẩn mẫu $\sigma_x$, $\s
 \[
 	\sigma_{\text{gộp}}=\sqrt{\frac{\sigma_x^2+\sigma_y^2+\sigma_z^2}{3}}.
 \]
+
+Với tần số cắt $80$~Hz, trung bình sau lọc trên ba trục $x$, $y$, $z$ lần lượt là $-0{,}318$, $-0{,}083$ và $+0{,}243$, cùng theo đơn vị $10^{-3}\,\mathrm{rad/s}$. Các giá trị này gần với trung bình sau bù trong Bảng~\ref{tab:imu-gyro-bias} vì bộ lọc con quay có hệ số khuếch đại bằng $1$ tại tần số $0$~Hz.
 
 Ở tần số lấy mẫu $800$~Hz, nhóm đo $t_{90}$ từ lúc đặt bước đơn vị đến mẫu đầu ra đầu tiên đạt ít nhất $90\%$ giá trị xác lập (\fref{fig:imu-lpf-step}).
 
@@ -78,7 +81,7 @@ Cặp $40/15$~Hz giảm dao động nhiều nhất (Bảng~\ref{tab:imu-lpf-cuto
 
 \subsection{Đánh giá bộ lọc bù}
 
-Nhóm ghi hai chuỗi IMU ở $800$~Hz từ mô hình F450 không lý tưởng trong MuJoCo, một lượt đổi lệnh roll và một lượt đổi lệnh pitch. Với mỗi lượt, nhóm cộng nhiễu BMI160 đã trừ trung bình vào dữ liệu mô phỏng rồi phát lại cùng chuỗi mẫu cho cả ba cấu hình của bộ lọc bù.
+Nhóm tạo chuỗi nhiễu BMI160 bằng cách trừ trung bình toàn phiên đo tĩnh trên mỗi trục sau hiệu chuẩn để loại phần dư tĩnh và trọng lực. Nhóm cộng nhiễu này vào hai chuỗi IMU $800$~Hz từ mô hình F450 không lý tưởng trong MuJoCo, một lượt đổi lệnh roll và một lượt đổi lệnh pitch, rồi phát lại mỗi chuỗi cho cả ba cấu hình của bộ lọc bù.
 
 Ba giá trị của hệ số tỉ lệ $k_P$ được khảo sát là $0{,}25$, $1{,}00$ và $2{,}00\,\mathrm{s}^{-1}$. Hệ số tích phân bằng $0$ và khoảng độ lớn gia tốc cho phép hiệu chỉnh là $0{,}90g$ đến $1{,}10g$. Trên trục đổi lệnh, nhóm đối chiếu góc ước lượng với góc từ trạng thái MuJoCo tại cùng thời điểm. Mỗi lượt có $550$ cặp mẫu góc ở $100$~Hz từ $2$~s đến trước $7{,}5$~s.
 

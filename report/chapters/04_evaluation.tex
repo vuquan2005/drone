@@ -163,7 +163,7 @@ Với cùng mức ga $u_{\mathrm{ga}}$, lệnh lực đẩy chuẩn hóa $u_{f,i
 
 Khi thử trên bộ gá và khi bay, STM32 trên cụm điều khiển (\fref{fig:design-control-assembly}) ghi góc ước lượng ở khoảng $100$~mẫu/s và tín hiệu vòng trong ở khoảng $20$~mẫu/s.
 
-Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimbal}), góc đặt roll, pitch và vận tốc yaw đặt đều bằng $0$. Cả ba trục dùng bộ điều khiển P với $K_P=0{,}10$~s/rad và giới hạn vận tốc đặt $\pm2{,}00$~rad/s. Hai lượt dùng hai bộ hệ số hiệu chuẩn IMU khác nhau.
+Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimbal}), góc đặt roll và pitch đều bằng $0^\circ$, còn vận tốc góc yaw đặt bằng $0$~rad/s. Vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}00\,\mathrm{s}^{-1}$ để tạo lệnh vận tốc góc roll và pitch. Vận tốc góc dùng $K_P=0{,}10$~s/rad, và trên mỗi trục giới hạn ở $\pm2{,}00$~rad/s.
 
 \begin{figure}[H]
 	\centering
@@ -183,13 +183,9 @@ Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimb
 
 \subsection{Gimbal trụ đứng}
 
-Góc pitch ước lượng dao động từ $-25{,}13^\circ$ đến $+34{,}67^\circ$. Gần cuối đoạn, khi mức ga giảm, góc roll ước lượng lệch tới $-35{,}18^\circ$ (\fref{fig:experiment-stand-angles}).
-
 \responseplot{experiment-stand-angles}{Góc đặt và góc ước lượng trên gimbal trụ đứng.}
 
 \responseplot{experiment-stand-rates}{Vận tốc góc yêu cầu, đặt và đo trên gimbal trụ đứng.}
-
-Gần cuối đoạn, lệnh vận tốc roll đạt giới hạn $+2{,}00$~rad/s và một số lệnh động cơ chạm biên dưới (\fref{fig:experiment-stand-rates} và \fref{fig:experiment-stand-pid-motors}).
 
 \responseplot{experiment-stand-pid-motors}{Đầu ra bộ điều khiển P, mức ga và lệnh động cơ trên gimbal trụ đứng.}
 
@@ -197,13 +193,9 @@ Gần cuối đoạn, lệnh vận tốc roll đạt giới hạn $+2{,}00$~rad/
 
 \responseplot{experiment-frame-angles}{Góc đặt và góc ước lượng trong lượt thử trên gimbal khung vuông.}
 
-Ở lượt thử trên khung vuông, độ lệch trung bình là $+1{,}03^\circ$ ở roll và $+1{,}11^\circ$ ở pitch. Giá trị pitch lớn nhất là $+5{,}47^\circ$ gần cuối đoạn (\fref{fig:experiment-frame-angles}).
-
 \responseplot{experiment-frame-rates}{Vận tốc góc yêu cầu, đặt và đo trên gimbal khung vuông.}
 
 \responseplot{experiment-frame-pid-motors}{Đầu ra bộ điều khiển P, mức ga và lệnh động cơ trên gimbal khung vuông.}
-
-Tại $6{,}37$~s, vận tốc roll đạt $+7{,}33$~rad/s và lệnh động cơ M3 chạm $0$ (\fref{fig:experiment-frame-rates} và \fref{fig:experiment-frame-pid-motors}). Với chu kỳ ghi khoảng $50$~ms, nhật ký vòng trong chưa cho biết chính xác thời gian kéo dài của biến động này.
 
 \section{Thực nghiệm bay}
 
@@ -222,8 +214,6 @@ Trong hai đoạn ghi dài $10$~s, góc đặt roll và pitch đều bằng $0^\
 
 \responseplot{experiment-flight-angles}{Góc đặt và góc ước lượng khi giữ ngang với bộ điều khiển PID.}
 
-Ở lượt dùng P, góc roll ước lượng chủ yếu lệch về phía âm và góc pitch lệch về phía dương. Ở lượt dùng PID, góc roll nằm trong khoảng $-0{,}44^\circ$ đến $+0{,}53^\circ$, còn góc pitch từ $+0{,}18^\circ$ đến $+1{,}01^\circ$. Hai hình dùng thang đo góc khác nhau.
-
 \responseplot{experiment-flight-rates}{Vận tốc góc yêu cầu, vận tốc đặt và vận tốc đo trong lượt giữ ngang dùng PID.}
 
 \responseplot{experiment-flight-pid-motors}{Đầu ra vòng vận tốc góc, mức ga và lệnh động cơ trong lượt giữ ngang dùng PID.}
@@ -233,8 +223,6 @@ Trong hai đoạn ghi dài $10$~s, góc đặt roll và pitch đều bằng $0^\
 Trong đoạn $10$~s này, nhóm thay đổi lệnh góc roll và pitch. Vòng vận tốc góc dùng PID trên cả hai trục.
 
 \responseplot{experiment-moving-angles}{Góc đặt và góc ước lượng khi thay đổi lệnh roll và pitch.}
-
-Từ khoảng $5$ đến $9$~s, góc đặt roll gần $-20^\circ$ nhưng góc ước lượng nhiều lần lệch khỏi mức đặt (\fref{fig:experiment-moving-angles}). Trong toàn đoạn, $155$ trên $200$ mẫu ghi có ít nhất một lệnh động cơ chạm $0$ hoặc $1$ (\fref{fig:experiment-moving-motor-thrust}).
 
 \responseplot{experiment-moving-motor-thrust}{Mức ga và lệnh của bốn động cơ khi thay đổi lệnh góc.}
 

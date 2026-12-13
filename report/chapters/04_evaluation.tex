@@ -133,7 +133,9 @@ Hai trục roll và pitch có đáp ứng tương đối giống nhau. Sự sai 
 
 \responseplot{simulation}{mujoco-nonideal-pitch}{Đáp ứng khi đổi lệnh pitch trên mô hình không lý tưởng.}
 
-Với cùng bộ điều khiển và kịch bản lệnh, RMSE bám góc trong khoảng $2 \le t < 7{,}5$~s của mô hình lý tưởng và mô hình không lý tưởng lần lượt là $4{,}13^\circ$ và $4{,}15^\circ$ ở lượt roll. Ở lượt pitch, RMSE giảm từ $4{,}15^\circ$ xuống $4{,}02^\circ$ trên mô hình không lý tưởng. Trong $0{,}5$~s cuối, khi góc đặt đã trở về $0^\circ$, chênh lệch trung bình giữa lệnh động cơ lớn nhất và nhỏ nhất gần bằng $0$ ở mô hình lý tưởng và xấp xỉ $7{,}2$ điểm phần trăm ở mô hình không lý tưởng. Như vậy, trong các lượt thử này, sai số bám góc của hai mô hình gần nhau, còn bộ điều khiển duy trì chênh lệch lệnh giữa các động cơ để bù bất đối xứng.
+Với cùng bộ điều khiển và kịch bản lệnh, RMSE bám góc trong khoảng $2 \le t < 7{,}5$~s của mô hình lý tưởng và mô hình không lý tưởng lần lượt là $4{,}13^\circ$ và $4{,}15^\circ$ ở lượt roll. Ở lượt pitch, RMSE giảm từ $4{,}15^\circ$ xuống $4{,}02^\circ$ trên mô hình không lý tưởng.
+
+Trong $0{,}5$~s cuối, khi góc đặt đã trở về $0^\circ$, sai số pitch trung bình tính từ trạng thái MuJoCo trong lượt đổi lệnh pitch lần lượt là $+0{,}009^\circ$ và $-0{,}726^\circ$ ở mô hình lý tưởng và không lý tưởng. Trong cùng khoảng thời gian, chênh lệch trung bình giữa lệnh động cơ lớn nhất và nhỏ nhất gần bằng $0$ ở mô hình lý tưởng và xấp xỉ $7{,}2$ điểm phần trăm ở mô hình không lý tưởng. Trong các lượt thử này, độ bất đối xứng thể hiện qua độ lệch pitch còn lại và chênh lệch lệnh động cơ khi trở về lệnh giữ ngang.
 
 \section{Thực nghiệm trên bộ gá}
 \label{sec:evaluation-model-setup}
@@ -188,7 +190,7 @@ Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimb
 
 Hai lượt bay sử dụng mô hình quadrotor, mỗi lượt được đánh giá trên một đoạn $10$~s, với $t=0$ là đầu đoạn khảo sát.
 
-Trong cả hai lượt, vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}14\,\mathrm{s}^{-1}$. Bộ ước lượng Mahony dùng $K_{P,\mathrm{M}}=2{,}00\,\mathrm{s}^{-1}$ và hệ số tích phân bằng $0$. Giới hạn góc nghiêng đặt là $25^\circ$ ở lượt giữ ngang và $20^\circ$ ở lượt đổi lệnh. Lệnh vận tốc góc trên mỗi trục được giới hạn lần lượt ở $\pm2{,}00$ và $\pm1{,}134$~rad/s.
+Trong cả hai lượt, vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}14\,\mathrm{s}^{-1}$. Bộ lọc bù dùng $k_P=2{,}00\,\mathrm{s}^{-1}$ và hệ số tích phân bằng $0$. Giới hạn góc nghiêng đặt là $25^\circ$ ở lượt giữ ngang và $20^\circ$ ở lượt đổi lệnh. Lệnh vận tốc góc trên mỗi trục được giới hạn lần lượt ở $\pm2{,}00$ và $\pm1{,}134$~rad/s.
 
 Các hệ số vòng vận tốc góc được lấy từ cấu hình ghi trong từng phiên bay (Bảng~\ref{tab:flight-rate-gains}). Cả hai lượt dùng hằng số thời gian lọc nhánh D là $8$~ms trên roll và pitch, và giới hạn độ lớn thành phần tích phân ở $0{,}10$ trên cả ba trục.
 

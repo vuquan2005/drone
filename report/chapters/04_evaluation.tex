@@ -2,12 +2,12 @@
 \chapter{THỰC NGHIỆM VÀ ĐÁNH GIÁ}
 \label{chap:evaluation}
 
-\newcommand{\responseplot}[3]{%
+\newcommand{\responseplot}[4][\linewidth]{%
 	\begin{figure}[H]
 		\centering
 		\captionsetup{skip=3pt}
-		\includegraphics[width=\linewidth]{figures/ch04/#1/#2.pdf}
-		\caption{#3}\label{fig:#2}
+		\includegraphics[width=#1]{figures/ch04/#2/#3.pdf}
+		\caption{#4}\label{fig:#3}
 	\end{figure}%
 }
 
@@ -29,27 +29,27 @@ Gọi $e_k$ là sai số hoặc độ lệch tại mẫu thứ $k$ trên trục 
 
 \subsection{Đánh giá sai lệch điểm không của con quay}
 
-Khi bo điều khiển đứng yên và động cơ không hoạt động, vận tốc góc thực quanh mỗi trục xấp xỉ bằng $0$. Bảng~\ref{tab:imu-gyro-bias} so sánh giá trị trung bình của tín hiệu con quay trong cùng một đoạn $2$~s trước và sau khi áp dụng hệ số bù đã lưu trên STM32.
+Khi bo điều khiển đứng yên và động cơ không hoạt động, vận tốc góc quanh mỗi trục xấp xỉ bằng $0$. Nhóm dùng $1\,616$ mẫu BMI160 trong khoảng $0{,}5 \le t < 2{,}5$~s, tính từ mẫu đầu phiên đo. Mẫu đọc từ cảm biến được đổi sang rad/s và chuyển về hệ trục thân FRD (trước, phải, xuống). Trên cùng cửa sổ, \fref{fig:imu-gyro-bias} và Bảng~\ref{tab:imu-gyro-bias} đối chiếu vận tốc góc trước và sau khi trừ hệ số bù.
+
+\responseplot{imu}{imu-gyro-bias}{Vận tốc góc trên ba trục trước và sau bù khi bo đứng yên. Đường ngang nét đứt đánh dấu mức $0$.}
 
 \begin{table}[H]
 	\centering
-	\caption{Tín hiệu con quay khi đứng yên, đơn vị $10^{-3}\,\mathrm{rad/s}$.}
+	\caption{Trung bình vận tốc góc khi đứng yên, đơn vị $10^{-3}\,\mathrm{rad/s}$.}
 	\label{tab:imu-gyro-bias}
 	\begin{thesistable}{colspec={X[0.5,c] X[c] X[c]}}
-		Trục & Trung bình trước khi bù & Trung bình sau khi bù \\
+		Trục & Trước bù & Sau bù \\
 		$x$ & $-2{,}810$ & $-0{,}318$ \\
 		$y$ & $-4{,}932$ & $-0{,}082$ \\
 		$z$ & $-5{,}672$ & $+0{,}241$ \\
 	\end{thesistable}
 \end{table}
 
-Sau khi bù, độ lớn sai lệch trên mỗi trục đều dưới $0{,}32\times 10^{-3}\,\mathrm{rad/s}$.
-
-Để mô phỏng nhiễu cảm biến trong MuJoCo, nhóm dùng toàn bộ phiên đo tĩnh. Sau khi hiệu chuẩn, nhóm trừ giá trị trung bình toàn phiên trên từng trục của con quay và gia tốc kế để loại bỏ sai lệch tĩnh còn lại và thành phần trọng lực.
+Hệ số bù được xác định từ cửa sổ đứng yên $3$~s ở lần hiệu chuẩn trước. Theo công thức~\eqref{eq:background-gyro-bias-correction}, trung bình sau bù bằng chênh lệch giữa trung bình của đoạn đánh giá và hệ số đã lưu. Chẳng hạn, trên trục $x$, trung bình và hệ số lần lượt xấp xỉ $-2{,}810$ và $-2{,}492$, cùng theo đơn vị $10^{-3}\,\mathrm{rad/s}$, nên còn dư $-0{,}318$.
 
 \subsection{Ảnh hưởng của bộ lọc thông thấp phần mềm}
 
-Nhóm phát lại cùng một chuỗi dữ liệu đo tĩnh đã hiệu chuẩn cho ba cấu hình bộ lọc thông thấp (LPF), giữ nguyên khoảng thời gian giữa các mẫu. Các cặp tần số cắt được ghi theo thứ tự con quay/gia tốc kế.\ \fref{fig:imu-lpf-time} biểu diễn độ lệch so với giá trị trung bình trước lọc của từng cảm biến trên đoạn minh họa.
+Nhóm phát lại chuỗi mẫu IMU đã hiệu chuẩn bằng mã C của bộ lọc thông thấp (LPF) trong firmware. Bộ lọc dùng tần số lấy mẫu danh định $800$~Hz và khoảng thời gian thực giữa các lần đọc trên STM32. Nhóm chạy bộ lọc từ mẫu đầu phiên rồi lấy đoạn $0{,}5 \le t < 2{,}5$~s để tính trung bình và độ lệch chuẩn. Các cặp tần số cắt được ghi theo thứ tự con quay/gia tốc kế. Trên đoạn minh họa ở \fref{fig:imu-lpf-time}, mỗi tín hiệu được biểu diễn theo độ lệch so với trung bình trước lọc của cảm biến tương ứng.
 
 \responseplot{imu}{imu-lpf-time}{Tín hiệu con quay (trên) và gia tốc kế (dưới) theo trục $x$ trước và sau LPF.}
 
@@ -57,6 +57,8 @@ Với mỗi cảm biến, nhóm tính độ lệch chuẩn mẫu $\sigma_x$, $\s
 \[
 	\sigma_{\text{gộp}}=\sqrt{\frac{\sigma_x^2+\sigma_y^2+\sigma_z^2}{3}}.
 \]
+
+Với tần số cắt $80$~Hz, trung bình sau lọc trên ba trục $x$, $y$, $z$ lần lượt là $-0{,}318$, $-0{,}083$ và $+0{,}243$, cùng theo đơn vị $10^{-3}\,\mathrm{rad/s}$. Các giá trị này gần với trung bình sau bù trong Bảng~\ref{tab:imu-gyro-bias} vì bộ lọc con quay có hệ số khuếch đại bằng $1$ tại tần số $0$~Hz.
 
 Ở tần số lấy mẫu $800$~Hz, nhóm đo $t_{90}$ từ lúc đặt bước đơn vị đến mẫu đầu ra đầu tiên đạt ít nhất $90\%$ giá trị xác lập (\fref{fig:imu-lpf-step}).
 
@@ -75,11 +77,11 @@ Với mỗi cảm biến, nhóm tính độ lệch chuẩn mẫu $\sigma_x$, $\s
 	\end{thesistable}
 \end{table}
 
-Nhóm chọn cặp $80/30$~Hz cho bộ điều khiển vì cấu hình này đáp ứng nhanh hơn so với $40/15$~Hz và giảm dao động nhiều hơn so với $120/60$~Hz (Bảng~\ref{tab:imu-lpf-cutoffs}). So với trước lọc, độ lệch chuẩn gộp giảm $24{,}2\%$ ở con quay và $29{,}0\%$ ở gia tốc kế. Thời gian $t_{90}$ tương ứng của hai bộ lọc là $3{,}75$~ms và $13{,}75$~ms.
+Cặp $40/15$~Hz giảm dao động nhiều nhất (Bảng~\ref{tab:imu-lpf-cutoffs}). Với cặp $80/30$~Hz, $t_{90}$ giảm hơn một nửa trên cả hai cảm biến. Tăng lên $120/60$~Hz chỉ rút ngắn thêm một chu kỳ lấy mẫu ($1{,}25$~ms) ở con quay nhưng làm tăng dao động trên cả hai cảm biến. Nhóm chọn $80/30$~Hz để duy trì đáp ứng nhanh của bộ lọc con quay. So với trước lọc, độ lệch chuẩn gộp giảm $24{,}2\%$ ở con quay và $29{,}0\%$ ở gia tốc kế.
 
 \subsection{Đánh giá bộ lọc bù}
 
-Nhóm ghi hai chuỗi IMU ở $800$~Hz từ mô hình F450 không lý tưởng trong MuJoCo, một lượt đổi lệnh roll và một lượt đổi lệnh pitch. Với mỗi lượt, nhóm cộng nhiễu BMI160 đã trừ trung bình vào dữ liệu mô phỏng rồi phát lại cùng chuỗi mẫu cho cả ba cấu hình của bộ lọc bù.
+Nhóm tạo chuỗi nhiễu BMI160 bằng cách trừ trung bình toàn phiên đo tĩnh trên mỗi trục sau hiệu chuẩn để loại phần dư tĩnh và trọng lực. Nhóm cộng nhiễu này vào hai chuỗi IMU $800$~Hz từ mô hình F450 không lý tưởng trong MuJoCo, một lượt đổi lệnh roll và một lượt đổi lệnh pitch, rồi phát lại mỗi chuỗi cho cả ba cấu hình của bộ lọc bù.
 
 Ba giá trị của hệ số tỉ lệ $k_P$ được khảo sát là $0{,}25$, $1{,}00$ và $2{,}00\,\mathrm{s}^{-1}$. Hệ số tích phân bằng $0$ và khoảng độ lớn gia tốc cho phép hiệu chỉnh là $0{,}90g$ đến $1{,}10g$. Trên trục đổi lệnh, nhóm đối chiếu góc ước lượng với góc từ trạng thái MuJoCo tại cùng thời điểm. Mỗi lượt có $550$ cặp mẫu góc ở $100$~Hz từ $2$~s đến trước $7{,}5$~s.
 
@@ -107,19 +109,7 @@ Trong hai lượt phát lại, $k_P=0{,}25\,\mathrm{s}^{-1}$ cho RMSE nhỏ nh�
 
 Nhóm so sánh hai mô hình F450 để đánh giá ảnh hưởng kết hợp của độ lệch trọng tâm và chênh lệch lực đẩy giữa các động cơ. So với mô hình lý tưởng, mô hình không lý tưởng có trọng tâm dịch $10$~mm về trước và $7$~mm sang trái. Giới hạn lực đẩy của từng động cơ thay đổi như mô tả ở Mục~\ref{sec:design-mujoco}.
 
-Cả hai mô hình dùng cùng chuỗi nhiễu BMI160 và cùng hệ số của bộ lọc bù $k_P=0{,}25\,\mathrm{s}^{-1}$. Vòng tư thế dùng $K_{P,\mathrm{góc}}=5{,}50\,\mathrm{s}^{-1}$ và giới hạn vận tốc góc đặt ở $\pm1{,}50$~rad/s. Các hệ số PID trong Bảng~\ref{tab:mujoco-rate-pid} ứng với đầu ra chuẩn hóa $u_{\tau,j}$ của vòng vận tốc góc trên trục $j$.
-
-\begin{table}[H]
-	\centering
-	\caption{Hệ số PID vòng vận tốc góc dùng cho cả hai mô hình F450.}
-	\label{tab:mujoco-rate-pid}
-	\begin{thesistable}{colspec={X[c] X[c] X[c] X[c]}}
-		Trục & $K_P$ (s/rad) & $K_I$ (1/rad) & $K_D$ (s$^2$/rad) \\
-		Roll & $0{,}150$ & $0{,}485$ & $0{,}00250$ \\
-		Pitch & $0{,}150$ & $0{,}504$ & $0{,}00254$ \\
-		Yaw & $0{,}154$ & $0{,}973$ & $0{,}00250$ \\
-	\end{thesistable}
-\end{table}
+Trong cả bốn lượt thử, nhóm sử dụng tín hiệu IMU từ MuJoCo mà không cộng nhiễu đo từ BMI160. Cả hai mô hình giữ nguyên bộ lọc thông thấp và bộ lọc bù với $k_P=0{,}25\,\mathrm{s}^{-1}$. Vòng tư thế dùng $K_{P,\mathrm{góc}}=5{,}50\,\mathrm{s}^{-1}$ và giới hạn vận tốc góc đặt ở $\pm1{,}50$~rad/s. Bộ hệ số PID cho vòng vận tốc góc roll, pitch và yaw trên cả hai mô hình là $K_P=0{,}150$~s/rad, $K_I=0{,}485$~rad$^{-1}$ và $K_D=0{,}00250$~s$^2$/rad.
 
 Mỗi lượt bắt đầu khi thân nằm ngang, đứng yên ở độ cao $0{,}5$~m. Nhóm thử riêng từng trục roll và pitch. Từ $2{,}5$~s, góc đặt trên trục khảo sát lần lượt chuyển sang $+12^\circ$, $0^\circ$, $-12^\circ$ và $0^\circ$, mỗi lần cách nhau $1$~s. Góc đặt trên trục còn lại và vận tốc yaw đặt đều bằng $0$.
 
@@ -133,40 +123,26 @@ Mỗi hình trình bày một lượt mô phỏng, gồm đồ thị góc, vận
 
 \responseplot{simulation}{mujoco-ideal-pitch}{Đáp ứng khi đổi lệnh pitch trên mô hình lý tưởng.}
 
+Sau mỗi lần đổi lệnh, vận tốc góc tăng theo chiều quay yêu cầu rồi giảm về gần $0$~rad/s khi góc ước lượng tiến gần góc đặt. Lệnh lực đẩy của bốn động cơ tách thành hai hướng rồi trở về gần giá trị ga khi mô hình ổn định.
+
+Hai trục roll và pitch có đáp ứng tương đối giống nhau. Sự sai lệch nhỏ về thời gian đáp ứng và quá độ do momen quán tính quanh trục pitch lớn hơn roll. Điều này xảy ra do phân bổ khối lượng dọc trục $x$ lớn hơn trục $y$.
+
 \subsection{Mô hình không lý tưởng}
 
 \responseplot{simulation}{mujoco-nonideal-roll}{Đáp ứng khi đổi lệnh roll trên mô hình không lý tưởng.}
 
 \responseplot{simulation}{mujoco-nonideal-pitch}{Đáp ứng khi đổi lệnh pitch trên mô hình không lý tưởng.}
 
-\subsection{So sánh hai mô hình}
+Với cùng bộ điều khiển và kịch bản lệnh, RMSE bám góc trong khoảng $2 \le t < 7{,}5$~s của mô hình lý tưởng và mô hình không lý tưởng lần lượt là $4{,}13^\circ$ và $4{,}15^\circ$ ở lượt roll. Ở lượt pitch, RMSE giảm từ $4{,}15^\circ$ xuống $4{,}02^\circ$ trên mô hình không lý tưởng.
 
-\begin{table}[H]
-	\centering
-	\caption{Sai số góc trên trục đổi lệnh của hai mô hình F450.}
-	\label{tab:mujoco-paired-rmse}
-	\begin{thesistable}{colspec={X[1.4,l] X[0.7,c] X[c] X[c]}}
-		Mô hình & Trục & RMSE bám lệnh (°) & RMSE ước lượng (°) \\
-		Lý tưởng & Roll & $4{,}12$ & $1{,}53$ \\
-		Không lý tưởng & Roll & $4{,}16$ & $1{,}55$ \\
-		Lý tưởng & Pitch & $4{,}12$ & $1{,}46$ \\
-		Không lý tưởng & Pitch & $4{,}00$ & $1{,}21$ \\
-	\end{thesistable}
-\end{table}
+Trong $0{,}5$~s cuối, khi góc đặt đã trở về $0^\circ$, sai số pitch trung bình tính từ trạng thái MuJoCo trong lượt đổi lệnh pitch lần lượt là $+0{,}009^\circ$ và $-0{,}726^\circ$ ở mô hình lý tưởng và không lý tưởng. Trong cùng khoảng thời gian, chênh lệch trung bình giữa lệnh động cơ lớn nhất và nhỏ nhất gần bằng $0$ ở mô hình lý tưởng và xấp xỉ $7{,}2$ điểm phần trăm ở mô hình không lý tưởng. Trong các lượt thử này, độ bất đối xứng thể hiện qua độ lệch pitch còn lại và chênh lệch lệnh động cơ khi trở về lệnh giữ ngang.
 
-RMSE bám lệnh của hai mô hình gần nhau trên cả hai trục (Bảng~\ref{tab:mujoco-paired-rmse}). Sau khi góc đặt trở về $0^\circ$, góc pitch trung bình trong giây cuối là $-0{,}13^\circ$ ở mô hình lý tưởng và $-1{,}06^\circ$ ở mô hình không lý tưởng (\fref{fig:mujoco-ideal-pitch} và \fref{fig:mujoco-nonideal-pitch}).
-
-Vận tốc roll và pitch thay đổi mạnh nhất ngay sau mỗi lần đổi lệnh góc rồi trở về gần $0$~rad/s. Trong cả bốn lượt, độ lớn vận tốc yaw sau lọc đều dưới $0{,}006$~rad/s.
-
-Với cùng mức ga $u_{\mathrm{ga}}$, lệnh lực đẩy chuẩn hóa $u_{f,i}$ của bốn động cơ nằm trong khoảng $0{,}33$--$0{,}50$ trên mô hình lý tưởng và $0{,}29$--$0{,}54$ trên mô hình không lý tưởng. Toàn bộ lệnh nằm trong khoảng giữa hai biên $0$ và $1$.
-
-\clearpage
 \section{Thực nghiệm trên bộ gá}
 \label{sec:evaluation-model-setup}
 
 Khi thử trên bộ gá và khi bay, STM32 trên cụm điều khiển (\fref{fig:design-control-assembly}) ghi góc ước lượng ở khoảng $100$~mẫu/s và tín hiệu vòng trong ở khoảng $20$~mẫu/s.
 
-Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimbal}), góc đặt roll và pitch đều bằng $0^\circ$, còn vận tốc góc yaw đặt bằng $0$~rad/s. Vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}00\,\mathrm{s}^{-1}$ để tạo lệnh vận tốc góc roll và pitch. Vận tốc góc dùng $K_P=0{,}10$~s/rad, và trên mỗi trục giới hạn ở $\pm2{,}00$~rad/s.
+Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimbal}), góc đặt roll và pitch đều bằng $0^\circ$, còn vận tốc góc yaw đặt bằng $0$~rad/s. Vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}00\,\mathrm{s}^{-1}$ để tạo lệnh vận tốc góc roll và pitch. Vòng vận tốc góc dùng bộ điều khiển P với $K_P=0{,}10$~s/rad trên cả ba trục, với lệnh vận tốc góc giới hạn ở $\pm2{,}00$~rad/s trên mỗi trục. Mốc $t=0$ trên mỗi đồ thị tương ứng với đầu đoạn khảo sát của lượt thử.
 
 \begin{figure}[H]
 	\centering
@@ -186,11 +162,15 @@ Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimb
 
 \subsection{Gimbal trụ đứng}
 
-\responseplot{gimbal}{experiment-stand}{Góc, vận tốc góc, đầu ra bộ điều khiển P và lệnh động cơ cùng mức ga trên gimbal trụ đứng.}
+\responseplot[0.79\linewidth]{gimbal}{experiment-stand}{Góc, vận tốc góc, đầu ra bộ điều khiển P và lệnh động cơ cùng mức ga trên gimbal trụ đứng.}
+
+Đoạn khảo sát trên gimbal trụ đứng kéo dài $25$~s. Trong khoảng từ $7$ đến $10$~s, góc pitch ước lượng dao động mạnh và có lúc vượt $30^\circ$ (\fref{fig:experiment-stand}). Từ khoảng $17$~s, mức ga giảm dần, góc pitch trở về gần $0^\circ$ trong khi góc roll lệch dần về phía âm. Cuối đoạn, lệnh vận tốc góc roll đạt giới hạn dương nhưng góc roll vẫn giảm. Diễn biến này cho thấy khả năng hiệu chỉnh roll suy giảm ở mức ga thấp trong điều kiện thử trên bộ gá.
 
 \subsection{Gimbal khung vuông}
 
-\responseplot{gimbal}{experiment-frame}{Góc, vận tốc góc, đầu ra bộ điều khiển P và lệnh động cơ cùng mức ga trên gimbal khung vuông.}
+\responseplot[0.79\linewidth]{gimbal}{experiment-frame}{Góc, vận tốc góc, đầu ra bộ điều khiển P và lệnh động cơ cùng mức ga trên gimbal khung vuông.}
+
+Đoạn khảo sát trên gimbal khung vuông kéo dài $6{,}6$~s, với mức ga tăng dần ở đầu đoạn. Tại thời điểm $2{,}83$~s, mô hình chịu tác động từ bên ngoài và góc roll ước lượng tăng lên khoảng $3{,}3^\circ$ rồi giảm về gần $2^\circ$ (\fref{fig:experiment-frame}). Trong phần lớn thời gian sau đó, góc pitch ước lượng duy trì ở phía dương so với lệnh $0^\circ$. Vị trí tương đối giữa trọng tâm mô hình và trục quay của bộ gá có thể góp phần gây ra độ lệch pitch.
 
 \section{Thực nghiệm bay}
 
@@ -208,17 +188,38 @@ Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimb
 	\label{fig:experiment-flight-photo}
 \end{figure}
 
-Trong lượt bay giữ ngang, nhóm đặt góc roll và pitch bằng $0^\circ$ trong đoạn khảo sát $10$~s. Vòng vận tốc góc dùng PID trên hai trục này.
+Hai lượt bay sử dụng mô hình quadrotor, mỗi lượt được đánh giá trên một đoạn $10$~s, với $t=0$ là đầu đoạn khảo sát.
+
+Trong cả hai lượt, vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}14\,\mathrm{s}^{-1}$. Bộ lọc bù dùng $k_P=2{,}00\,\mathrm{s}^{-1}$ và hệ số tích phân bằng $0$. Giới hạn góc nghiêng đặt là $25^\circ$ ở lượt giữ ngang và $20^\circ$ ở lượt đổi lệnh. Lệnh vận tốc góc trên mỗi trục được giới hạn lần lượt ở $\pm2{,}00$ và $\pm1{,}134$~rad/s.
+
+Các hệ số vòng vận tốc góc được lấy từ cấu hình ghi trong từng phiên bay (Bảng~\ref{tab:flight-rate-gains}). Cả hai lượt dùng hằng số thời gian lọc nhánh D là $8$~ms trên roll và pitch, và giới hạn độ lớn thành phần tích phân ở $0{,}10$ trên cả ba trục.
+
+\begin{table}[H]
+	\centering
+	\caption{Hệ số điều khiển vòng vận tốc góc trong hai lượt bay.}
+	\label{tab:flight-rate-gains}
+	\begin{thesistable}{colspec={X[1.2,l] X[0.7,c] X[c] X[c] X[c]}}
+		Lượt bay & Trục & $K_P$ (s/rad) & $K_I$ (rad$^{-1}$) & $K_D$ (s$^2$/rad) \\
+		Giữ ngang & Roll & $0{,}123$ & $0{,}485$ & $0{,}00250$ \\
+		Giữ ngang & Pitch & $0{,}124$ & $0{,}504$ & $0{,}00254$ \\
+		Giữ ngang & Yaw & $0{,}154$ & $0{,}973$ & $0$ \\
+		Đổi lệnh & Roll & $0{,}09297$ & $0{,}485$ & $0{,}00250$ \\
+		Đổi lệnh & Pitch & $0{,}09373$ & $0{,}504$ & $0{,}00254$ \\
+		Đổi lệnh & Yaw & $0{,}155$ & $0{,}973$ & $0$ \\
+	\end{thesistable}
+\end{table}
 
 \subsection{Bay giữ ngang}
 
-\responseplot{flight}{experiment-flight}{Góc, vận tốc góc, đầu ra vòng vận tốc góc và lệnh động cơ cùng mức ga trong lượt bay giữ ngang.}
+\responseplot[0.79\linewidth]{flight}{experiment-flight}{Góc, vận tốc góc, đầu ra vòng vận tốc góc và lệnh động cơ cùng mức ga trong lượt bay giữ ngang.}
+
+Trong lượt bay giữ ngang, góc đặt roll và pitch đều bằng $0^\circ$. Góc roll ước lượng dao động quanh $0^\circ$, với độ lệch lớn nhất khoảng $0{,}53^\circ$. Góc pitch ước lượng duy trì ở phía dương và đạt khoảng $1{,}01^\circ$ tại $t=7{,}89$~s (\fref{fig:experiment-flight}). Trong $200$ mẫu ghi lệnh động cơ, các lệnh chuẩn hóa nằm trong khoảng xấp xỉ $0{,}28$ đến $0{,}67$.
 
 \subsection{Bay thay đổi lệnh góc}
 
-Trong đoạn $10$~s này, nhóm thay đổi lệnh góc roll và pitch. Vòng vận tốc góc dùng PID trên cả hai trục.
-
 \responseplot{flight}{experiment-moving}{Góc đặt, góc ước lượng, mức ga và lệnh động cơ trong lượt bay thay đổi lệnh góc.}
+
+Từ khoảng $5{,}04$ đến $9{,}1$~s, góc đặt roll giữ gần $-20^\circ$. Góc roll ước lượng tiến gần giá trị đặt ở khoảng $5{,}5$~s, sau đó dao động và lệch tới $23{,}7^\circ$ so với lệnh tại $t=6{,}70$~s (\fref{fig:experiment-moving}). Trên trục pitch, độ lệch lớn nhất giữa góc ước lượng và góc đặt là $20{,}9^\circ$ tại $t=1{,}21$~s. Trong đoạn khảo sát, ít nhất một lệnh động cơ chạm biên $0$ hoặc $1$ ở $155$ trên $200$ mẫu ghi.
 
 \section{Đánh giá kết quả và hạn chế}
 
@@ -237,6 +238,6 @@ Trong đoạn $10$~s này, nhóm thay đổi lệnh góc roll và pitch. Vòng v
 
 Trong đoạn bay giữ ngang, góc ước lượng duy trì gần giá trị đặt, với RMSE $0{,}19^\circ$ trên roll và $0{,}56^\circ$ trên pitch (Bảng~\ref{tab:evaluation-rmse}).
 
-Khi đổi lệnh, độ lệch bám góc lớn hơn và lệnh động cơ thường xuyên chạm biên. Do thiếu phép đo tư thế độc lập khi bay, các giá trị RMSE góc chỉ phản ánh độ lệch giữa góc ước lượng và góc đặt.
+Ở lượt đổi lệnh, RMSE là $7{,}86^\circ$ trên roll và $5{,}79^\circ$ trên pitch. Hai lượt bay khác nhau về lệnh góc, hệ số $K_P$ của vòng vận tốc góc và các giới hạn lệnh. Do thiếu phép đo tư thế độc lập khi bay, các giá trị RMSE góc chỉ phản ánh độ lệch giữa góc ước lượng và góc đặt.
 
-Mô hình MuJoCo bỏ qua độ trễ động cơ và lực cản khí động. Nhiễu lấy từ IMU đứng yên chưa phản ánh rung động khi động cơ hoạt động. Các hệ số điều khiển khi bay cũng khác với cấu hình mô phỏng, nên kết quả bay chưa kiểm chứng trực tiếp cấu hình này.
+Mô hình MuJoCo bỏ qua độ trễ động cơ và lực cản khí động. Bốn lượt mô phỏng hệ kín chưa đánh giá ảnh hưởng của nhiễu đo và rung động khi động cơ hoạt động. Các hệ số điều khiển khi bay cũng khác với cấu hình mô phỏng, nên kết quả bay chưa kiểm chứng trực tiếp cấu hình này.

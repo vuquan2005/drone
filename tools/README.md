@@ -82,7 +82,7 @@ Tùy chọn `--kind rate` cũng in RMSE trong xung, thời gian xác lập dài 
 
 Script lấy dữ liệu từ các thư mục phiên dưới `experiments/raw/mujoco/` và `experiments/raw/export/`. Nếu chưa giải nén phiên, script đọc CSV từ các bản ZIP trong `experiments/raw/archive/`. Xem [chỉ mục MuJoCo](../experiments/mujoco-index.md) để xác định bản ZIP của các phiên mô phỏng và chạy lại replay. Có thể dùng `--experiments-dir` để trỏ tới một cây dữ liệu khác có cùng cấu trúc.
 
-Nhóm `imu` đọc mẫu BMI160 và cấu hình từ phiên RTT `telemetry_20261203_133805` trong `experiments/raw/telemetry/` hoặc bản dự phòng `experiments/raw.zip`. Script tạo hai đồ thị LPF (tín hiệu trước và sau lọc, đáp ứng bước), đồng thời in giá trị trung bình trước và sau hiệu chuẩn, độ lệch chuẩn và thời gian đáp ứng bước. Bước phát lại LPF dùng trình biên dịch C của máy (`cc` hoặc `CC`) để chạy mã lọc của firmware.
+Nhóm `imu` đọc mẫu BMI160 và cấu hình từ phiên RTT `telemetry_20261203_133805` trong `experiments/raw/telemetry/` hoặc bản dự phòng `experiments/raw.zip`. Script vẽ vận tốc góc ba trục trước và sau bù trên cửa sổ tính trung bình từ 0,5 s đến trước 2,5 s. Script cũng vẽ hai đồ thị LPF (tín hiệu trước và sau lọc, đáp ứng bước) và in các giá trị trung bình, độ lệch chuẩn cùng thời gian đáp ứng bước. Bước phát lại LPF dùng trình biên dịch C của máy (`cc` hoặc `CC`) để chạy mã lọc của firmware.
 
 Tên phiên, segment và khoảng cắt được cố định trong script. Mỗi khoảng lấy mẫu từ mốc đầu đến trước mốc cuối. Hình MuJoCo giữ thời gian mô phỏng. Hình STM32 chọn mốc 0 s tại đầu đoạn cắt trên đồng hồ ghi dữ liệu. Các nét của tín hiệu đặt giữ giá trị đến mẫu mới, còn đường đo nối các mẫu hợp lệ.
 

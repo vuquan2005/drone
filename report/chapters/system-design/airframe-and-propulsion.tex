@@ -11,7 +11,7 @@
 	\label{fig:hardware-f450-frame}
 \end{figure}
 
-Bộ khung F450 trong \fref{fig:hardware-f450-frame} gồm hai tấm trung tâm và bốn tay đòn, được bố trí theo cấu hình chữ X~\cite{djiF450Manual}. Động cơ lắp tại đầu các tay đòn; pin, bo điều khiển và các module được bố trí quanh vùng trung tâm.
+Bộ khung F450 trong \fref{fig:hardware-f450-frame} gồm hai tấm trung tâm và bốn tay đòn, được bố trí theo cấu hình chữ X~\cite{djiF450Manual}. Động cơ lắp tại đầu các tay đòn. Pin, bo điều khiển và các module được bố trí quanh vùng trung tâm.
 
 \begin{table}[H]
 	\centering
@@ -79,7 +79,7 @@ Cánh quạt chuyển mômen quay của động cơ thành lực đẩy. Hệ th
 \clearpage
 \subsection{Bộ điều tốc ESC 30 A}
 
-Hệ thống sử dụng bốn bộ điều tốc ESC 30 A, mỗi bộ điều khiển một động cơ A2212/10T. ESC nối giữa pin và động cơ, nhận điện một chiều từ pin LiPo 3S và chuyển mạch để cấp điện ba pha cho động cơ.
+Hệ thống sử dụng bốn bộ điều tốc ESC 30 A, mỗi bộ điều khiển một động cơ A2212/10T. ESC nối giữa pin và động cơ, nhận điện một chiều từ pin lithium polymer (LiPo) 3S và chuyển mạch để cấp điện ba pha cho động cơ.
 
 \begin{figure}[H]
 	\centering
@@ -97,14 +97,14 @@ Hệ thống sử dụng bốn bộ điều tốc ESC 30 A, mỗi bộ điều k
 		Dòng điện ESC & 30 A \\
 		Số lượng & 4 ESC \\
 		Loại động cơ điều khiển & Động cơ không chổi than ba pha \\
-		Tín hiệu điều khiển & PWM từ vi điều khiển \\
+		Tín hiệu điều khiển & Điều chế độ rộng xung (PWM) từ vi điều khiển \\
 		Nguồn cấp trong đề tài & Pin LiPo 3S \\
 	\end{thesistable}
 \end{table}
 
 STM32 gửi lệnh PWM riêng đến từng ESC để điều chỉnh tốc độ bốn động cơ. Khi tốc độ một động cơ thay đổi, lực đẩy của cánh quạt tương ứng cũng thay đổi. Bằng cách điều chỉnh lực đẩy khác nhau giữa các cụm động cơ--cánh quạt, hệ thống tạo mômen để hiệu chỉnh tư thế quadrotor. ESC đảm nhiệm khâu công suất, chuyển lệnh từ vi điều khiển thành tác động lên động cơ.
 
-Bên cạnh nhánh công suất cấp cho động cơ, mạch BEC (Battery Eliminator Circuit) tích hợp trong ESC cung cấp nguồn 5 V cho bo STM32 và bộ thu ELRS.
+Bên cạnh nhánh công suất cấp cho động cơ, mạch BEC (Battery Eliminator Circuit) tích hợp trong ESC cung cấp nguồn 5 V cho bo STM32 và bộ thu điều khiển vô tuyến ExpressLRS (ELRS).
 
 \clearpage
 \subsection{Pin LiPo 3S 5200 mAh}

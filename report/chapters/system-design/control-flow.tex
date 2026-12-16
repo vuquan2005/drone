@@ -29,7 +29,7 @@ Theo \fref{fig:design-controller-flow}, sau bước xử lý IMU, thuật toán 
 \subsection{Hiệu chuẩn IMU}
 \label{subsec:design-imu-calibration}
 
-\fref{fig:design-imu-calibration-flow} trình bày cách xác định bộ hệ số hiệu chuẩn. Giữ đầu ra PWM tắt trong quá trình thu mẫu. Quy đổi mẫu sang đơn vị SI và chuyển về hệ thân FRD trước khi tính hệ số. Độ lệch điểm không của con quay hồi chuyển bằng trung bình mẫu trong cửa sổ đứng yên $3\,\mathrm{s}$ theo công thức~\eqref{eq:background-gyro-bias-correction}.
+\fref{fig:design-imu-calibration-flow} trình bày cách xác định bộ hệ số hiệu chuẩn. Giữ đầu ra PWM tắt trong quá trình thu mẫu. Quy đổi mẫu sang đơn vị SI và chuyển về hệ thân FRD trước khi tính hệ số. Sai lệch điểm không của con quay bằng trung bình mẫu trong cửa sổ đứng yên $3\,\mathrm{s}$ theo công thức~\eqref{eq:background-gyro-bias-correction}.
 
 Với gia tốc kế, ghi vectơ trung bình trong cửa sổ ổn định $1\,\mathrm{s}$ ở mỗi tư thế. Theo công thức~\eqref{eq:background-accel-calibration-coefficients}, trung điểm của hai vectơ đo ở mỗi cặp tư thế đối diện cho một ước lượng độ lệch điểm không. Hiệu hai vectơ chia cho $2g$ cho một cột của ma trận đáp ứng. Khi đủ sáu tư thế, kiểm tra độ nhất quán của ba ước lượng độ lệch và tính ma trận hiệu chỉnh.
 

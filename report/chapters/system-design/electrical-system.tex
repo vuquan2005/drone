@@ -35,7 +35,7 @@ Tụ hóa C2 ($47\,\mu\mathrm{F}$, $50\,\mathrm{V}$) lọc nguồn BEC trên bo 
 	\label{fig:design-control-block-schematic}
 \end{figure}
 
-Trong \fref{fig:design-control-block-schematic}, A1 biểu diễn toàn bộ DevKit. STM32F103VET6 nhận dữ liệu gia tốc và vận tốc góc từ BMI160 qua SPI1 và nhận tín hiệu từ bộ thu ELRS qua UART. Từ dữ liệu phản hồi và tín hiệu từ bộ thu, STM32 tạo bốn tín hiệu PWM để điều khiển các ESC. Bộ nhớ Flash W25Q128FV trên DevKit nối với STM32 qua SPI2 để ghi nhật ký bay. Nhánh đo điện áp pin dùng bộ chia áp và tụ lọc để đưa tín hiệu về đầu vào bộ chuyển đổi tương tự sang số (ADC). Hai LED được nối qua điện trở hạn dòng và dùng để hiển thị trạng thái.
+Trong \fref{fig:design-control-block-schematic}, A1 biểu diễn toàn bộ DevKit. STM32F103VET6 nhận dữ liệu gia tốc và vận tốc góc từ BMI160 qua SPI1 và nhận tín hiệu từ bộ thu ELRS qua UART. Từ dữ liệu phản hồi và tín hiệu từ bộ thu, STM32 tạo bốn tín hiệu PWM để điều khiển các ESC. Bộ nhớ Flash W25Q128FV trên DevKit nối với STM32 qua SPI2 để ghi nhật ký bay. Nhánh đo điện áp pin dùng bộ chia áp và tụ lọc để đưa tín hiệu về đầu vào bộ ADC. Hai đèn LED được nối qua điện trở hạn dòng và dùng để hiển thị trạng thái.
 
 \clearpage
 \subsection{Khối cơ cấu chấp hành}

@@ -28,7 +28,7 @@ report/
 ## Văn phong và mức độ chi tiết
 
 - Trong báo cáo, hạn chế lặp “nhóm”, “chúng tôi”, “chúng em” ở các phần kỹ thuật. Ưu tiên đặt hệ thống, phép thử, đại lượng hoặc kết quả làm chủ ngữ để câu đi thẳng vào nội dung. Có thể tự xưng trong Lời cảm ơn hoặc khi cần nêu rõ vai trò của nhóm.
-- Giải thích thuật ngữ và chữ viết tắt khi xuất hiện lần đầu. Khi giới thiệu công thức hoặc chỉ số, nêu ý nghĩa của đại lượng, ký hiệu, đơn vị và quy ước cần để đọc kết quả.
+- Các chỉ số hoặc đại lượng,... lần đầu xuất hiện cần nêu ý nghĩa của đại lượng, ký hiệu, đơn vị và quy ước cần để đọc kết quả.
 - Khi chỉnh văn phong hoặc dịch, giữ nguyên ý kỹ thuật, số liệu, công thức và trích dẫn. Nếu thiếu số liệu hoặc nguồn để hỗ trợ kết luận, chỉ rõ chỗ cần bổ sung khi bàn giao cho người dùng thay vì đưa vào nội dung báo cáo.
   -Không viết đoạn chỉ để dẫn hoặc chuyển ý. Hạn chế nhắc đến các phần khác của báo cáo.
 - Dùng bảng cho thông số và so sánh, hình tikz cho cấu tạo và sơ đồ.

@@ -22,11 +22,29 @@ Trong mô hình thiết kế, bộ phân bổ Quad X nhận tổng lực đẩy 
 	\tau_k^*=\operatorname{sat}_{[-\tau_{\max},\tau_{\max}]}
 	\bigl(K_{P}e_k+I_k-K_{D}d_{f,k}\bigr).
 \]
-Giới hạn $\tau_{\max}$ và thành phần tích phân $I_k$ có đơn vị $\mathrm{N\,m}$. Nhánh D có hàm truyền $s/(1+\tau_{D}s)$ từ $\omega_f$ đến $d_f$, với $s$ là biến Laplace, $\tau_D$ tính bằng giây và $d_f$ tính bằng $\mathrm{rad/s^2}$.
+Giới hạn $\tau_{\max}$ và thành phần tích phân $I_k$ có đơn vị $\mathrm{N\,m}$.
+
+\subsubsection{Lọc nhánh D}
+
+Nhánh D trong \fref{fig:design-control-rate} lấy sai phân của vận tốc góc $\omega_f$ sau lọc thông thấp con quay. Sau phép sai phân, một khâu thông thấp bậc nhất với hằng số thời gian $\tau_D$ (s) làm suy giảm nhiễu cao tần do phép vi phân khuếch đại. Hàm truyền liên tục từ $\omega_f$ đến $d_f$ là $s/(1+\tau_D s)$, với $s$ là biến Laplace. Tăng $\tau_D$ làm giảm tần số cắt $1/(2\pi\tau_D)$ của khâu lọc và tăng độ trễ của phản hồi vi phân.
+
+Gọi $\Delta t_k$ là chênh lệch thời gian (s) giữa hai mẫu dùng trong hai lần cập nhật liên tiếp của vòng vận tốc góc.
+
+\begin{samepage}
+	Dùng sai phân lùi cho phép vi phân và Euler lùi cho khâu lọc, ta có
+	\begin{equation}
+		\begin{aligned}
+			d_k     & = \frac{\omega_{f,k}-\omega_{f,k-1}}{\Delta t_k},                \\
+			d_{f,k} & = d_{f,k-1}+\frac{\Delta t_k}{\tau_D+\Delta t_k}(d_k-d_{f,k-1}).
+		\end{aligned}
+		\label{eq:design-rate-derivative-filter}
+	\end{equation}
+\end{samepage}
+Giá trị sai phân $d_k$ và đầu ra lọc $d_{f,k}$ đều tính bằng $\mathrm{rad/s^2}$. Ở lần cập nhật đầu tiên sau khi đặt lại bộ điều khiển, đặt $d_k=d_{f,k}=0$ và lưu $\omega_{f,k}$ cho lần sai phân tiếp theo.
 
 \subsubsection{Chống tích lũy khi bão hòa}
 
-Bộ điều khiển áp dụng tích phân có điều kiện theo công thức~\eqref{eq:background-conditional-integration}. Gọi $\Delta t_k$ là khoảng thời gian giữa hai lần cập nhật liên tiếp, tính bằng giây. Bước tích phân dự kiến là $\Delta I_k=K_{I}e_k\Delta t_k$. Giá trị dự kiến $I_k^*=\operatorname{sat}_{[-I_{\max},I_{\max}]}(I_{k-1}+\Delta I_k)$ có giới hạn biên độ $I_{\max}$.
+Bộ điều khiển áp dụng tích phân có điều kiện theo công thức~\eqref{eq:background-conditional-integration}. Bước tích phân dự kiến là $\Delta I_k=K_{I}e_k\Delta t_k$. Giá trị dự kiến $I_k^*=\operatorname{sat}_{[-I_{\max},I_{\max}]}(I_{k-1}+\Delta I_k)$ có giới hạn biên độ $I_{\max}$.
 
 Đặt $v_k^*=K_{P}e_k+I_k^*-K_{D}d_{f,k}$ là mômen trước khi giới hạn nếu nhận bước tích phân. Bộ điều khiển giữ $I_k=I_{k-1}$ nếu $v_k^*>\tau_{\max}$ và $\Delta I_k>0$, nếu $v_k^*<-\tau_{\max}$ và $\Delta I_k<0$, hoặc nếu $\Delta I_k r_{\tau,k-1}>0$. Trong đó, $r_\tau=\tau^*-\tau_a$ là phần mômen còn thiếu theo mô hình phân bổ và được lấy từ mẫu trước. Trong các trường hợp còn lại, $I_k=I_k^*$.
 

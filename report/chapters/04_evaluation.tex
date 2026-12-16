@@ -16,7 +16,7 @@
 
 Các phép thử đánh giá khả năng giữ thăng bằng và bám lệnh góc trên hai trục roll và pitch. Vận tốc góc yaw cũng được theo dõi khi thay đổi lệnh.
 
-Trong mô phỏng, sai số bám lệnh bằng góc từ trạng thái MuJoCo trừ góc đặt, còn sai số ước lượng bằng góc ước lượng trừ góc từ trạng thái MuJoCo. Trong thực nghiệm, do thiếu phép đo tư thế độc lập, chỉ xác định được độ lệch giữa góc ước lượng và góc đặt. Với vòng vận tốc góc, sai số là vận tốc góc từ con quay sau lọc trừ vận tốc góc đặt.
+Trong mô phỏng, sai số bám lệnh bằng góc từ trạng thái MuJoCo trừ góc đặt, còn sai số ước lượng bằng góc ước lượng trừ góc từ trạng thái MuJoCo. Trong thực nghiệm, do thiếu phép đo tư thế độc lập, chỉ xác định được độ lệch giữa góc ước lượng và góc đặt. Với vòng vận tốc góc, độ lệch dùng để đánh giá là $\omega_f-\omega_d$, trong đó $\omega_f$ là vận tốc góc từ con quay sau lọc và $\omega_d$ là vận tốc góc đặt. Độ lệch này ngược dấu với sai lệch điều khiển $e=\omega_d-\omega_f$. Hai quy ước cho cùng giá trị RMSE.
 
 Gọi $e_k$ là sai số hoặc độ lệch tại mẫu thứ $k$ trên trục đang xét. Với $N$ mẫu hợp lệ, căn sai số bình phương trung bình (RMSE) được tính theo
 \[
@@ -107,7 +107,7 @@ Trong hai lượt phát lại, $k_P=0{,}25\,\mathrm{s}^{-1}$ cho RMSE nhỏ nh�
 
 \subsection{Điều kiện mô phỏng}
 
-So sánh hai mô hình F450 cho phép đánh giá ảnh hưởng kết hợp của độ lệch trọng tâm và chênh lệch lực đẩy giữa các động cơ. So với mô hình lý tưởng, mô hình không lý tưởng có trọng tâm dịch $10$~mm về trước và $7$~mm sang trái. Giới hạn lực đẩy của từng động cơ thay đổi như mô tả ở Mục~\ref{sec:design-mujoco}.
+So sánh hai mô hình F450 cho phép đánh giá ảnh hưởng kết hợp của độ lệch trọng tâm và chênh lệch lực đẩy giữa các động cơ. So với mô hình lý tưởng, mô hình không lý tưởng có trọng tâm dịch $10$~mm về trước và $7$~mm sang trái. So với giá trị danh định, giới hạn lực đẩy của M1 đến M4 lần lượt thay đổi $-5\%$, $-2\%$, $+5\%$ và $+2\%$.
 
 Cả bốn lượt thử dùng trực tiếp tín hiệu IMU từ MuJoCo, không cộng nhiễu đo từ BMI160. Cả hai mô hình giữ nguyên bộ lọc thông thấp và bộ lọc bù với $k_P=0{,}25\,\mathrm{s}^{-1}$. Vòng tư thế dùng $K_{P,\mathrm{góc}}=5{,}50\,\mathrm{s}^{-1}$ và giới hạn vận tốc góc đặt ở $\pm1{,}50$~rad/s. Bộ hệ số PID cho vòng vận tốc góc roll, pitch và yaw trên cả hai mô hình là $K_P=0{,}150$~s/rad, $K_I=0{,}485$~rad$^{-1}$ và $K_D=0{,}00250$~s$^2$/rad.
 
@@ -123,9 +123,7 @@ Mỗi hình trình bày một lượt mô phỏng, gồm đồ thị góc, vận
 
 \responseplot{simulation}{mujoco-ideal-pitch}{Đáp ứng khi đổi lệnh pitch trên mô hình lý tưởng.}
 
-Sau mỗi lần đổi lệnh, vận tốc góc tăng theo chiều quay yêu cầu rồi giảm về gần $0$~rad/s khi góc ước lượng tiến gần góc đặt. Lệnh lực đẩy của bốn động cơ tách thành hai hướng rồi trở về gần giá trị ga khi mô hình ổn định.
-
-Hai trục roll và pitch có đáp ứng tương đối giống nhau. Sự sai lệch nhỏ về thời gian đáp ứng và quá độ do momen quán tính quanh trục pitch lớn hơn roll. Điều này xảy ra do phân bổ khối lượng dọc trục $x$ lớn hơn trục $y$.
+Sau mỗi lần đổi lệnh, vận tốc góc tăng theo chiều quay yêu cầu rồi giảm về gần $0$~rad/s khi góc ước lượng tiến gần góc đặt. Lệnh động cơ tăng ở một cặp rôto và giảm ở cặp còn lại. Khi mô hình ổn định, các lệnh trở về gần mức ga chung.
 
 \subsection{Mô hình không lý tưởng}
 
@@ -219,7 +217,7 @@ Trong lượt bay giữ ngang, góc đặt roll và pitch đều bằng $0^\circ
 
 \responseplot{flight}{experiment-moving}{Góc đặt, góc ước lượng, mức ga và lệnh động cơ trong lượt bay thay đổi lệnh góc.}
 
-Từ khoảng $5{,}04$ đến $9{,}1$~s, góc đặt roll giữ gần $-20^\circ$. Góc roll ước lượng tiến gần giá trị đặt ở khoảng $5{,}5$~s, sau đó dao động và lệch tới $23{,}7^\circ$ so với lệnh tại $t=6{,}70$~s (\fref{fig:experiment-moving}). Trên trục pitch, độ lệch lớn nhất giữa góc ước lượng và góc đặt là $20{,}9^\circ$ tại $t=1{,}21$~s. Trong đoạn khảo sát, ít nhất một lệnh động cơ chạm biên $0$ hoặc $1$ ở $155$ trên $200$ mẫu ghi.
+Từ khoảng $5{,}04$ đến $9{,}1$~s, góc đặt roll giữ gần $-20^\circ$. Góc roll ước lượng tiến gần giá trị đặt ở khoảng $5{,}5$~s, sau đó dao động và lệch tới $23{,}7^\circ$ so với lệnh tại $t=6{,}70$~s (\fref{fig:experiment-moving}). Trên trục pitch, độ lệch lớn nhất giữa góc ước lượng và góc đặt là $20{,}9^\circ$ tại $t=1{,}21$~s. Trong đoạn khảo sát, ít nhất một lệnh động cơ đạt giới hạn dưới ($0$) hoặc giới hạn trên ($1$) ở $155$ trên $200$ mẫu ghi.
 
 \section{Đánh giá kết quả và hạn chế}
 

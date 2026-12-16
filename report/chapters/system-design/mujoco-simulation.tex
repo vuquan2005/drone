@@ -2,7 +2,7 @@
 \section{Xây dựng môi trường mô phỏng quadrotor trên MuJoCo}
 \label{sec:design-mujoco}
 
-Môi trường MuJoCo được xây dựng để khảo sát đáp ứng roll và pitch của quadrotor trước khi nhóm hoàn thiện mẫu thực tế. Mô phỏng sử dụng chung mã nguồn điều khiển với firmware. Có thể chạy lại cùng một kịch bản lệnh và xuất dữ liệu đáp ứng dưới dạng CSV để so sánh giữa các lần chạy.
+Môi trường MuJoCo cho phép khảo sát đáp ứng roll và pitch của quadrotor trong giai đoạn thiết kế. Mô phỏng sử dụng chung mã nguồn điều khiển với firmware. Có thể chạy lại cùng một kịch bản lệnh và xuất dữ liệu đáp ứng dưới dạng CSV để so sánh giữa các lần chạy.
 
 Mô hình được khai báo bằng MJCF (MuJoCo XML Format), gồm thân cứng chuyển động tự do, bốn điểm đặt lực của rôto và một mặt sàn. Hình học hiển thị của khung lấy từ mô hình CAD. Thân, tay đòn, chân và vùng quét của cánh được xấp xỉ bằng các hình đơn giản để tính tiếp xúc. Khối lượng, trọng tâm và mômen quán tính được khai báo trong file cấu hình.
 
@@ -24,7 +24,7 @@ Mô hình được khai báo bằng MJCF (MuJoCo XML Format), gồm thân cứng
 	\label{fig:design-mujoco-geometry}
 \end{figure}
 
-Nhóm ước lượng khối lượng, vị trí trọng tâm và mômen quán tính bằng mô hình lắp ráp F450 trong Autodesk Inventor. Hai tấm khung và bốn tay đòn được gán vật liệu giả định lần lượt là FR-4 và polyamide 66 gia cường $30\%$ sợi thủy tinh (PA66-GF30). Pin và cụm điện tử, gá, dây được biểu diễn bằng các hộp, còn mỗi cụm động cơ--cánh quạt được biểu diễn bằng một hình trụ. Các khối đại diện được gán mật độ hiệu dụng theo khối lượng dự kiến của từng cụm. Inventor tính các đặc tính khối lượng từ hình học, vị trí và mật độ của từng chi tiết~\cite{autodeskInventorPhysicalProperties}.
+Mô hình lắp ráp F450 trong Autodesk Inventor cung cấp các giá trị ước lượng về khối lượng, vị trí trọng tâm và mômen quán tính. Hai tấm khung và bốn tay đòn được gán vật liệu giả định lần lượt là FR-4 và polyamide 66 gia cường $30\%$ sợi thủy tinh (PA66-GF30). Pin và cụm điện tử, gá, dây được biểu diễn bằng các hộp, còn mỗi cụm động cơ--cánh quạt được biểu diễn bằng một hình trụ. Các khối đại diện được gán mật độ hiệu dụng theo khối lượng dự kiến của từng cụm. Inventor tính các đặc tính khối lượng từ hình học, vị trí và mật độ của từng chi tiết~\cite{autodeskInventorPhysicalProperties}.
 
 \begin{figure}[H]
 	\centering

@@ -37,7 +37,7 @@ report/
 - Không đưa tên tệp, tên hàm, tên biến nội bộ, đoạn trích mã nguồn hoặc lệnh chạy firmware và mô phỏng vào nội dung chính. Trình bày chức năng, luồng xử lý, thuật toán và các thông số ảnh hưởng đến kết quả bằng sơ đồ, công thức, mã giả hoặc bảng tùy nội dung.
 - Không trích dẫn các file README, CHANGELOG, hướng dẫn sử dụng hoặc tài liệu nội bộ của dự án. Chỉ trích dẫn các nguồn công khai, có thể truy cập và kiểm chứng.
 - Không sử dụng dấu ';'. chỉ dùng dấu '.' và dấu ','
-- Hạn chế dùng -- và -.
+- Dùng -- và - đúng cách, không dùng bừa bãi.
 
 ## Bảng thông số và hình minh họa
 
@@ -54,7 +54,7 @@ report/
 
 - Ghi nhãn trục bằng ký hiệu nhất quán với nội dung báo cáo, kèm đơn vị trong ngoặc khi đại lượng có đơn vị. Ví dụ dùng `t (s)`, `φ (°)` và `p (rad/s)`. Với đại lượng chuẩn hóa như `u_f`, chỉ ghi ký hiệu.
 - Dùng chú giải trong hình để phân biệt các đường bằng ký hiệu ngắn gọn. Giữ màu và kiểu nét nhất quán cho cùng vai trò tín hiệu. Nếu các ô dùng cùng một nhóm đường, có thể dùng chung chú giải.
-- Bỏ tiêu đề trong PDF đồ thị. Đặt tên hình, điều kiện thử vàtrong `\caption` của LaTeX bên dưới hình. Viết nhận xét, số liệu nổi bật và giải thích kết quả trong đoạn văn đi kèm.
+- Bỏ tiêu đề trong PDF đồ thị. Đặt tên hình và điều kiện thử trong `\caption` của LaTeX bên dưới hình. Viết nhận xét, số liệu nổi bật và giải thích kết quả trong đoạn văn đi kèm.
 - Chỉnh phiên dữ liệu, segment, khoảng cắt và bố cục ghép hình trong [`plot_report.py`](../tools/rtt/plot_report.py). Chỉnh quy ước màu và kiểu nét dùng chung trong [`plot_session.py`](../tools/rtt/plot_session.py). CLI của file này dùng để xem một phiên riêng. Xem cú pháp trong [hướng dẫn công cụ](../tools/README.md#vẽ-một-phiên-dữ-liệu).
 - Chạy `make report-plots` từ gốc repo để tái tạo các PDF vector trong `report/figures/ch04/{imu,simulation,gimbal,flight}/`. Sửa đồ thị ở mã nguồn và tạo lại PDF từ dữ liệu gốc trong `experiments/`.
 - Khi đổi phiên hoặc khoảng cắt, đối chiếu lại mốc thời gian, đơn vị trục và các số liệu được dẫn trong phần đánh giá. Sau khi tạo lại hình, biên dịch báo cáo và xem các trang bị ảnh hưởng để kiểm tra nhãn trục, chú giải và khả năng phân biệt các đường.

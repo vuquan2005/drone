@@ -4,7 +4,7 @@
 
 \subsection{Vi điều khiển STM32F103VET6}
 
-Bo mạch phát triển STM32F103VET6 DevKit được sử dụng làm bộ xử lý chính. Vi điều khiển có các giao tiếp SPI, I\textsuperscript{2}C, USART và bộ định thời hỗ trợ phát PWM. Bo phát triển đưa các chân nguồn và tín hiệu ra hàng chân cắm, thuận tiện khi lắp mẫu thử.
+Bo mạch phát triển STM32F103VET6 DevKit được sử dụng làm bộ xử lý chính. Vi điều khiển có giao tiếp ngoại vi nối tiếp (SPI), bus nối tiếp liên mạch tích hợp (I\textsuperscript{2}C), bộ thu phát nối tiếp đồng bộ hoặc bất đồng bộ (USART) và bộ định thời hỗ trợ phát PWM. Bo phát triển đưa các chân nguồn và tín hiệu ra hàng chân cắm, thuận tiện khi lắp mẫu thử.
 
 \begin{figure}[H]
 	\centering
@@ -25,7 +25,7 @@ Bo mạch phát triển STM32F103VET6 DevKit được sử dụng làm bộ xử
 		Bộ nhớ SRAM & 64 KiB \\
 		Điện áp cấp cho IC & 2,0--3,6 V \\
 		Giao tiếp nối tiếp & SPI, I\textsuperscript{2}C, USART \\
-		Ngoại vi hỗ trợ điều khiển & Timer, PWM, DMA \\
+		Ngoại vi hỗ trợ điều khiển & Bộ định thời, PWM, truy cập bộ nhớ trực tiếp (DMA) \\
 	\end{thesistable}
 \end{table}
 
@@ -90,7 +90,7 @@ Tay điều khiển Jumper T20 V2 tạo lệnh điều khiển thông qua hai c�
 \clearpage
 \subsection{Bộ thu ExpressLRS 2,4 GHz}
 
-Bộ thu nhận lệnh vô tuyến từ tay điều khiển Jumper T20 V2 và chuyển dữ liệu kênh đến STM32. Phương án sử dụng bộ thu ELRS ở băng tần 2,4 GHz, dạng Nano để bố trí trong vùng trung tâm khung. Với loại bộ thu dùng UART, dữ liệu trao đổi với bộ điều khiển theo giao thức CRSF~\cite{expresslrsReceiverWiring}.
+Bộ thu nhận lệnh vô tuyến từ tay điều khiển Jumper T20 V2 và chuyển dữ liệu kênh đến STM32. Phương án sử dụng bộ thu ELRS ở băng tần 2,4 GHz, dạng Nano để bố trí trong vùng trung tâm khung. Bộ thu dùng giao tiếp nối tiếp bất đồng bộ (UART), trao đổi dữ liệu với bộ điều khiển theo giao thức Crossfire (CRSF)~\cite{expresslrsReceiverWiring}.
 
 \begin{figure}[H]
 	\centering
@@ -109,6 +109,6 @@ Bộ thu nhận lệnh vô tuyến từ tay điều khiển Jumper T20 V2 và ch
 		Băng tần sử dụng & 2,4 GHz \\
 		Dạng module & Nano \\
 		Giao tiếp với vi điều khiển & UART, giao thức CRSF \\
-		Các chân kết nối thể hiện trên module & TX, RX, VCC và GND \\
+		Các chân kết nối thể hiện trên module & TX (phát), RX (nhận), VCC (cấp nguồn) và GND (mass) \\
 	\end{thesistable}
 \end{table}

@@ -5,10 +5,8 @@
 
 Đề tài “\ThesisTitle” xây dựng mô hình động lực học quay, mô phỏng trên MuJoCo và tích hợp bộ điều khiển bay trên khung F450. Vi điều khiển STM32F103VET6 sử dụng bộ lọc bù để ước lượng tư thế từ dữ liệu cảm biến BMI160. Trên hai trục roll và pitch, vòng ngoài dùng bộ điều khiển P để xác định vận tốc góc đặt, còn vòng trong dùng bộ điều khiển PID để tính lệnh hiệu chỉnh cho các động cơ.
 
-Trong các lượt thử trên bộ gá và khi bay, hệ thống tự ghi lệnh đặt, tín hiệu phản hồi và lệnh của từng động cơ để phân tích đáp ứng của từng vòng điều khiển theo thời gian. Trong đoạn bay giữ ngang $10$~s, góc roll và pitch ước lượng duy trì gần giá trị đặt $0^\circ$, với RMSE lần lượt là $0{,}19^\circ$ và $0{,}56^\circ$.
+Trong các lượt thử trên bộ gá và khi bay, hệ thống tự ghi lệnh đặt, tín hiệu phản hồi và lệnh của từng động cơ để phân tích đáp ứng của từng vòng điều khiển theo thời gian. Trong đoạn bay giữ ngang $10$~s, góc roll và pitch ước lượng duy trì gần giá trị đặt $0^\circ$, với RMSE lần lượt là $0{,}19^\circ$ và $0{,}56^\circ$. Kết quả này cho thấy quadrotor có thể giữ cân bằng cơ bản với bộ điều khiển đã thiết kế trong điều kiện bay giữ ngang đã khảo sát.
 
 Khi góc đặt thay đổi, khả năng bám lệnh của hệ thống còn hạn chế. Trong đoạn bay đổi lệnh $10$~s, RMSE trên roll và pitch lần lượt là $7{,}86^\circ$ và $5{,}79^\circ$. Ít nhất một lệnh động cơ chạm giới hạn ở $155$ trong $200$ mẫu ghi. Hai lượt bay khác nhau cả về chuỗi lệnh và cấu hình điều khiển nên chưa thể xác định ảnh hưởng riêng của từng yếu tố. Do thiếu phép đo tư thế độc lập, các giá trị RMSE trên chỉ phản ánh độ lệch giữa góc ước lượng và góc đặt.
 
 Việc lặp lại cùng một kịch bản bay và thay đổi từng hệ số PID trên mỗi trục sẽ giúp đánh giá ảnh hưởng của mỗi hệ số đến độ quá điều chỉnh và thời gian xác lập. Ghi đồng bộ tư thế từ thiết bị đo độc lập với nhật ký trên bo sẽ giúp phân biệt sai số ước lượng và sai số bám góc. Về lâu dài, có thể bổ sung cảm biến khí áp để điều khiển độ cao và kết hợp dữ liệu định vị với IMU để nghiên cứu khả năng giữ vị trí.
-
-Kết quả thử bay cho thấy quadrotor có thể giữ cân bằng cơ bản với bộ điều khiển đã thiết kế trong điều kiện bay giữ ngang đã khảo sát.

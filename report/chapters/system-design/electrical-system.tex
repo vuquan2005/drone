@@ -9,7 +9,7 @@
 	\label{fig:design-electrical-blocks}
 \end{figure}
 
-Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm ba khối chức năng: khối nguồn, khối điều khiển và khối cơ cấu chấp hành. Pin LiPo 3S cấp nguồn cho bốn ESC, còn STM32 gửi lệnh PWM đến từng ESC để điều khiển động cơ. Nhánh BEC của ESC cấp nguồn 5 V cho khối điều khiển. Các khối đều sử dụng chung GND.
+Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm khối nguồn, khối điều khiển và khối cơ cấu chấp hành. Pin LiPo 3S cấp nguồn cho bốn ESC, còn STM32 gửi lệnh PWM đến từng ESC để điều khiển động cơ. Nhánh BEC của ESC cấp nguồn 5 V cho khối điều khiển. Các khối đều sử dụng chung GND.
 
 \subsection{Khối nguồn}
 \label{subsec:design-power-block}
@@ -23,7 +23,7 @@ Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm ba khối c
 
 Pin LiPo 3S (BT1) cấp điện cho bốn ESC qua đường \texttt{VBAT\_LIPO}. BEC của ESC2 cấp 5~V cho DevKit và bộ thu ELRS. Đầu ra BEC của ba ESC còn lại để hở.
 
-Để lọc nguồn BEC, nhóm hàn tụ hóa C2 ($47\,\mu\mathrm{F}$, $50\,\mathrm{V}$) trên bo mạch lỗ, nối cực dương với đường 5~V và cực âm với GND như trong \fref{fig:design-power-block-schematic}. DevKit tích hợp bộ ổn áp tuyến tính (LDO) và các tụ lọc nguồn. Đầu ra 3,3~V của LDO cấp nguồn cho BMI160.
+Tụ hóa C2 ($47\,\mu\mathrm{F}$, $50\,\mathrm{V}$) lọc nguồn BEC trên bo mạch lỗ. Cực dương nối với đường 5~V, còn cực âm nối với GND như trong \fref{fig:design-power-block-schematic}. DevKit tích hợp bộ ổn áp tuyến tính (LDO) và các tụ lọc nguồn. Đầu ra 3,3~V của LDO cấp nguồn cho BMI160.
 
 \clearpage
 \subsection{Khối điều khiển}
@@ -35,7 +35,7 @@ Pin LiPo 3S (BT1) cấp điện cho bốn ESC qua đường \texttt{VBAT\_LIPO}.
 	\label{fig:design-control-block-schematic}
 \end{figure}
 
-Trong \fref{fig:design-control-block-schematic}, A1 biểu diễn toàn bộ DevKit. STM32F103VET6 nhận dữ liệu gia tốc và vận tốc góc từ BMI160 qua SPI1 và nhận lệnh từ bộ thu ELRS qua UART. Từ dữ liệu phản hồi và lệnh nhận được, STM32 tạo bốn tín hiệu PWM để điều khiển các ESC. Bộ nhớ Flash W25Q128FV trên DevKit nối với STM32 qua SPI2 để ghi nhật ký bay. Nhánh đo điện áp pin dùng bộ chia áp và tụ lọc để đưa tín hiệu về đầu vào ADC. Hai LED được nối qua điện trở hạn dòng và dùng để hiển thị trạng thái.
+Trong \fref{fig:design-control-block-schematic}, A1 biểu diễn toàn bộ DevKit. STM32F103VET6 nhận dữ liệu gia tốc và vận tốc góc từ BMI160 qua SPI1 và nhận lệnh từ bộ thu ELRS qua UART. Từ dữ liệu phản hồi và lệnh nhận được, STM32 tạo bốn tín hiệu PWM để điều khiển các ESC. Bộ nhớ Flash W25Q128FV trên DevKit nối với STM32 qua SPI2 để ghi nhật ký bay. Nhánh đo điện áp pin dùng bộ chia áp và tụ lọc để đưa tín hiệu về đầu vào bộ chuyển đổi tương tự sang số (ADC). Hai LED được nối qua điện trở hạn dòng và dùng để hiển thị trạng thái.
 
 \clearpage
 \subsection{Khối cơ cấu chấp hành}
@@ -54,7 +54,7 @@ Khối cơ cấu chấp hành gồm bốn tổ hợp ESC--động cơ--cánh qu�
 \subsection{Thiết kế mạch in}
 \label{subsec:design-control-pcb}
 
-Nhóm thiết kế bo đế cho STM32 DevKit trên KiCad để xác định vị trí linh kiện và đường kết nối giữa các khối. Bản thiết kế mạch in (PCB) bố trí chân cắm cho DevKit và BMI160, các đầu nối bộ thu và ESC, mạch đo điện áp pin và đèn báo.
+Bản thiết kế mạch in (PCB) của bo đế STM32 DevKit được lập trên KiCad để xác định vị trí linh kiện và đường kết nối giữa các khối. Bo đế bố trí chân cắm cho DevKit và BMI160, các đầu nối bộ thu và ESC, mạch đo điện áp pin và đèn báo.
 
 \begingroup
 \setlength{\intextsep}{4pt}

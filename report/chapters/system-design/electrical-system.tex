@@ -9,7 +9,7 @@
 	\label{fig:design-electrical-blocks}
 \end{figure}
 
-Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm khối nguồn, khối điều khiển và khối cơ cấu chấp hành. Pin LiPo 3S cấp nguồn cho bốn ESC, còn STM32 gửi lệnh PWM đến từng ESC để điều khiển động cơ. Nhánh BEC của ESC cấp nguồn 5 V cho khối điều khiển. Các khối đều sử dụng chung GND.
+Hệ thống điện trong \fref{fig:design-electrical-blocks} gồm khối nguồn, khối điều khiển và khối cơ cấu chấp hành. Pin LiPo 3S cấp nguồn cho bốn ESC, còn STM32 gửi tín hiệu PWM đến từng ESC để điều khiển động cơ. Nhánh BEC của ESC cấp nguồn 5 V cho khối điều khiển. Các khối đều sử dụng chung GND.
 
 \subsection{Khối nguồn}
 \label{subsec:design-power-block}
@@ -35,7 +35,7 @@ Tụ hóa C2 ($47\,\mu\mathrm{F}$, $50\,\mathrm{V}$) lọc nguồn BEC trên bo 
 	\label{fig:design-control-block-schematic}
 \end{figure}
 
-Trong \fref{fig:design-control-block-schematic}, A1 biểu diễn toàn bộ DevKit. STM32F103VET6 nhận dữ liệu gia tốc và vận tốc góc từ BMI160 qua SPI1 và nhận lệnh từ bộ thu ELRS qua UART. Từ dữ liệu phản hồi và lệnh nhận được, STM32 tạo bốn tín hiệu PWM để điều khiển các ESC. Bộ nhớ Flash W25Q128FV trên DevKit nối với STM32 qua SPI2 để ghi nhật ký bay. Nhánh đo điện áp pin dùng bộ chia áp và tụ lọc để đưa tín hiệu về đầu vào bộ chuyển đổi tương tự sang số (ADC). Hai LED được nối qua điện trở hạn dòng và dùng để hiển thị trạng thái.
+Trong \fref{fig:design-control-block-schematic}, A1 biểu diễn toàn bộ DevKit. STM32F103VET6 nhận dữ liệu gia tốc và vận tốc góc từ BMI160 qua SPI1 và nhận tín hiệu từ bộ thu ELRS qua UART. Từ dữ liệu phản hồi và tín hiệu từ bộ thu, STM32 tạo bốn tín hiệu PWM để điều khiển các ESC. Bộ nhớ Flash W25Q128FV trên DevKit nối với STM32 qua SPI2 để ghi nhật ký bay. Nhánh đo điện áp pin dùng bộ chia áp và tụ lọc để đưa tín hiệu về đầu vào bộ chuyển đổi tương tự sang số (ADC). Hai LED được nối qua điện trở hạn dòng và dùng để hiển thị trạng thái.
 
 \clearpage
 \subsection{Khối cơ cấu chấp hành}
@@ -48,7 +48,7 @@ Trong \fref{fig:design-control-block-schematic}, A1 biểu diễn toàn bộ Dev
 	\label{fig:design-actuator-block-schematic}
 \end{figure}
 
-Khối cơ cấu chấp hành gồm bốn tổ hợp ESC--động cơ--cánh quạt. Bốn lệnh PWM từ STM32 được đưa tới ESC1, ESC2, ESC3 và ESC4 lần lượt qua PB9, PB8, PB7 và PB6. Mỗi ESC nhận nguồn pin và lệnh PWM riêng, tạo ba pha U, V, W để điều khiển động cơ. Chênh lệch lực đẩy giữa bốn cụm tạo mômen hiệu chỉnh tư thế. Đường 5 V từ BEC của ESC2 được nối về khối điều khiển.
+Khối cơ cấu chấp hành gồm bốn tổ hợp ESC--động cơ--cánh quạt. Bốn tín hiệu PWM từ STM32 được đưa tới ESC1, ESC2, ESC3 và ESC4 lần lượt qua PB9, PB8, PB7 và PB6. Mỗi ESC nhận nguồn pin và tín hiệu PWM riêng, tạo ba pha U, V, W để điều khiển động cơ. Chênh lệch lực đẩy giữa bốn cụm tạo mômen hiệu chỉnh tư thế. Đường 5 V từ BEC của ESC2 được nối về khối điều khiển.
 
 \clearpage
 \subsection{Thiết kế mạch in}

@@ -5,9 +5,9 @@
 \subsection{Cấu hình chữ X, hệ trục thân và quy ước rôto}
 \label{subsec:background-configuration}
 
-Bốn cụm động cơ--cánh quạt tạo lực đẩy cho quadrotor. Bộ điều khiển tốc độ động cơ (ESC) nhận lệnh từ vi điều khiển và điều chỉnh công suất cấp cho động cơ.
+Bốn cụm động cơ--cánh quạt tạo lực đẩy cho quadrotor. Bộ điều khiển tốc độ động cơ (ESC) nhận tín hiệu điều khiển từ vi điều khiển và điều chỉnh công suất cấp cho động cơ.
 
-Xét khung chữ X với bốn trục rôto đối xứng quanh trọng tâm. Chọn hệ tọa độ thân $B$ có trục $x_B$ hướng về mũi, $y_B$ sang phải và $z_B$ xuống dưới. Góc lăn (roll), góc chúc ngóc (pitch) và góc hướng (yaw) mô tả tư thế của thân. Gần trạng thái nằm ngang, biến thiên của ba góc lần lượt gắn với chuyển động quay quanh $x_B$, $y_B$ và $z_B$. Quy ước này được dùng xuyên suốt khi tính góc từ cảm biến và xác định dấu lệnh điều khiển.
+Xét khung chữ X với bốn trục rôto đối xứng quanh trọng tâm. Chọn hệ tọa độ thân $B$ có trục $x_B$ hướng về mũi, $y_B$ sang phải và $z_B$ xuống dưới. Góc lăn (roll), góc chúc ngóc (pitch) và góc hướng (yaw) mô tả tư thế của thân. Gần trạng thái nằm ngang, biến thiên của ba góc lần lượt gắn với chuyển động quay quanh $x_B$, $y_B$ và $z_B$. Quy ước này được dùng xuyên suốt khi tính góc từ cảm biến và xác định dấu của tín hiệu điều khiển.
 
 Nhìn từ trên xuống, đánh số rôto theo chiều kim đồng hồ, bắt đầu từ vị trí trước bên phải. Rôto 1, 2, 3 và 4 lần lượt nằm ở trước phải, sau phải, sau trái và trước trái. Chọn rôto 1 và 3 quay ngược chiều kim đồng hồ (CCW), rôto 2 và 4 quay cùng chiều kim đồng hồ (CW). Hai rôto đối diện quay cùng chiều, còn hai rôto kề nhau quay ngược chiều.
 

@@ -8,18 +8,18 @@
 	\node[terminal] (start) {Bắt đầu};
 	\node[process, below=of start] (imu) {Xử lý IMU và ước lượng tư thế\\(Hình~\ref{fig:design-imu-flow})};
 	\node[decision, below=of imu] (input) {Đầu vào hợp lệ?};
-	\node[process, below=of input] (setpoint) {Xác định điểm đặt vận tốc góc};
+	\node[process, below=of input] (setpoint) {Xác định vận tốc góc đặt};
 	\node[decision, below=of setpoint] (due) {Đủ điều kiện chạy bộ điều khiển?};
 	\node[process, below=of due] (control) {Xử lý bộ điều khiển};
 	\node[process, below=of control] (safety) {Cập nhật trạng thái an toàn};
 	\node[decision, below=of safety] (output) {Đủ điều kiện bay?};
-	\node[process, below=of output] (pwm) {Cập nhật lệnh ESC};
+	\node[process, below=of output] (pwm) {Cập nhật PWM cho ESC};
 	\node[terminal, below=of pwm] (end) {Kết thúc};
 
 	\node[process, anchor=west, text width=32mm] (reset) at ([xshift=20mm]input.east)
 	{Đặt lại bộ điều khiển};
 	\node[process, anchor=west, text width=32mm] (idle) at (reset.west |- output)
-	{Đặt lệnh ESC bằng 0};
+	{Đặt giá trị điều khiển\\chuẩn hóa bằng 0};
 
 	\draw ([xshift=2mm]imu.north west) -- ([xshift=2mm]imu.south west);
 	\draw ([xshift=-2mm]imu.north east) -- ([xshift=-2mm]imu.south east);

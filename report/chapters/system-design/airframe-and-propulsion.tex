@@ -102,7 +102,7 @@ Hệ thống sử dụng bốn bộ điều tốc ESC 30 A, mỗi bộ điều k
 	\end{thesistable}
 \end{table}
 
-STM32 gửi lệnh PWM riêng đến từng ESC để điều chỉnh tốc độ bốn động cơ. Khi tốc độ một động cơ thay đổi, lực đẩy của cánh quạt tương ứng cũng thay đổi. Bằng cách điều chỉnh lực đẩy khác nhau giữa các cụm động cơ--cánh quạt, hệ thống tạo mômen để hiệu chỉnh tư thế quadrotor. ESC đảm nhiệm khâu công suất, chuyển lệnh từ vi điều khiển thành tác động lên động cơ.
+STM32 gửi tín hiệu PWM riêng đến từng ESC để điều chỉnh tốc độ bốn động cơ. Khi tốc độ một động cơ thay đổi, lực đẩy của cánh quạt tương ứng cũng thay đổi. Bằng cách điều chỉnh lực đẩy khác nhau giữa các cụm động cơ--cánh quạt, hệ thống tạo mômen để hiệu chỉnh tư thế quadrotor. ESC đảm nhiệm khâu công suất, điều chỉnh công suất cấp cho động cơ theo tín hiệu PWM.
 
 Bên cạnh nhánh công suất cấp cho động cơ, mạch BEC (Battery Eliminator Circuit) tích hợp trong ESC cung cấp nguồn 5 V cho bo STM32 và bộ thu điều khiển vô tuyến ExpressLRS (ELRS).
 

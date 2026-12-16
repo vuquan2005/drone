@@ -12,13 +12,13 @@ Gió giật có thể tạo mômen nhiễu khi lực khí động tổng hợp k
 
 \subsection{Đặc tính và độ cân bằng của cánh quạt}
 
-Cánh biến dạng hoặc khác đặc tính so với các cánh còn lại có thể làm lực đẩy giữa các rôto không đều ngay cả khi chúng quay cùng tốc độ. Chênh lệch lực đẩy tạo mômen ngoài ý muốn và bộ điều khiển phải bù để giữ tư thế. Nếu khối lượng cánh phân bố lệch quanh trục quay, lực tuần hoàn truyền qua khung gây rung. Rung truyền tới cảm biến quán tính có thể làm tín hiệu phản hồi dao động và khiến lệnh hiệu chỉnh biến thiên theo.
+Cánh biến dạng hoặc khác đặc tính so với các cánh còn lại có thể làm lực đẩy giữa các rôto không đều ngay cả khi chúng quay cùng tốc độ. Chênh lệch lực đẩy tạo mômen ngoài ý muốn và bộ điều khiển phải bù để giữ tư thế. Nếu khối lượng cánh phân bố lệch quanh trục quay, lực tuần hoàn truyền qua khung gây rung. Rung truyền tới cảm biến quán tính có thể làm tín hiệu phản hồi dao động và khiến tín hiệu hiệu chỉnh biến thiên theo.
 
 \subsection{Tốc độ quay và đáp ứng của cụm động lực}
 
 Với cùng một cụm động cơ--cánh quạt trong miền gần tĩnh, lực đẩy tăng xấp xỉ theo bình phương tốc độ quay, $f_i=c_T\Omega_i^2$, như trong phương trình~\eqref{eq:background-rotor-force}. Để hiệu chỉnh roll hoặc pitch, bộ điều khiển tạo chênh lệch tốc độ giữa các nhóm rôto, từ đó tạo chênh lệch lực đẩy và mômen đưa thân về tư thế đặt. Khả năng giữ tư thế phụ thuộc vào mức chênh lệch lực đẩy còn tạo được và thời gian cần để đạt mức đó.
 
-Tốc độ động cơ và lực đẩy cần thời gian để thay đổi sau một lệnh mới. Để xét ảnh hưởng này, xấp xỉ đáp ứng mômen trên trục $j$ bằng khâu bậc nhất với hằng số thời gian tương đương $\tau_m$~\cite{faessler2017thrust}. Kết hợp với mô hình gần nằm ngang trong phương trình~\eqref{eq:background-small-angle-dynamics}, ta có
+Tốc độ động cơ và lực đẩy cần thời gian để thay đổi sau khi tín hiệu điều khiển thay đổi. Để xét ảnh hưởng này, xấp xỉ đáp ứng mômen trên trục $j$ bằng khâu bậc nhất với hằng số thời gian tương đương $\tau_m$~\cite{faessler2017thrust}. Kết hợp với mô hình gần nằm ngang trong phương trình~\eqref{eq:background-small-angle-dynamics}, ta có
 \begin{equation}
 	\tau_m\dot\tau_j+\tau_j=\tau_j^*,\qquad
 	G_{\alpha,a}(s)=\frac{1}{J_j s^2(1+\tau_m s)}.

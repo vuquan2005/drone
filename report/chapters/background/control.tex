@@ -17,7 +17,7 @@ Chọn bộ điều khiển tỉ lệ P cho vòng ngoài. Góc ước lượng $
 	\label{fig:background-cascade-control}
 \end{figure}
 
-Trong Hình~\ref{fig:background-cascade-control}, hai bộ cộng tạo vectơ sai lệch tư thế $\symbf{e}_\alpha=(\phi_d-\hat\phi,\theta_d-\hat\theta)$ và vectơ sai lệch vận tốc góc $\symbf{e}_\nu=(p_d-\hat p,q_d-\hat q)$. Đầu ra $\symbf{y}=(\phi,\theta,p,q)$ gộp góc tư thế và vận tốc góc của hai trục. Khâu phân bổ lệnh gửi trạng thái giới hạn về PID vận tốc góc.
+Trong Hình~\ref{fig:background-cascade-control}, hai bộ cộng tạo vectơ sai lệch tư thế $\symbf{e}_\alpha=(\phi_d-\hat\phi,\theta_d-\hat\theta)$ và vectơ sai lệch vận tốc góc $\symbf{e}_\nu=(p_d-\hat p,q_d-\hat q)$. Đầu ra $\symbf{y}=(\phi,\theta,p,q)$ gộp góc tư thế và vận tốc góc của hai trục. Khâu phân bổ gửi trạng thái giới hạn về PID vận tốc góc.
 
 \begin{samepage}
 	Gọi $\phi_d$, $\theta_d$ là các góc đặt và $p_d$, $q_d$ là vận tốc góc đặt. Luật điều khiển P ở vòng ngoài có dạng
@@ -47,13 +47,13 @@ Dùng ký hiệu chung $\nu_x=p$, $\nu_y=q$ cho hai trục. Với vận tốc đ
 \end{equation}
 Đầu ra $\tau_j^*$ là mômen yêu cầu, $I_j$ là thành phần tích phân và chỉ số $f$ chỉ tín hiệu được lọc. P phản ứng theo sai lệch vận tốc hiện tại. I tích lũy tác động khi sai lệch còn kéo dài. D phản ứng với tốc độ thay đổi của vận tốc góc, qua đó điều chỉnh đáp ứng quá độ của vòng trong.
 
-Đặt D trên tín hiệu đo giúp lệnh đặt dạng bước không đi trực tiếp qua phép vi phân. Tín hiệu vận tốc vẫn chứa nhiễu, nên nhánh D cần lọc thông thấp theo cách triển khai PID có vi phân thực~\cite{astrom2021feedback}. Mức lọc làm giảm dao động lệnh do nhiễu nhưng tăng độ trễ, nên tác dụng D phải được đánh giá cùng bộ lọc.
+Đặt D trên tín hiệu đo giúp bước nhảy của giá trị đặt không đi trực tiếp qua phép vi phân. Tín hiệu vận tốc vẫn chứa nhiễu, nên nhánh D cần lọc thông thấp theo cách triển khai PID có vi phân thực~\cite{astrom2021feedback}. Mức lọc làm giảm dao động đầu ra điều khiển do nhiễu nhưng tăng độ trễ, nên tác dụng D phải được đánh giá cùng bộ lọc.
 
-Với $\tau_j^*$ tính bằng $\mathrm{N\,m}$ và $\nu_j$ bằng rad/s, các hệ số $K_{P,j}$, $K_{I,j}$, $K_{D,j}$ lần lượt có đơn vị $\mathrm{N\,m\,s/rad}$, $\mathrm{N\,m/rad}$, $\mathrm{N\,m\,s^2/rad}$. Các biểu thức đang dùng đầu ra vật lý. Nếu lệnh được chuẩn hóa trong chương trình, hệ số quy đổi phải được đưa vào quan hệ từ đầu ra điều khiển đến lực đẩy.
+Với $\tau_j^*$ tính bằng $\mathrm{N\,m}$ và $\nu_j$ bằng rad/s, các hệ số $K_{P,j}$, $K_{I,j}$, $K_{D,j}$ lần lượt có đơn vị $\mathrm{N\,m\,s/rad}$, $\mathrm{N\,m/rad}$, $\mathrm{N\,m\,s^2/rad}$. Các biểu thức đang dùng đầu ra vật lý. Nếu đầu ra điều khiển được chuẩn hóa trong chương trình, hệ số quy đổi phải được đưa vào quan hệ từ đầu ra điều khiển đến lực đẩy.
 
 \subsubsection{Đáp ứng danh định và trình tự chọn hệ số}
 
-Để thấy sự tương tác giữa hai vòng, trước hết chỉ giữ P ở vòng vận tốc. Gọi $\alpha$ là góc đang khảo sát, $K_\alpha$ là hệ số P vòng ngoài và $J_j$ là quán tính trục. Bỏ qua nhiễu, giới hạn lệnh và độ trễ, ta có $\tau_j=K_{P,j}[K_\alpha(\alpha_d-\alpha)-\dot\alpha]$. Thay vào phương trình chuyển động cho
+Để thấy sự tương tác giữa hai vòng, trước hết chỉ giữ P ở vòng vận tốc. Gọi $\alpha$ là góc đang khảo sát, $K_\alpha$ là hệ số P vòng ngoài và $J_j$ là quán tính trục. Bỏ qua nhiễu, giới hạn đầu ra điều khiển và độ trễ, ta có $\tau_j=K_{P,j}[K_\alpha(\alpha_d-\alpha)-\dot\alpha]$. Thay vào phương trình chuyển động cho
 \begin{equation}
 	J_j\ddot\alpha+K_{P,j}\dot\alpha+K_{P,j}K_\alpha\alpha
 	=K_{P,j}K_\alpha\alpha_d.
@@ -72,11 +72,11 @@ Khai triển luật điều khiển khi vòng trong chỉ dùng P và vòng ngo�
 \end{equation}
 Với $\hat\nu_j\approx\dot{\hat\alpha}$, biểu thức này có dạng PD tư thế với $K_{P,\alpha}=K_{P,j}K_\alpha$ và $K_{D,\alpha}=K_{P,j}$. Cấu trúc xếp tầng cho phép giới hạn vận tốc đặt và khảo sát riêng vòng vận tốc. Khi bổ sung I ở vòng trong, đại lượng được tích phân là sai lệch vận tốc góc.
 
-Để đánh giá cấu trúc điều khiển, xét đồng thời sai lệch bám, quá điều chỉnh, thời gian xác lập, khả năng trở về cân bằng sau nhiễu và mức dao động lệnh động cơ. Các chỉ tiêu được xác định trong miền góc đặt, giới hạn động cơ, chu kỳ lấy mẫu và điều kiện phản hồi đã chọn.
+Để đánh giá cấu trúc điều khiển, xét đồng thời sai lệch bám, quá điều chỉnh, thời gian xác lập, khả năng trở về cân bằng sau nhiễu và mức dao động tín hiệu điều khiển động cơ. Các chỉ tiêu được xác định trong miền góc đặt, giới hạn động cơ, chu kỳ lấy mẫu và điều kiện phản hồi đã chọn.
 
 \subsubsection{Dạng rời rạc của luật điều khiển}
 
-Đặt $T_s$ là chu kỳ vòng trong, tính bằng s, và $k$ là chỉ số mẫu. Trong miền lệnh còn thực hiện được, dùng Euler tiến cho tích phân và sai phân lùi cho vi phân để thu được luật cập nhật
+Đặt $T_s$ là chu kỳ vòng trong, tính bằng s, và $k$ là chỉ số mẫu. Trong miền đầu ra khả dụng, dùng Euler tiến cho tích phân và sai phân lùi cho vi phân để thu được luật cập nhật
 \begin{equation}
 	\begin{aligned}
 		\tau_j^*[k] & =K_{P,j}e_j[k]+I_j[k]
@@ -85,4 +85,4 @@ Với $\hat\nu_j\approx\dot{\hat\alpha}$, biểu thức này có dạng PD tư t
 	\end{aligned}
 	\label{eq:background-discrete-rate-pid}
 \end{equation}
-Chu kỳ $T_s$ xuất hiện ở cả nhánh tích phân lẫn vi phân, nên thay chu kỳ làm thay đổi kết quả tính nếu hệ số hoặc thời gian mẫu được xử lý thiếu nhất quán. Khi triển khai trên STM32, khoảng từ lúc đo đến lúc cập nhật lệnh còn chứa thời gian truyền dữ liệu, tính toán và lọc. Các thành phần này được xét cùng đáp ứng cơ cấu chấp hành để chọn tốc độ vòng điều khiển.
+Chu kỳ $T_s$ xuất hiện ở cả nhánh tích phân lẫn vi phân, nên thay chu kỳ làm thay đổi kết quả tính nếu hệ số hoặc thời gian mẫu được xử lý thiếu nhất quán. Khi triển khai trên STM32, khoảng từ lúc đo đến lúc cập nhật tín hiệu điều khiển động cơ còn chứa thời gian truyền dữ liệu, tính toán và lọc. Các thành phần này được xét cùng đáp ứng cơ cấu chấp hành để chọn tốc độ vòng điều khiển.

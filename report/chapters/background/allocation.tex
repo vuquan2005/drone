@@ -1,10 +1,10 @@
 % !TEX root = ../../main.tex
-\section{Phân bổ lệnh động cơ và xử lý bão hòa}
+\section{Phân bổ lực đẩy và xử lý bão hòa}
 \label{sec:background-allocation}
 
 \subsection{Tính lực đẩy từng rôto}
 
-Bộ điều khiển tạo ra mômen yêu cầu quanh các trục, trong khi ESC nhận lệnh riêng cho từng động cơ. Để nối hai phía, khâu phân bổ, thường gọi là mixer, giải bài toán ngược của ma trận $\mathbf A$. Tổng lực đẩy và các mômen được dùng để tìm bốn lực đẩy thành phần.
+Bộ điều khiển tạo ra mômen yêu cầu quanh các trục, trong khi mỗi ESC nhận tín hiệu điều khiển riêng. Để nối hai phía, khâu phân bổ, thường gọi là mixer, giải bài toán ngược của ma trận $\mathbf A$. Tổng lực đẩy và các mômen được dùng để tìm bốn lực đẩy thành phần.
 
 Khi $a,\kappa\ne0$, ma trận $\mathbf A$ khả nghịch. Đặt $\mathbf U^*=[T,\tau_x^*,\tau_y^*,\tau_z^*]^{\mathsf T}$, với dấu $*$ chỉ yêu cầu, rồi giải $\mathbf A\mathbf f^*=\mathbf U^*$, thu được
 \begin{equation}
@@ -30,9 +30,9 @@ Nghiệm đại số có thể âm hoặc lớn hơn lực đẩy động cơ t�
 	\qquad \mathbf U_a=\mathbf A\mathbf f_a.
 	\label{eq:background-allocation-saturation}
 \end{equation}
-Vectơ $\mathbf f_a$ chứa lực đẩy sau giới hạn, còn $\mathbf U_a$ cho biết tổng lực và mômen tương ứng theo mô hình. Nếu mọi lệnh lực đẩy đều nằm trong khoảng $[f_{\min},f_{\max}]$ thì $\mathbf U_a=\mathbf U^*$. Khi có bão hòa, cắt một lực đẩy sẽ đồng thời làm thay đổi các hàng lực và mômen mà rôto đó tham gia.
+Vectơ $\mathbf f_a$ chứa lực đẩy sau giới hạn, còn $\mathbf U_a$ cho biết tổng lực và mômen tương ứng theo mô hình. Nếu mọi giá trị lực đẩy yêu cầu đều nằm trong khoảng $[f_{\min},f_{\max}]$ thì $\mathbf U_a=\mathbf U^*$. Khi có bão hòa, cắt một lực đẩy sẽ đồng thời làm thay đổi các hàng lực và mômen mà rôto đó tham gia.
 
-Dùng thành phần $\tau_{j,a}$ của $\mathbf U_a$ để biểu diễn mômen theo lệnh sau giới hạn. Giá trị này được tính từ mô hình lực đẩy, còn mômen thực còn chịu ảnh hưởng của điện áp nguồn, ánh xạ lệnh ESC và đáp ứng động cơ.
+Dùng thành phần $\tau_{j,a}$ của $\mathbf U_a$ để biểu diễn mômen tương ứng với lực đẩy sau giới hạn. Giá trị này được tính từ mô hình lực đẩy. Mômen thực còn phụ thuộc vào điện áp nguồn, đặc tính chuyển đổi tín hiệu ESC thành lực đẩy và đáp ứng động cơ.
 
 Có thể xác định dự trữ mômen từ chính các bất đẳng thức giới hạn lực đẩy. Xét riêng roll với $\tau_y^*=\tau_z^*=0$, giữ $T$ cố định. Hai mức lực đẩy là $T/4-\tau_x^*/(4a)$ và $T/4+\tau_x^*/(4a)$. Yêu cầu cả hai mức nằm trong $[f_{\min},f_{\max}]$ dẫn đến
 \begin{equation}
@@ -50,7 +50,7 @@ Bão hòa còn tác động đến nhánh I của bộ điều khiển. Nếu v�
 	+K_{\mathrm{aw},j}\bigl(\tau_{j,a}[k]-\tau_j^*[k]\bigr)\right).
 	\label{eq:background-anti-windup}
 \end{equation}
-Hệ số $K_{\mathrm{aw},j}>0$ có đơn vị $\mathrm{s^{-1}}$. Khi lệnh được thực hiện đầy đủ, hiệu $\tau_{j,a}-\tau_j^*$ bằng không và I được cập nhật theo sai lệch thông thường. Khi yêu cầu lớn hơn mômen sau giới hạn, hiệu này tạo tác động đưa I về phía mômen khả dụng. Hai mômen trong phép trừ phải dùng cùng đơn vị hoặc cùng thang chuẩn hóa.
+Hệ số $K_{\mathrm{aw},j}>0$ có đơn vị $\mathrm{s^{-1}}$. Khi mômen yêu cầu nằm trong khả năng phân bổ, hiệu $\tau_{j,a}-\tau_j^*$ bằng không và I được cập nhật theo sai lệch thông thường. Khi yêu cầu lớn hơn mômen sau giới hạn, hiệu này tạo tác động đưa I về phía mômen khả dụng. Hai mômen trong phép trừ phải dùng cùng đơn vị hoặc cùng thang chuẩn hóa.
 
 Một phương pháp khác là tích phân có điều kiện. Gọi $r_j[k]=\tau_j^*[k]-\tau_{j,a}[k]$ là phần mômen yêu cầu còn thiếu sau giới hạn và $\Delta I_j[k]=T_s K_{I,j}e_j[k]$ là bước tích phân dự kiến. Luật cập nhật có dạng
 \begin{equation}

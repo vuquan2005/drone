@@ -10,9 +10,9 @@
 	sgn/.style={font=\scriptsize}
 	]
 	\node[sum] (angleSum) {};
-	\node[block,right=of angleSum] (angleP) {P góc};
+	\node[block,right=of angleSum] (angleP) {P\\tư thế};
 	\node[sum,right=of angleP] (rateSum) {};
-	\node[block,right=of rateSum] (ratePID) {PID tốc độ góc};
+	\node[block,right=of rateSum] (ratePID) {PID\\vận tốc góc};
 	\node[block,right=17mm of ratePID,minimum height=13mm] (allocation) {Phân bổ\\và ESC};
 	\node[block,right=of allocation] (plant) {Quadrotor};
 	\coordinate[right=7mm of plant] (outputBranch);

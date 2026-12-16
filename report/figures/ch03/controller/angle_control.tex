@@ -6,7 +6,7 @@
 	]
 	\node[block] (tilt) {Sai lệch\\nghiêng};
 	\node[block, right=14mm of tilt] (angle) {$K_{P,\mathrm{góc}}$\\và giới hạn};
-	\node[block, right=30mm of angle] (rate) {Vòng\\tốc độ góc};
+	\node[block, right=30mm of angle] (rate) {Vòng\\vận tốc góc};
 	\coordinate (command) at ([xshift=-22mm]tilt.west);
 	\draw[vsig] (command) -- node[above] {$\boldsymbol{(\phi_d,\theta_d)}$} (tilt.west);
 	\draw[vsig] (tilt.east) -- node[above] {$\mathbf e_{\mathrm{tilt},xy}$} (angle.west);

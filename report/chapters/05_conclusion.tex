@@ -3,7 +3,7 @@
 \addcontentsline{toc}{chapter}{KẾT LUẬN}
 \label{chap:conclusion}
 
-Đề tài “\ThesisTitle” xây dựng mô hình động lực học quay, mô phỏng trên MuJoCo và tích hợp bộ điều khiển bay trên khung F450. Vi điều khiển STM32F103VET6 sử dụng bộ lọc bù để ước lượng tư thế từ dữ liệu cảm biến BMI160. Trên hai trục roll và pitch, vòng ngoài dùng bộ điều khiển P để xác định vận tốc góc đặt, còn vòng trong dùng bộ điều khiển PID để tính tín hiệu hiệu chỉnh trước khi phân bổ cho các động cơ.
+Đề tài “\ThesisTitle” xây dựng mô hình động lực học quay, mô phỏng trên MuJoCo và tích hợp bộ điều khiển bay trên khung F450. Vi điều khiển STM32F103VET6 sử dụng bộ lọc bù để ước lượng tư thế từ dữ liệu cảm biến BMI160. Trên hai trục roll và pitch, vòng tư thế dùng bộ điều khiển P để xác định vận tốc góc đặt, còn vòng vận tốc góc dùng bộ điều khiển PID để tính tín hiệu hiệu chỉnh trước khi phân bổ cho các động cơ.
 
 Trong các lượt thử trên bộ gá và khi bay, hệ thống tự ghi các giá trị đặt, tín hiệu phản hồi và tín hiệu điều khiển từng động cơ để phân tích đáp ứng của từng vòng điều khiển theo thời gian. Trong đoạn bay giữ ngang $10$~s, góc roll và pitch ước lượng duy trì gần giá trị đặt $0^\circ$, với RMSE lần lượt là $0{,}19^\circ$ và $0{,}56^\circ$. Kết quả này cho thấy quadrotor có thể giữ cân bằng cơ bản với bộ điều khiển đã thiết kế trong điều kiện bay giữ ngang đã khảo sát.
 

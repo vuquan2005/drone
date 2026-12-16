@@ -138,37 +138,37 @@ Trong $0{,}5$~s cuối, khi góc đặt đã trở về $0^\circ$, sai số pitc
 \section{Thực nghiệm trên bộ gá}
 \label{sec:evaluation-model-setup}
 
-Khi thử trên bộ gá và khi bay, STM32 trên cụm điều khiển (\fref{fig:design-control-assembly}) ghi góc ước lượng ở khoảng $100$~mẫu/s và tín hiệu vòng trong ở khoảng $20$~mẫu/s.
+Khi thử trên bộ gá và khi bay, STM32 trên cụm điều khiển (\fref{fig:design-control-assembly}) ghi góc ước lượng ở khoảng $100$~mẫu/s và tín hiệu của vòng vận tốc góc ở khoảng $20$~mẫu/s.
 
-Trên cả hai gimbal (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimbal}), góc đặt roll và pitch đều bằng $0^\circ$, còn vận tốc góc yaw đặt bằng $0$~rad/s. Vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}00\,\mathrm{s}^{-1}$ để xác định vận tốc góc đặt trên roll và pitch. Vòng vận tốc góc dùng bộ điều khiển P với $K_P=0{,}10$~s/rad trên cả ba trục, với vận tốc góc đặt giới hạn ở $\pm2{,}00$~rad/s trên mỗi trục. Mốc $t=0$ trên mỗi đồ thị tương ứng với đầu đoạn khảo sát của lượt thử.
+Trên cả hai bộ gá quay (\fref{fig:evaluation-stand} và \fref{fig:evaluation-gimbal}), góc đặt roll và pitch đều bằng $0^\circ$, còn vận tốc góc yaw đặt bằng $0$~rad/s. Vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}00\,\mathrm{s}^{-1}$ để xác định vận tốc góc đặt trên roll và pitch. Vòng vận tốc góc dùng bộ điều khiển P với $K_P=0{,}10$~s/rad trên cả ba trục, với vận tốc góc đặt giới hạn ở $\pm2{,}00$~rad/s trên mỗi trục. Mốc $t=0$ trên mỗi đồ thị tương ứng với đầu đoạn khảo sát của lượt thử.
 
 \begin{figure}[H]
 	\centering
 	\begin{minipage}{0.48\linewidth}
 		\centering
 		\includegraphics[width=\linewidth,height=9.5cm,keepaspectratio]{figures/ch04/gimbal/gimbal-stand.jpg}
-		\caption{Gimbal dạng trụ đứng.}
+		\caption{Bộ gá dạng trụ đứng.}
 		\label{fig:evaluation-stand}
 	\end{minipage}\hfill
 	\begin{minipage}{0.48\linewidth}
 		\centering
 		\includegraphics[width=\linewidth,height=9.5cm,keepaspectratio]{figures/ch04/gimbal/gimbal-frame.jpg}
-		\caption{Gimbal khung vuông.}
+		\caption{Bộ gá khung vuông.}
 		\label{fig:evaluation-gimbal}
 	\end{minipage}
 \end{figure}
 
-\subsection{Gimbal trụ đứng}
+\subsection{Bộ gá trụ đứng}
 
-\responseplot[0.79\linewidth]{gimbal}{experiment-stand}{Góc, vận tốc góc, đầu ra bộ điều khiển P, tín hiệu điều khiển động cơ và mức ga trên gimbal trụ đứng.}
+\responseplot[0.79\linewidth]{gimbal}{experiment-stand}{Góc, vận tốc góc, đầu ra bộ điều khiển P, tín hiệu điều khiển động cơ và mức ga trên bộ gá trụ đứng.}
 
-Đoạn khảo sát trên gimbal trụ đứng kéo dài $25$~s. Trong khoảng từ $7$ đến $10$~s, góc pitch ước lượng dao động mạnh và có lúc vượt $30^\circ$ (\fref{fig:experiment-stand}). Từ khoảng $17$~s, mức ga giảm dần, góc pitch trở về gần $0^\circ$ trong khi góc roll lệch dần về phía âm. Cuối đoạn, vận tốc góc đặt roll đạt giới hạn dương nhưng góc roll vẫn giảm. Diễn biến này cho thấy khả năng hiệu chỉnh roll suy giảm ở mức ga thấp trong điều kiện thử trên bộ gá.
+Đoạn khảo sát trên bộ gá trụ đứng kéo dài $25$~s. Trong khoảng từ $7$ đến $10$~s, góc pitch ước lượng dao động mạnh và có lúc vượt $30^\circ$ (\fref{fig:experiment-stand}). Từ khoảng $17$~s, mức ga giảm dần, góc pitch trở về gần $0^\circ$ trong khi góc roll lệch dần về phía âm. Cuối đoạn, vận tốc góc đặt roll đạt giới hạn dương nhưng góc roll vẫn giảm. Diễn biến này cho thấy khả năng hiệu chỉnh roll suy giảm ở mức ga thấp trong điều kiện thử trên bộ gá.
 
-\subsection{Gimbal khung vuông}
+\subsection{Bộ gá khung vuông}
 
-\responseplot[0.79\linewidth]{gimbal}{experiment-frame}{Góc, vận tốc góc, đầu ra bộ điều khiển P, tín hiệu điều khiển động cơ và mức ga trên gimbal khung vuông.}
+\responseplot[0.79\linewidth]{gimbal}{experiment-frame}{Góc, vận tốc góc, đầu ra bộ điều khiển P, tín hiệu điều khiển động cơ và mức ga trên bộ gá khung vuông.}
 
-Đoạn khảo sát trên gimbal khung vuông kéo dài $6{,}6$~s, với mức ga tăng dần ở đầu đoạn. Tại thời điểm $2{,}83$~s, mô hình chịu tác động từ bên ngoài và góc roll ước lượng tăng lên khoảng $3{,}3^\circ$ rồi giảm về gần $2^\circ$ (\fref{fig:experiment-frame}). Trong phần lớn thời gian sau đó, góc pitch ước lượng duy trì ở phía dương so với góc đặt $0^\circ$. Vị trí tương đối giữa trọng tâm mô hình và trục quay của bộ gá có thể góp phần gây ra độ lệch pitch.
+Đoạn khảo sát trên bộ gá khung vuông kéo dài $6{,}6$~s, với mức ga tăng dần ở đầu đoạn. Tại thời điểm $2{,}83$~s, mô hình chịu tác động từ bên ngoài và góc roll ước lượng tăng lên khoảng $3{,}3^\circ$ rồi giảm về gần $2^\circ$ (\fref{fig:experiment-frame}). Trong phần lớn thời gian sau đó, góc pitch ước lượng duy trì ở phía dương so với góc đặt $0^\circ$. Vị trí tương đối giữa trọng tâm mô hình và trục quay của bộ gá có thể góp phần gây ra độ lệch pitch.
 
 \section{Thực nghiệm bay}
 

@@ -1,4 +1,4 @@
-"""Version 1 configuration responses from the MCU."""
+"""Version 1 and 2 configuration responses from the MCU."""
 
 import hashlib
 import math
@@ -10,8 +10,9 @@ CONFIG_HEADER = struct.Struct("<4B4H12B")
 CONFIG_COEFFICIENTS = struct.Struct("<15f")
 CONFIG_CONTROL = struct.Struct("<IIHH6f")
 CONFIG_RATE_AXES = struct.Struct("<21f")
-CONFIG_PAYLOAD_BYTES = 204
-CONFIG_REPLY_BYTES = 4 + CONFIG_PAYLOAD_BYTES
+CONFIG_V1_BYTES = 204
+CONFIG_FILTERS = struct.Struct("<BBHff")
+CONFIG_REPLY_SIZES = (4 + CONFIG_V1_BYTES, 4 + CONFIG_V1_BYTES + CONFIG_FILTERS.size)
 
 MODES = {1: "flight", 2: "esc_calibration", 3: "flash_export", 4: "imu_calibration"}
 IMU_CODES = (
@@ -41,7 +42,7 @@ RATE_FIELDS = (
 
 def decode_config_reply(payload):
     """Return the echoed request ID and configuration with named SI fields."""
-    if len(payload) != CONFIG_REPLY_BYTES:
+    if len(payload) not in CONFIG_REPLY_SIZES:
         raise ValueError("invalid CONFIG length")
     request = int.from_bytes(payload[:4], "little")
     config = memoryview(payload)[4:]
@@ -93,7 +94,7 @@ def decode_config_reply(payload):
         rate = {"period_us": rate_us, "frame": "FRD", "axes": {}}
         for index, axis in enumerate(("roll", "pitch", "yaw")):
             rate["axes"][axis] = dict(zip(RATE_FIELDS, axes[index * 7 : (index + 1) * 7]))
-    return request, {
+    result = {
         "schema_version": 1,
         "config_sha256": hashlib.sha256(config).hexdigest(),
         "mode": MODES[mode],
@@ -121,3 +122,17 @@ def decode_config_reply(payload):
             else None
         ),
     }
+    if len(config) > CONFIG_V1_BYTES:
+        gyro, accel, quiet_ms, kp, limit = CONFIG_FILTERS.unpack_from(config, CONFIG_V1_BYTES)
+        if not math.isfinite(kp) or not math.isfinite(limit):
+            raise ValueError("nonfinite CONFIG recovery coefficients")
+        result["schema_version"] = 2
+        result["gyro_lpf_hz"] = gyro or None
+        result["accel_lpf_hz"] = accel or None
+        if mahony_hz:
+            result["mahony"].update(
+                recovery_quiet_us=quiet_ms * 1000,
+                recovery_kp_per_s=kp,
+                recovery_gyro_limit_radps=limit,
+            )
+    return request, result

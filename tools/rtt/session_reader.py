@@ -183,7 +183,7 @@ def read_session(directory):
                     if len(line) > 8192 or line_number > 1_000_000:
                         raise ValueError("configuration record limit exceeded")
                     saved = json.loads(line)
-                    if not isinstance(saved, dict) or saved.get("schema_version") != 1:
+                    if not isinstance(saved, dict) or saved.get("schema_version") not in (1, 2):
                         raise ValueError("unsupported CONFIG schema")
                     segment = saved.pop("segment", None)
                     if type(segment) is not int or segment < 1:

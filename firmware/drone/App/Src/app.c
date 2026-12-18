@@ -13,8 +13,8 @@
 #include <stddef.h>
 
 #define IMU_TIMEOUT_US 20000U
-#define RATE_GYRO_LPF_HZ 80.0f
-#define MAHONY_ACCEL_LPF_HZ 30.0f
+#define RATE_GYRO_LPF_HZ 50U
+#define MAHONY_ACCEL_LPF_HZ 30U
 #define MAHONY_HZ 200U
 #define ATTITUDE_CONTROL_HZ 100U
 #define MAHONY_KP_PER_S 0.25f
@@ -27,14 +27,19 @@
 #define GRAVITY_MIN_MPS2 (0.9f * 9.80665f)
 #define GRAVITY_MAX_MPS2 (1.1f * 9.80665f)
 #define RATE_INTEGRAL_LIMIT 0.15f
-#define RATE_D_FILTER_TAU_S 0.008f
+#define RATE_D_FILTER_TAU_S 0.010f
 #define RATE_OUTPUT_LIMIT 1.0f
-#define RATE_ROLL_MAX_RADPS 2.0f
-#define RATE_PITCH_MAX_RADPS 2.0f
-#define RATE_YAW_MAX_RADPS 2.0f
+#define RATE_ROLL_MAX_RADPS 1.512f
+#define RATE_PITCH_MAX_RADPS 1.512f
+#define RATE_YAW_MAX_RADPS 1.512f
 #define RATE_PERIOD_US 2000U
-#define RATE_TRIM_FRACTION 0.25f
 
+_Static_assert(RATE_GYRO_LPF_HZ <= UINT8_MAX &&
+                   MAHONY_ACCEL_LPF_HZ <= UINT8_MAX,
+               "CONFIG stores LPF cutoffs in whole Hz");
+_Static_assert(MAHONY_RECOVERY_QUIET_US % 1000U == 0U &&
+                   MAHONY_RECOVERY_QUIET_US / 1000U <= UINT16_MAX,
+               "CONFIG stores Mahony quiet time in whole ms");
 _Static_assert(BSP_IMU_ODR_HZ >= MAHONY_HZ && BSP_IMU_ODR_HZ % MAHONY_HZ == 0U,
                "Mahony updates require an integer IMU decimation factor");
 _Static_assert(MAHONY_HZ >= ATTITUDE_CONTROL_HZ &&
@@ -44,7 +49,10 @@ _Static_assert(MAHONY_HZ >= ATTITUDE_CONTROL_HZ &&
 static app_imu_t imu;
 static flight_control_t control;
 static app_command_t command;
+#if DRONE_ENABLE_RATE_TRIM
+#define RATE_TRIM_FRACTION 0.25f
 static app_rate_config_t base_rate_config;
+#endif
 static bool imu_initialized;
 static bool imu_calibration_from_flash;
 static bool pwm_ready;
@@ -134,6 +142,11 @@ app_config_t app_get_config(void) {
         .imu_timeout_us = IMU_TIMEOUT_US,
         .mahony_hz = MAHONY_HZ,
         .attitude_hz = ATTITUDE_CONTROL_HZ,
+        .gyro_lpf_hz = RATE_GYRO_LPF_HZ,
+        .accel_lpf_hz = MAHONY_ACCEL_LPF_HZ,
+        .recovery_quiet_ms = MAHONY_RECOVERY_QUIET_US / 1000U,
+        .recovery_kp_per_s = MAHONY_RECOVERY_KP_PER_S,
+        .recovery_gyro_limit_radps = MAHONY_RECOVERY_GYRO_LIMIT_RADPS,
         .mahony_kp_per_s = MAHONY_KP_PER_S,
         .mahony_ki_per_s2 = MAHONY_KI_PER_S2,
         .attitude_kp_per_s = ATTITUDE_KP_PER_S,
@@ -155,7 +168,9 @@ bool app_configure_rate(const app_rate_config_t *config) {
     }
     if (!flight_control_configure_rate(&control, config))
         return false;
+#if DRONE_ENABLE_RATE_TRIM
     base_rate_config = control.rate.config;
+#endif
     return true;
 }
 
@@ -261,6 +276,7 @@ static inline void log_arm_result(app_arm_state_t previous,
 }
 #endif
 
+#if DRONE_ENABLE_RATE_TRIM
 static float rate_trim_scale(norm_q15_t trim) {
     return 1.0f + RATE_TRIM_FRACTION * trim / NORM_Q15_ONE;
 }
@@ -278,6 +294,7 @@ static void apply_rate_trim(void) {
             base_rate_config.max_rate_radps[i] * rate_scale;
     }
 }
+#endif
 
 static void process_motor(void) {
     const app_arm_state_t previous = safety.state;
@@ -287,8 +304,10 @@ static void process_motor(void) {
         control.rate.configured && !rate_failed, pwm_ready, now_ms);
     if (previous != safety.state &&
         (previous == APP_ARMED || safety.state == APP_ARMED)) {
+#if DRONE_ENABLE_RATE_TRIM
         if (safety.state == APP_ARMED)
             apply_rate_trim();
+#endif
         flight_control_reset_controller(&control);
     }
     norm_q15_t output[APP_MOTOR_COUNT] = {0};
@@ -421,19 +440,19 @@ void app_init(void) {
     /* Bench gains only; motor permission is owned by the arm/failsafe state.
      */
     const app_rate_config_t rate_config = {
-        .axis = {{.kp = 0.123f,
+        .axis = {{.kp = 0.093f,
                   .ki = 0.485f,
-                  .kd = 0.00250f,
+                  .kd = 0.00180f,
                   .integral_limit = RATE_INTEGRAL_LIMIT,
                   .output_limit = RATE_OUTPUT_LIMIT,
                   .d_filter_tau_s = RATE_D_FILTER_TAU_S},
-                 {.kp = 0.124f,
+                 {.kp = 0.094f,
                   .ki = 0.504f,
                   .kd = 0.00254f,
                   .integral_limit = RATE_INTEGRAL_LIMIT,
                   .output_limit = RATE_OUTPUT_LIMIT,
                   .d_filter_tau_s = RATE_D_FILTER_TAU_S},
-                 {.kp = 0.154f,
+                 {.kp = 0.1164f,
                   .ki = 0.973f,
                   .integral_limit = RATE_INTEGRAL_LIMIT,
                   .output_limit = RATE_OUTPUT_LIMIT}},

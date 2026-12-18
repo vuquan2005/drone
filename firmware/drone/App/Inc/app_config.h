@@ -4,7 +4,7 @@
 #include "app_imu.h"
 #include "app_rate.h"
 
-enum { APP_CONFIG_PAYLOAD_BYTES = 204U };
+enum { APP_CONFIG_PAYLOAD_BYTES = 216U };
 
 typedef enum {
     APP_CONFIG_FLIGHT = 1,
@@ -25,9 +25,12 @@ typedef struct {
     float mahony_kp_per_s, mahony_ki_per_s2;
     float attitude_kp_per_s, attitude_max_rad;
     float gravity_min_mps2, gravity_max_mps2;
+    uint8_t gyro_lpf_hz, accel_lpf_hz;
+    uint16_t recovery_quiet_ms;
+    float recovery_kp_per_s, recovery_gyro_limit_radps;
 } app_config_t;
 
-/** Encode the version 1 CONFIG payload in little-endian byte order.
+/** Encode the version 2 CONFIG payload in little-endian byte order.
  * Both pointers and any referenced state must be readable for the call, with
  * out distinct and writable for APP_CONFIG_PAYLOAD_BYTES bytes. NULL imu or
  * rate fields denote an unavailable group. No I/O or state changes. */

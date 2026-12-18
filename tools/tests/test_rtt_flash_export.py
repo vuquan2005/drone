@@ -14,6 +14,7 @@ import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rtt"))
 import flash_export as export
+from config_record import decode_config_reply
 from records import Frames
 from session_reader import read_session
 
@@ -76,6 +77,29 @@ class FakeSocket:
 
 
 class TestFlashExport(unittest.TestCase):
+    def test_config_versions(self):
+        frames = Frames()
+        wire = b"".join(bytes.fromhex((FIXTURES / f"config_v{v}.hex").read_text()) for v in (1, 2))
+        legacy, current = [p for _, _, p in frames.feed(wire)]
+        old, new = decode_config_reply(legacy), decode_config_reply(current)
+        self.assertEqual(frames.errors, 0)
+        self.assertEqual(old[0], new[0])
+        self.assertEqual(old[1]["schema_version"], 1)
+        self.assertNotIn("gyro_lpf_hz", old[1])
+        self.assertNotIn("recovery_quiet_us", old[1]["mahony"])
+        self.assertEqual(new[1]["schema_version"], 2)
+        self.assertEqual(new[1]["rate"], old[1]["rate"])
+        self.assertNotEqual(new[1]["config_sha256"], old[1]["config_sha256"])
+        self.assertEqual(new[1]["gyro_lpf_hz"], 50)
+        self.assertEqual(new[1]["accel_lpf_hz"], 30)
+        self.assertEqual(new[1]["mahony"]["recovery_quiet_us"], 250000)
+        self.assertEqual(new[1]["mahony"]["recovery_kp_per_s"], 2.5)
+        self.assertAlmostEqual(new[1]["mahony"]["recovery_gyro_limit_radps"], 0.2617994)
+        with self.assertRaises(ValueError):
+            decode_config_reply(current[:-1])
+        with self.assertRaises(ValueError):
+            decode_config_reply(current[:-4] + struct.pack("<f", float("nan")))
+
     def test_session_list_checks_order_count_and_crc(self):
         rows = [(3, 6, 100, False), (0, 2, 20, True)]
         frames = list(session_listing(0x22, rows))
@@ -89,7 +113,7 @@ class TestFlashExport(unittest.TestCase):
 
     def test_fragmented_export_preserves_legacy_pages_and_extracts_sessions(self):
         imu = bytes.fromhex((FIXTURES / "imu_batch_v1.hex").read_text())
-        config = bytes.fromhex((FIXTURES / "config_v1.hex").read_text())
+        config = bytes.fromhex((FIXTURES / "config_v2.hex").read_text())
         battery = bytes.fromhex((FIXTURES / "battery_v1.hex").read_text())
         unknown = b"legacy".ljust(256, b"\xff")
         pages = [
@@ -131,7 +155,10 @@ class TestFlashExport(unittest.TestCase):
                 rows = list(csv.DictReader(imu_csv))
             self.assertEqual(len(rows), imu[19])
             self.assertTrue(all(row["gyro_odr_hz"] == "800" for row in rows))
-            self.assertIn("config_sha256", json.loads((saved / "config.jsonl").read_text()))
+            config = json.loads((saved / "config.jsonl").read_text())
+            self.assertIn("config_sha256", config)
+            self.assertEqual(config["gyro_lpf_hz"], 50)
+            self.assertEqual(config["mahony"]["recovery_quiet_us"], 250000)
             info = json.loads((saved / "session.json").read_text())
             self.assertEqual((info["status"], info["written_frames"]), ("closed", 3))
             info = json.loads((root / "session_65535" / "session.json").read_text())

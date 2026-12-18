@@ -60,6 +60,11 @@ void app_config_encode(uint8_t out[APP_CONFIG_PAYLOAD_BYTES],
     put_float(out + 108U, config->attitude_max_rad);
     put_float(out + 112U, config->gravity_min_mps2);
     put_float(out + 116U, config->gravity_max_mps2);
+    out[204] = config->gyro_lpf_hz;
+    out[205] = config->accel_lpf_hz;
+    put_u16(out + 206U, config->recovery_quiet_ms);
+    put_float(out + 208U, config->recovery_kp_per_s);
+    put_float(out + 212U, config->recovery_gyro_limit_radps);
     if (config->rate != NULL) {
         out[0] |= 8U;
         put_u32(out + 84U, config->rate->period_us);

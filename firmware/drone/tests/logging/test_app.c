@@ -568,9 +568,9 @@ int main(void) {
     gyro_roll_radps = 1.0f;
     process_app();
     assert(app_get_rate_result(&preview));
-    /* Both gyro samples feed the 80 Hz LPF, including the one skipped by PID.
+    /* Both gyro samples feed the 50 Hz LPF, including the one skipped by PID.
      */
-    assert(abs(preview.achieved.roll - 4652) <= 5);
+    assert(abs(preview.achieved.roll - 5143) <= 5);
     const norm_q15_t held_roll = preview.achieved.roll;
     advance_time_us(IMU_SAMPLE_PERIOD_US);
     gyro_roll_radps = 0;
@@ -632,11 +632,18 @@ int main(void) {
     assert(strstr(output, "[I][arm] armed\n") != NULL);
     const app_rate_config_t *active_rate = app_get_config().rate;
     assert(active_rate != NULL);
-    assert(active_rate->axis[0].kp == rate_config.axis[0].kp * 1.25f);
-    assert(active_rate->axis[1].kp == rate_config.axis[1].kp * 1.25f);
-    assert(active_rate->axis[2].kp == rate_config.axis[2].kp * 0.75f);
-    for (unsigned i = 0; i < RATE_AXIS_COUNT; ++i)
-        assert(active_rate->max_rate_radps[i] == 2.5f);
+#if DRONE_ENABLE_RATE_TRIM
+    const float kp_scale[] = {1.25f, 1.25f, 0.75f};
+    const float rate_scale = 1.25f;
+#else
+    const float kp_scale[] = {1.0f, 1.0f, 1.0f};
+    const float rate_scale = 1.0f;
+#endif
+    for (unsigned i = 0; i < RATE_AXIS_COUNT; ++i) {
+        assert(active_rate->axis[i].kp == rate_config.axis[i].kp * kp_scale[i]);
+        assert(active_rate->max_rate_radps[i] ==
+               rate_config.max_rate_radps[i] * rate_scale);
+    }
     for (unsigned i = 0; i < APP_COMMAND_ANALOG_AUX_COUNT; ++i)
         receiver_analog_aux[i] = 992U;
     for (unsigned i = 0; i < 4; ++i)
@@ -645,8 +652,11 @@ int main(void) {
     tick += APP_ARM_IDLE_TIMEOUT_MS - 1U;
     process_app();
     assert(app_get_arm_state() == APP_ARMED);
-    assert(active_rate->axis[0].kp == rate_config.axis[0].kp * 1.25f);
-    assert(active_rate->max_rate_radps[0] == 2.5f);
+    for (unsigned i = 0; i < RATE_AXIS_COUNT; ++i) {
+        assert(active_rate->axis[i].kp == rate_config.axis[i].kp * kp_scale[i]);
+        assert(active_rate->max_rate_radps[i] ==
+               rate_config.max_rate_radps[i] * rate_scale);
+    }
     tick++;
     process_app();
     assert(app_get_status(&health) && health.arm_state == APP_DISARMED);
@@ -804,11 +814,14 @@ int main(void) {
     assert(SEGGER_RTT_WriteDownBuffer(0U, "C\x78\x56\x34\x12", 5U) == 5U);
     tick += 20U;
     runtime_process();
-    assert(drain(1U, output) == 220U && (uint8_t)output[5] == 10U);
+    assert(drain(1U, output) == APP_TELEMETRY_CONFIG_BYTES &&
+           (uint8_t)output[5] == 10U);
     assert(get_u32(output + 8U) == 0x12345678U);
     assert((uint8_t)output[12U] == 15U &&
            (uint8_t)output[13U] == APP_CONFIG_FLIGHT);
     assert(get_u32(output + 96U) == rate_config.period_us);
+    assert((uint8_t)output[216] == 50U && (uint8_t)output[217] == 30U);
+    assert((uint8_t)output[218] == 250U && (uint8_t)output[219] == 0U);
     uint32_t coefficient_bits;
     memcpy(&coefficient_bits, &flash_calibration.gyro_bias_radps[0],
            sizeof(coefficient_bits));

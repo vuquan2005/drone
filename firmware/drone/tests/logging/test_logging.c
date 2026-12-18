@@ -87,6 +87,11 @@ static void test_config_response(void) {
         .calibration_from_flash = true,
         .rate = &rate,
         .imu_timeout_us = 20000U,
+        .gyro_lpf_hz = 50U,
+        .accel_lpf_hz = 30U,
+        .recovery_quiet_ms = 250U,
+        .recovery_kp_per_s = 2.5f,
+        .recovery_gyro_limit_radps = 0.2617994f,
         .mahony_hz = 200U,
         .attitude_hz = 100U,
         .mahony_kp_per_s = 2.0f,
@@ -95,10 +100,11 @@ static void test_config_response(void) {
         .gravity_min_mps2 = 7.85f,
         .gravity_max_mps2 = 11.77f,
     };
-    char output[221];
+    char output[APP_TELEMETRY_CONFIG_BYTES + 1U];
     assert(app_telemetry_write_config(request_id, &config) == BSP_RTT_OK);
-    assert(drain(BSP_RTT_DATA, output, sizeof(output)) == 220U);
-    check_fixture(output, 220U, CONFIG_FIXTURE_PATH);
+    assert(drain(BSP_RTT_DATA, output, sizeof(output)) ==
+           APP_TELEMETRY_CONFIG_BYTES);
+    check_fixture(output, APP_TELEMETRY_CONFIG_BYTES, CONFIG_FIXTURE_PATH);
 }
 
 static void enabled_tests(void) {

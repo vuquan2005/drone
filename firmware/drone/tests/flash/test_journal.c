@@ -502,7 +502,7 @@ static void test_recorder_fifo_and_sinks(void) {
     assert(!app_flash_recorder_prepare(141U));
     recorder_until(APP_FLASH_JOURNAL_READY);
 
-    const uint8_t *config = data_payload(1, 220);
+    const uint8_t *config = data_payload(1, APP_TELEMETRY_CONFIG_BYTES);
     assert(config[5] == 10U && config[8] == 0U &&
            config[13] == APP_CONFIG_FLIGHT);
     const uint8_t *first = data_payload(2, 141);
@@ -528,7 +528,7 @@ static void test_recorder_fifo_and_sinks(void) {
     app_flash_recorder_update(true, false, now_ms);
     queue_samples(118, 1);
     recorder_until(APP_FLASH_JOURNAL_READY);
-    assert(data_payload(16, 220)[5] == 10U);
+    assert(data_payload(16, APP_TELEMETRY_CONFIG_BYTES)[5] == 10U);
     const uint8_t *last = data_payload(17, 66);
     assert(last[5] == 9U && last[8] == 115U && last[19] == 3U);
     assert(decode(18, APP_FLASH_JOURNAL_END).written_frames == 2);
@@ -550,7 +550,7 @@ static void test_battery_flash_cadence(void) {
     now_ms = start_ms + 210U;
     app_flash_recorder_update(true, false, now_ms);
     recorder_until(APP_FLASH_JOURNAL_READY);
-    assert(data_payload(1, 220)[5] == 10U);
+    assert(data_payload(1, APP_TELEMETRY_CONFIG_BYTES)[5] == 10U);
     const uint8_t *frames = data_payload(2, 3U * 18U);
     for (unsigned i = 0; i < 3U; ++i) {
         const uint8_t *frame = frames + i * 18U;
@@ -570,7 +570,7 @@ static void test_recorder_full(void) {
     recorder_start();
     queue_samples(1, 18); /* Two batches plus one partial. */
     recorder_until(APP_FLASH_JOURNAL_FULL);
-    assert(data_payload(PAGE_COUNT - 3, 220)[5] == 10U);
+    assert(data_payload(PAGE_COUNT - 3, APP_TELEMETRY_CONFIG_BYTES)[5] == 10U);
     assert(data_payload(PAGE_COUNT - 2, 141)[8] == 1U);
     const app_flash_journal_page_t end =
         decode(PAGE_COUNT - 1, APP_FLASH_JOURNAL_END);

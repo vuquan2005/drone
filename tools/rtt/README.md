@@ -181,6 +181,10 @@ yêu cầu snapshot qua cổng LOG khi hai kết nối RTT sẵn sàng. Firmware
 snapshot qua cổng DATA. Viewer lưu một dòng mỗi segment trong `config.jsonl`
 khi bật recording, kể cả khi snapshot đã đến trước lúc bấm ghi. Dùng trường
 `segment` để ghép với CSV và `config_sha256` để đối chiếu giữa các phiên.
+Từ CONFIG v2, `gyro_lpf_hz` và `accel_lpf_hz` là tần số cắt của bộ lọc
+phần mềm. Nhóm `mahony` có thêm `recovery_kp_per_s`,
+`recovery_gyro_limit_radps` và `recovery_quiet_us`. Bản ghi v1 thiếu
+năm trường này. Dùng viewer đã hỗ trợ v2 khi đọc firmware mới.
 Nếu phiên thiếu snapshot, tab này sẽ báo thiếu cấu hình khi mở lại.
 
 Chọn **Open session…** và thư mục phiên để xem dữ liệu đã lưu, **Segment** để

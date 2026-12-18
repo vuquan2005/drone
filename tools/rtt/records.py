@@ -6,7 +6,7 @@ import struct
 import zlib
 import math
 
-from config_record import CONFIG_REPLY_BYTES, CONFIG_TYPE
+from config_record import CONFIG_REPLY_SIZES, CONFIG_TYPE
 
 
 class Lines:
@@ -152,7 +152,6 @@ KNOWN_SIZES = {
     6: ATTITUDE.size,
     7: ATTITUDE_CONTROL.size,
     8: RC_COMPACT.size,
-    CONFIG_TYPE: CONFIG_REPLY_BYTES,
     RATE_COMPACT_TYPE: RATE_COMPACT.size,
     ATTITUDE_CONTROL_COMPACT_TYPE: ATTITUDE_CONTROL_COMPACT.size,
 }
@@ -201,6 +200,7 @@ class Frames:
                 version == 1
                 and (
                     (kind in KNOWN_SIZES and length != KNOWN_SIZES[kind])
+                    or (kind == CONFIG_TYPE and length not in CONFIG_REPLY_SIZES)
                     or (kind == 9 and length not in IMU_BATCH_SIZES)
                     or (kind == BATTERY_TYPE and length not in (BATTERY.size, BATTERY_LEGACY.size))
                 )

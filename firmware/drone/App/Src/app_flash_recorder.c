@@ -6,6 +6,8 @@
 
 enum { FIFO_BYTES = 2048, ITEM_HEADER_BYTES = 1 + sizeof(uint32_t) };
 
+_Static_assert(APP_TELEMETRY_CONFIG_BYTES <= APP_FLASH_JOURNAL_PAYLOAD_BYTES,
+               "CONFIG must fit in one journal page");
 _Static_assert(APP_FLASH_JOURNAL_PAYLOAD_BYTES <= UINT8_MAX,
                "FIFO frame length must fit in one byte");
 

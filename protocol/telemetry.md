@@ -31,7 +31,7 @@ C, không có padding hoặc byte kết thúc newline.
 | 0      | 4       | magic          | ASCII `DRT!` = `44 52 54 21`                                                                                                                                                                                    |
 | 4      | 1       | version        | `1`                                                                                                                                                                                                             |
 | 5      | 1       | type           | `1` ngừng dùng, `2` thống kê RTT, `3` RC cũ, `4` IMU raw cũ, `5` rate cũ, `6` tư thế, `7` vòng attitude cũ, `8` RC gọn, `9` IMU raw gộp, `10` cấu hình, `11` rate gọn, `12` vòng attitude gọn, `13` điện áp pin |
-| 6      | 2       | payload_length | uint16. Type 2–8 lần lượt có 40, 48, 32, 80, 24, 56, 21 byte. Type 9 có 24–129 byte theo số mẫu. Type 10–13 lần lượt có 208, 54, 50, 6 byte.                                                                    |
+| 6      | 2       | payload_length | uint16. Type 2–8 lần lượt có 40, 48, 32, 80, 24, 56, 21 byte. Type 9 có 24–129 byte theo số mẫu. Type 10 có 208 hoặc 220 byte. Type 11–13 có 54, 50, 6 byte.                                                    |
 | 8      | N       | payload        | Theo version và type                                                                                                                                                                                            |
 | 8+N    | 4       | crc32          | CRC của toàn bộ header và payload, gồm magic                                                                                                                                                                    |
 
@@ -220,16 +220,17 @@ khởi động, các trục bằng 0 cho đến khi nhận RC. Các bit cần g�
 từ tay điều khiển. Trạng thái arm thực tế và các lần failsafe được ghi qua
 log. CSV `receiver_compact_*.csv` giữ nguyên bốn kênh raw và byte `flags`.
 
-## Cấu hình v1, type 10
+## Cấu hình v1 và v2, type 10
 
 Viewer gửi `GET_CONFIG` trên RTT down-channel 0 qua TCP 9090. Lệnh gồm byte
 ASCII `C` và một `uint32` little-endian làm ID yêu cầu. Khi đã chọn chế độ
 và khởi tạo xong, firmware thử trả lời trên CH1. Payload gồm lại ID yêu cầu
-4 byte rồi cấu hình 204 byte. Toàn frame dài 220 byte. Firmware chỉ gửi khi
-có yêu cầu. Viewer thử lại khi hết thời gian chờ và chỉ nhận bản trả lời
+4 byte rồi cấu hình 216 byte (v2). Khung DRT vẫn dùng phiên bản 1.
+Firmware gửi khung 232 byte qua RTT khi có yêu cầu và ghi cùng định dạng
+vào đầu phiên flash với ID bằng 0. Viewer thử lại khi hết thời gian chờ và chỉ nhận bản trả lời
 có đúng ID cho segment đang kết nối.
 
-Offset dưới đây tính từ byte đầu của **204 byte cấu hình**. Số thực dùng
+Offset dưới đây tính từ byte đầu của cấu hình, sau ID. Số thực dùng
 IEEE-754 binary32 little-endian. Bộ mã hóa `app_config_encode()` dùng được
 cho nơi lưu trữ khác bằng cùng layout, không cần ID yêu cầu RTT.
 
@@ -247,6 +248,9 @@ cho nơi lưu trữ khác bằng cùng layout, không cần ID yêu cầu RTT.
 |     92 | uint16[2] | Tần số danh định Mahony và attitude, Hz                                                                                                                                                                                |
 |     96 | float[6]  | `kp` Mahony theo 1/s, `ki` Mahony theo 1/s², `kp` attitude theo 1/s, tilt tối đa theo rad, hai ngưỡng trọng lực Mahony theo m/s²                                                                                       |
 |    120 | float[21] | 7 trường cho từng trục roll, pitch, yaw, theo thứ tự `kp` s/rad, `ki` 1/rad, `kd` s²/rad, giới hạn tích phân, giới hạn ngõ ra, hằng số lọc D theo s và rate tối đa theo rad/s                                          |
+|    204 | uint8[2]  | Chỉ v2. Tần số cắt LPF phần mềm của gyro và accel theo Hz, số nguyên 1–255, 0 khi không dùng                                                                                                                           |
+|    206 | uint16    | Chỉ v2. Thời gian yên tĩnh để phục hồi Mahony sau disarm, ms                                                                                                                                                           |
+|    208 | float[2]  | Chỉ v2. Kp phục hồi theo 1/s và ngưỡng tốc độ góc theo rad/s                                                                                                                                                           |
 
 Các mã BW/BWP lưu chế độ bộ lọc và oversampling theo model từ cấu hình
 driver đã áp dụng. Các mã này được lấy từ cấu hình driver khi init.
@@ -256,8 +260,10 @@ và viewer hiển thị `null`.
 
 Khi ghi phiên, viewer lưu một dòng `config.jsonl` cho mỗi segment có cấu
 hình. Dòng chứa cùng `segment` với CSV, tên trường kèm đơn vị và SHA-256 của
-204 byte cấu hình để đối chiếu các phiên. ID yêu cầu không nằm trong hash.
-Fixture [CONFIG v1](fixtures/config_v1.hex) dùng chung cho C và viewer.
+toàn bộ cấu hình, không gồm ID yêu cầu. Viewer nhận diện phiên bản theo độ dài
+payload. [CONFIG v1](fixtures/config_v1.hex) có 208 byte gồm ID và 204 byte
+cấu hình. [CONFIG v2](fixtures/config_v2.hex) có 220 byte, bổ sung 12 byte
+cuối. Viewer giữ nguyên các trường của v1 khi đọc bản ghi cũ.
 
 ## Mã nguồn và kiểm thử
 

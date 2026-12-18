@@ -47,6 +47,7 @@ if(DRONE_LOG_LEVEL_VALUE LESS 0)
 endif()
 option(DRONE_FLASH_BOARD_SMOKE "Run only the SWD SPI flash board check" OFF)
 
+option(DRONE_ENABLE_RATE_TRIM "Apply CH9-CH11 rate trims on arm" OFF)
 option(DRONE_ENABLE_BENCH_IDLE_DISARM "Disarm after 5 s of low throttle on the bench" ON)
 
 # Enable CMake support for ASM and C languages
@@ -116,6 +117,10 @@ target_sources(
             App/Src/crsf.c)
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE App/Src/app_flash_recorder.c App/Src/app_telemetry.c)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE DRONE_FLASH_RECORD=1 DRONE_RATE_CONTROL=1)
+
+if(DRONE_ENABLE_RATE_TRIM)
+    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE DRONE_ENABLE_RATE_TRIM=1)
+endif()
 
 if(DRONE_FLASH_BOARD_SMOKE)
     target_sources(${CMAKE_PROJECT_NAME} PRIVATE tests/flash/board_smoke.c)

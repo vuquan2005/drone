@@ -265,21 +265,37 @@ CH7 calib và CH8 telemetry. Endpoint và chiều stick cần xác nhận trên 
 board; hợp đồng giải mã nằm trong [app_command.h](App/Inc/app_command.h).
 Cần đo timing receiver trên board, đặc biệt khi đọc SPI gặp lỗi.
 
-### Chỉnh vòng rate từ tay điều khiển
+### Cấu hình vòng rate
 
-Bộ giải mã đưa CH9–CH11 vào `analog_aux` dưới dạng Q15 có dấu.
-Trong FLIGHT, CH9 nhân Kp của roll và pitch theo cùng một hệ số, CH10 nhân
-Kp của yaw và CH11 nhân giới hạn tốc độ quay đặt của cả ba trục, kể cả
-giới hạn roll/pitch
-khi bộ điều khiển góc tạo điểm đặt. Ở giữa hành trình dùng hệ số gốc,
-hai đầu tương ứng 75% và 125%. Với cấu hình bộ gá mặc định,
-Kp mỗi trục nằm trong 0,075–0,125, giới hạn rate nằm trong 1,5–2,5 rad/s
-và chu kỳ danh định là 2 ms.
+Mặc định, STM32 vẫn giải mã CH9–CH11 của [Jumper T20](../Jumper-T20/README.md)
+nhưng bỏ qua ba kênh này khi arm và khi đang bay. Các núm và thanh trượt
+không thay đổi Kp hay giới hạn tốc độ góc.
 
-Chỉnh khi disarm. STM32 lấy giá trị tại lần chuyển sang ARMED thành công
-và giữ suốt lần arm đó. Mỗi lần arm tính lại từ cấu hình gốc trong RAM.
-Các giá trị chỉnh qua RC không ghi vào flash. Xem
-[bảng kênh Jumper T20](../Jumper-T20/README.md).
+Để thử chỉnh trên bộ gá, chạy các lệnh sau từ `firmware/drone` trong
+một thư mục build riêng để giữ nguyên bản Debug và Release mặc định.
+
+```sh
+cube cmake --preset Debug -B build/Trim -DDRONE_ENABLE_RATE_TRIM=ON
+cube cmake --build build/Trim
+```
+
+Khi bật tùy chọn này, STM32 đọc CH9 (Kp roll và pitch), CH10 (Kp yaw)
+và CH11 (giới hạn tốc độ góc cả ba trục) tại mỗi lần arm thành công.
+Hệ số từ 75% đến 125% áp dụng trên cấu hình gốc, giữa hành trình là 100%.
+Giá trị giữ nguyên đến khi disarm. CMake lưu tùy chọn theo thư mục build.
+Dùng `-DDRONE_ENABLE_RATE_TRIM=OFF` để tắt khi cấu hình lại cùng thư mục.
+
+Cấu hình thử trên bộ gá trong [app.c](App/Src/app.c) dùng hệ trục FRD,
+chu kỳ rate danh định 2 ms và giới hạn 1,512 rad/s cho cả ba trục.
+Bộ lọc thông thấp gyro có tần số cắt 50 Hz.
+
+| Trục  | Kp (s/rad) | Ki (1/rad) | Kd (s²/rad) | Hằng số thời gian lọc D |
+| ----- | ---------- | ---------- | ----------- | ----------------------- |
+| Roll  | 0,093      | 0,485      | 0,00180     | 10 ms                   |
+| Pitch | 0,094      | 0,504      | 0,00254     | 10 ms                   |
+| Yaw   | 0,1164     | 0,973      | 0           | Không dùng              |
+
+### Trạng thái qua CRSF
 
 Runtime gửi trạng thái qua CRSF Flight Mode (`0x21`) mỗi 500 ms. Trên Jumper
 T20, đặt `Telem Ratio` của ELRS thành `Std` và dùng **Telemetry → Discover New**

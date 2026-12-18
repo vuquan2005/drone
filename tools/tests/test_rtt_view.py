@@ -72,8 +72,19 @@ class ViewerTests(unittest.TestCase):
         app.processEvents()
 
         self.assertEqual(panel.data_bounds, (-1, 5))
-        self.assertEqual(len(panel.rate_curves), 16)
-        self.assertEqual(len(panel.attitude_curves), 8)
+        self.assertEqual(
+            [plot.titleLabel.text for plot in panel.plots],
+            [
+                "Roll angle",
+                "Pitch angle",
+                "Roll rate",
+                "Pitch rate",
+                "Yaw rate",
+                "Motor thrust command",
+            ],
+        )
+        self.assertEqual(len(panel.rate_curves), 10)
+        self.assertEqual(len(panel.attitude_curves), 6)
         for curves, times in ((panel.rate_curves, [1, 3]), (panel.attitude_curves, [-1, 5])):
             for curve, column in curves:
                 x, y = curve.getOriginalDataset()

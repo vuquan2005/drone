@@ -144,9 +144,10 @@ MIDDLE/HIGH, firmware thử gửi một bản tin cho mỗi lần tính vòng at
 hoặc khoảng cách giữa hai bản tin vượt 50 ms. Bản ghi `attitude_control_*.csv` hỗ trợ xem
 lại trong viewer.
 
-Tab **Control Response** đặt góc đặt và góc ước lượng, sai số nghiêng,
-tốc độ góc yêu cầu từ vòng ngoài, setpoint và gyro của vòng rate, đầu ra
-PID, lệnh lực đẩy M1–M4 và phần dư phân bổ trên cùng trục thời gian MCU.
+Tab **Control Response** đặt góc đặt và góc ước lượng roll/pitch, tốc độ
+góc yêu cầu từ vòng ngoài, setpoint và gyro của vòng rate, cùng lệnh lực
+đẩy M1–M4 và mức ga trên một trục thời gian. Xem sai số nghiêng trong
+**Attitude Control**, đầu ra PID và phần dư phân bổ trong **Rate · FRD**.
 Nhãn thời gian nằm dưới hàng cuối. Các ô góc roll/pitch dùng chung chú
 giải, và các ô tốc độ góc cũng dùng chung chú giải. Tín hiệu đặt và tốc
 độ góc yêu cầu được vẽ theo bậc thang, dừng nét ở khoảng thiếu dữ liệu.

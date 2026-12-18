@@ -557,13 +557,6 @@ class ControlResponsePanel(QtWidgets.QWidget):
                 ),
             )
 
-        self.add_plot(
-            0,
-            2,
-            "Tilt error",
-            "2 × quaternion vector",
-            attitude=(("X", 5, colors[0], None), ("Y", 6, colors[1], None)),
-        )
         for axis, title in enumerate(axes):
             self.add_plot(
                 1,
@@ -578,28 +571,17 @@ class ControlResponsePanel(QtWidgets.QWidget):
                 attitude=(("Outer request", 7 + axis, request_pen, "right"),) if axis < 2 else (),
             )
 
-        for column, (title, traces) in enumerate(
-            (
-                ("PID output", [(name, 7 + i, colors[i]) for i, name in enumerate(axes)]),
-                ("Motor thrust command", [(f"M{i + 1}", 10 + i, colors[i]) for i in range(4)]),
-                (
-                    "Allocation residual",
-                    [(name, 14 + i, colors[i]) for i, name in enumerate(axes)],
-                ),
-            )
-        ):
-            plot = self.add_plot(
-                2,
-                column,
-                title,
-                "normalized",
-                rate=[(name, index, color, None) for name, index, color in traces],
-            )
-            if title == "Motor thrust command":
-                self.throttle_curve = add_throttle_curve(plot)
+        mixer = self.add_plot(
+            0,
+            2,
+            "Motor thrust command",
+            "normalized",
+            rate=[(f"M{i + 1}", 10 + i, color, None) for i, color in enumerate(colors)],
+        )
+        self.throttle_curve = add_throttle_curve(mixer)
 
         self.time_axis_label = self.graph.addLabel(
-            f"{self.time_label} (s)", row=3, col=0, colspan=3, color="#333333"
+            f"{self.time_label} (s)", row=2, col=0, colspan=3, color="#333333"
         )
         self.time_axis = TimeAxisGroup(self.plots)
         for view in self.time_axis.views:
@@ -615,7 +597,7 @@ class ControlResponsePanel(QtWidgets.QWidget):
         plot.getAxis("left").enableAutoSIPrefix(False)
         bottom = plot.getAxis("bottom")
         bottom.enableAutoSIPrefix(False)
-        bottom.setStyle(showValues=row == 2)
+        bottom.setStyle(showValues=row == 1)
         plot.showGrid(x=True, y=True, alpha=0.2)
         if legend:
             plot.addLegend(

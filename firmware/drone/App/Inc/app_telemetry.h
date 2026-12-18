@@ -61,7 +61,7 @@ void app_telemetry_encode_config(uint8_t frame[APP_TELEMETRY_CONFIG_BYTES],
 bool app_telemetry_poll_config_request(uint32_t *id);
 #endif
 
-/** Offer one type 13 battery sample to RTT DATA and decimate flash to 10 Hz.
+/** Offer one type 13 battery sample to RTT DATA and decimate flash to 5 Hz.
  * @param sample Non-NULL completed ADC sample.
  * @return RTT result. Flash is offered frames while recording is active.
  * Foreground only, nonblocking, without retry.

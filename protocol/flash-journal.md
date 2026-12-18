@@ -51,8 +51,8 @@ rồi ghi IMU raw gộp, RC gọn, rate, attitude control và điện áp pin.
 Quaternion dùng cho attitude control nằm trong type 7 hoặc 12. Firmware
 chỉ gửi bản tin Mahony riêng (type 6) qua RTT live.
 VBAT dùng [DRT! type 13](telemetry.md#điện-áp-pin-rtt-v1-type-13) với timestamp
-ADC và điện áp đã lọc. Logger chọn tối đa một mẫu mỗi 100 ms (10 Hz),
-tương đương 180 B/s trước overhead trang. IMU raw
+ADC và điện áp đã lọc. Logger chọn tối đa một mẫu mỗi 200 ms (5 Hz),
+tương đương 90 B/s trước overhead trang. IMU raw
 type 9 giữ tất cả mẫu đọc thành công ở ODR 800 Hz, tối đa tám mẫu mỗi
 frame. Nhóm đang dở được tách theo ranh giới phiên để giữ mẫu đầu và cuối
 đúng phiên. RTT live tiếp tục dùng lịch phát hiện có và thống kê RTT vẫn

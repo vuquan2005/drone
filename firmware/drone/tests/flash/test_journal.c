@@ -557,13 +557,13 @@ static void test_battery_flash_cadence(void) {
     rtt_full = true;
 #endif
     const uint32_t start_ms = now_ms;
-    for (unsigned i = 0; i <= 20U; ++i) {
+    for (unsigned i = 0; i <= 40U; ++i) {
         const app_battery_sample_t sample = {.sample_ms = start_ms + i * 10U,
                                              .average_mv = 12472U};
         (void)app_telemetry_write_battery(&sample);
     }
 
-    now_ms = start_ms + 210U;
+    now_ms = start_ms + 410U;
     app_flash_recorder_update(true, false, now_ms);
     recorder_until(APP_FLASH_JOURNAL_READY);
     assert(data_payload(1, APP_TELEMETRY_CONFIG_BYTES)[5] == 10U);
@@ -571,7 +571,7 @@ static void test_battery_flash_cadence(void) {
     for (unsigned i = 0; i < 3U; ++i) {
         const uint8_t *frame = frames + i * 18U;
         assert(frame[5] == 13U && frame[6] == 6U);
-        assert(frame[8] == (uint8_t)(start_ms + i * 100U));
+        assert(frame[8] == (uint8_t)(start_ms + i * 200U));
         assert(frame[12] == (uint8_t)12472U && frame[13] == (12472U >> 8U));
     }
     assert(decode(3, APP_FLASH_JOURNAL_END).written_frames == 4U);

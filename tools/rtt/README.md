@@ -238,7 +238,7 @@ nhau hơn 250 ms.
 Khi ghi phiên live hoặc xuất phiên flash, công cụ lưu `battery_*.csv` với
 các cột `segment,sample_ms,mv`. `mv` là điện áp đã lọc. Dùng `sample_ms` để
 ghép với log lực đẩy cùng mốc. RTT live chạy danh định 100 Hz, còn flash lưu
-tối đa 10 Hz.
+tối đa 5 Hz.
 Khi mở phiên đã lưu, nhãn hiển thị giá trị cuối của segment được chọn.
 Phiên cũ dùng CH0 vẫn giữ các dòng `vbat` trong `events_*.log`.
 [Đặc tả frame điện áp pin](../../protocol/telemetry.md#điện-áp-pin-rtt-v1-type-13)

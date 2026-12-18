@@ -139,8 +139,14 @@ dùng chung thời gian kể từ mẫu RC đầu phiên và ngắt khi thiếu 
 hoặc mất kết nối RC. `connected` phản ánh tuổi frame RC
 hợp lệ, còn `telemetry stale`
 chỉ báo snapshot cũ hoặc TCP DATA ngắt. Chế độ **Rate · FRD** trong
-**Control Response** nhận snapshot 20 Hz, không phải mọi bước PID. Tab
-**Attitude** hiển thị mô hình quadrotor với ba trục thân và ba đồ thị riêng
+**Control Response** nhận snapshot 20 Hz qua RTT live. Khi xuất flash,
+công cụ giải mã [Rate type 14](../../protocol/telemetry.md#rate-pid-gộp-trên-flash-v1-type-14)
+thành một dòng mỗi bước PID hợp lệ (danh định 400 Hz). Ba cột cuối của
+`rate_*.csv` là `i_roll`, `i_pitch`, `i_yaw`, lưu đóng góp I chuẩn hóa
+sau anti-windup. Viewer vẫn vẽ các trường chung. Phiên cũ và RTT live
+giữ nguyên CSV. Dùng công cụ xuất mới với firmware ghi type 14.
+
+Tab **Attitude** hiển thị mô hình quadrotor với ba trục thân và ba đồ thị riêng
 cho roll, pitch và yaw tương đối từ quaternion Mahony (tối đa 20 Hz).
 Ba đồ thị Attitude dùng chung trục thời gian và đánh dấu cùng mẫu khi
 kéo thanh xem lại. Bản ghi

@@ -22,7 +22,7 @@
 enum { APP_TELEMETRY_CONFIG_BYTES = 12U + 4U + APP_CONFIG_PAYLOAD_BYTES };
 
 #if APP_TELEMETRY_ENABLED
-/** @brief Reset telemetry counters and discard the pending IMU batch.
+/** @brief Reset telemetry counters and discard pending batches.
  * Foreground only, after bsp_rtt_init. Leaves the RTT buffers alone.
  */
 void app_telemetry_init(void);
@@ -97,11 +97,18 @@ bsp_rtt_result_t app_telemetry_write_stats(uint32_t uptime_ms,
 bsp_rtt_result_t
 app_telemetry_write_receiver(const app_receiver_sample_t *sample,
                              uint32_t uptime_ms);
-/** Enqueue a 66-byte type 11 computational snapshot at the caller's cadence.
- * The state must be configured and serialized with the rate pipeline. NULL,
- * unconfigured state, or a valid sample with out-of-range dt or motors returns
- * INVALID_ARGUMENT. Invalid snapshots encode zero dt and dynamics, preserving
- * the timestamp. Valid dt is 1–20000 us and motors are unsigned Q15.
+#if DRONE_FLASH_RECORD
+/** Record one fresh, valid PID result (type 14, flash only). */
+void app_telemetry_queue_rate(const app_rate_t *rate);
+/** Finish a partial PID batch at a reset or recording boundary. */
+void app_telemetry_flush_recording_rate(void);
+#endif
+
+/** Send a 66-byte RTT-only type 11 computational snapshot at the caller's
+ * cadence. The state must be configured and serialized with the rate pipeline.
+ * NULL, unconfigured state, or a valid sample with out-of-range dt or motors
+ * returns INVALID_ARGUMENT. Invalid snapshots encode zero dt and dynamics,
+ * preserving the timestamp. Valid dt is 1–20000 us and motors are unsigned Q15.
  * Foreground-only, nonblocking, one preflight/write without retry. Sequence
  * counts attempts. Timestamp is the last consumed IMU read time (us).
  * Layout and units: protocol/telemetry.md. */

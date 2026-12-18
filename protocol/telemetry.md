@@ -1,7 +1,7 @@
 # Telemetry
 
 CH0 dùng log text `[ms][E/W/I/D][tag] message\n`; CH1 dùng frame binary
-đặc tả dưới đây. Cách chạy viewer và ghi phiên xem [công cụ host](../tools/rtt/README.md).
+đặc tả dưới đây, trừ type 14 chỉ ghi trên flash. Cách chạy viewer và ghi phiên xem [công cụ host](../tools/rtt/README.md).
 
 ## Điện áp pin RTT v1, type 13
 
@@ -26,14 +26,14 @@ type 13 15 byte trước đây và lấy timestamp cùng điện áp đã lọc.
 Tất cả số nhiều byte dùng little-endian. Không gửi trực tiếp layout `struct`
 C, không có padding hoặc byte kết thúc newline.
 
-| Offset | Số byte | Trường         | Quy ước                                                                                                                                                                                                         |
-| ------ | ------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0      | 4       | magic          | ASCII `DRT!` = `44 52 54 21`                                                                                                                                                                                    |
-| 4      | 1       | version        | `1`                                                                                                                                                                                                             |
-| 5      | 1       | type           | `1` ngừng dùng, `2` thống kê RTT, `3` RC cũ, `4` IMU raw cũ, `5` rate cũ, `6` tư thế, `7` vòng attitude cũ, `8` RC gọn, `9` IMU raw gộp, `10` cấu hình, `11` rate gọn, `12` vòng attitude gọn, `13` điện áp pin |
-| 6      | 2       | payload_length | uint16. Type 2–8 lần lượt có 40, 48, 32, 80, 24, 56, 21 byte. Type 9 có 24–129 byte theo số mẫu. Type 10 có 208 hoặc 220 byte. Type 11–13 có 54, 50, 6 byte.                                                    |
-| 8      | N       | payload        | Theo version và type                                                                                                                                                                                            |
-| 8+N    | 4       | crc32          | CRC của toàn bộ header và payload, gồm magic                                                                                                                                                                    |
+| Offset | Số byte | Trường         | Quy ước                                                                                                                                                                                                                                   |
+| ------ | ------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | 4       | magic          | ASCII `DRT!` = `44 52 54 21`                                                                                                                                                                                                              |
+| 4      | 1       | version        | `1`                                                                                                                                                                                                                                       |
+| 5      | 1       | type           | `1` ngừng dùng, `2` thống kê RTT, `3` RC cũ, `4` IMU raw cũ, `5` rate cũ, `6` tư thế, `7` vòng attitude cũ, `8` RC gọn, `9` IMU raw gộp, `10` cấu hình, `11` rate gọn, `12` vòng attitude gọn, `13` điện áp pin, `14` rate gộp trên flash |
+| 6      | 2       | payload_length | uint16. Type 2–8 lần lượt có 40, 48, 32, 80, 24, 56, 21 byte. Type 9 có 24–129 byte theo số mẫu. Type 10 có 208 hoặc 220 byte. Type 11–13 có 54, 50, 6 byte. Type 14 có 60, 112, 164 hoặc 216 byte.                                       |
+| 8      | N       | payload        | Theo version và type                                                                                                                                                                                                                      |
+| 8+N    | 4       | crc32          | CRC của toàn bộ header và payload, gồm magic                                                                                                                                                                                              |
 
 CRC-32/ISO-HDLC: reflected polynomial `0xEDB88320`, init `0xFFFFFFFF`,
 xorout `0xFFFFFFFF`, không xor dữ liệu đầu vào ngoài thuật toán chuẩn.
@@ -308,7 +308,7 @@ Fixture đọc dữ liệu cũ nằm tại `protocol/fixtures/rate_v1.hex`.
 
 ## Rate preview gọn v1 — type 11
 
-Firmware gửi snapshot tối đa 20 Hz khi rate đã được cấu hình. Payload có
+RTT live gửi snapshot tối đa 20 Hz khi rate đã được cấu hình. Payload có
 54 byte và toàn frame có 66 byte, tương ứng tối đa 1.320 B/s. Sequence và
 timestamp dùng cùng quy ước type 5. Số nguyên và IEEE-754 binary32 đều
 little-endian.
@@ -340,6 +340,34 @@ type 11 và sử dụng thứ tự motor M1–M4:
 
 Fixture [Rate gọn](fixtures/rate_compact_v1.hex) dùng chung cho encoder C và
 decoder Python.
+
+## Rate PID gộp trên flash v1, type 14
+
+Flash ghi mỗi kết quả rate mới còn hợp lệ sau bước xử lý motor. Đây là
+kết quả tính toán của PID và mixer, không xác nhận trạng thái ARM hoặc PWM.
+Mỗi frame chứa 1–4 mẫu liên tiếp. Với `n` mẫu, payload dài `8 + 52 × n`
+byte, toàn frame dài `20 + 52 × n` byte. Bốn mẫu chiếm 228 byte, tương
+đương 22.800 B/s ở 400 Hz với các nhóm đầy, chưa tính journal.
+
+Hai trường `uint32` đầu payload là sequence và timestamp MCU (µs) của mẫu
+đầu. Sequence riêng của flash tăng một đơn vị mỗi mẫu, kể cả khi cả nhóm
+bị bỏ do đầy FIFO. Với mỗi mẫu tiếp theo, cộng `dt_us` của chính mẫu đó
+vào timestamp trước. Cả hai bộ đếm quay vòng theo modulo 2³².
+
+| Offset trong mẫu | Kiểu       | Trường                                       |
+| ---------------: | ---------- | -------------------------------------------- |
+|                0 | uint16     | `dt_us` thực tế, 1–20.000 µs                 |
+|                2 | float32[3] | Setpoint FRD, rad/s                          |
+|               14 | float32[3] | Gyro FRD đã lọc, rad/s                       |
+|               26 | float32[3] | PID output chuẩn hóa                         |
+|               38 | uint16[4]  | M1–M4 Q15 như type 11                        |
+|               46 | int16[3]   | Thành phần I sau anti-windup, roll/pitch/yaw |
+
+I đã bao gồm Ki. Firmware nhân giá trị chuẩn hóa với 32.767, làm tròn
+đến số nguyên gần nhất, điểm giữa làm tròn ra xa 0. Khi đọc, chia cho
+32.767. Mã −32.768 không hợp lệ. Host khôi phục residual như type 11.
+[Frame kiểm thử](fixtures/rate_batch_v1.hex) có bốn mẫu với timestamp
+quay vòng và `dt_us` thay đổi.
 
 ## Tư thế Mahony v1, type 6
 

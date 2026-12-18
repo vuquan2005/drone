@@ -48,6 +48,18 @@ static uint32_t attitude_sequence;
 static uint32_t attitude_control_sequence;
 static uint32_t imu_full, stats_full, imu_rejected, stats_rejected;
 #if DRONE_FLASH_RECORD
+enum {
+    RATE_BATCH_CAPACITY = 4U,
+    RATE_SAMPLE_BYTES = 46U,
+    RATE_BATCH_STRIDE = RATE_SAMPLE_BYTES + 6U,
+    RATE_BATCH_BYTES = 20U + RATE_BATCH_CAPACITY * RATE_BATCH_STRIDE,
+};
+_Static_assert(RATE_BATCH_BYTES == 228U, "Unexpected type 14 frame size");
+static struct {
+    uint8_t frame[RATE_BATCH_BYTES];
+    uint32_t sequence, last_us;
+    unsigned count;
+} rate_batch;
 static uint32_t last_battery_flash_ms;
 static bool battery_flash_started;
 #endif
@@ -62,6 +74,7 @@ void app_telemetry_init(void) {
     stats_sequence = imu_full = stats_full = imu_rejected = stats_rejected = 0U;
     imu_batch.count = 0U;
 #if DRONE_FLASH_RECORD
+    rate_batch.count = rate_batch.sequence = 0U;
     battery_flash_started = false;
 #endif
 #if APP_TELEMETRY_RTT_ENABLED
@@ -366,6 +379,60 @@ static void put_float(uint8_t *out, float value) {
     put_u32(out, bits);
 }
 
+static void encode_rate_sample(uint8_t *sample, const app_rate_t *rate) {
+    put_u16(sample, (uint16_t)rate->dt_us);
+    for (unsigned i = 0U; i < RATE_AXIS_COUNT; ++i) {
+        put_float(sample + 2U + 4U * i, rate->setpoint_radps[i]);
+        put_float(sample + 14U + 4U * i, rate->gyro_frd_radps[i]);
+        put_float(sample + 26U + 4U * i, rate->output[i]);
+    }
+    for (unsigned i = 0U; i < MIXER_MOTOR_COUNT; ++i)
+        put_u16(sample + 38U + 2U * i, (uint16_t)rate->mixer.motor[i]);
+}
+
+#if DRONE_FLASH_RECORD
+void app_telemetry_flush_recording_rate(void) {
+    if (!rate_batch.count)
+        return;
+    const size_t size = 20U + rate_batch.count * RATE_BATCH_STRIDE;
+    if (app_flash_recorder_prepare(size)) {
+        uint8_t *frame = rate_batch.frame;
+        put_u16(frame + 6U, (uint16_t)(size - 12U));
+        put_u32(frame + size - 4U, app_crc32(frame, size - 4U));
+        app_flash_recorder_enqueue(frame, size);
+    }
+    rate_batch.count = 0U;
+}
+
+void app_telemetry_queue_rate(const app_rate_t *rate) {
+    if (!app_flash_recorder_accepting())
+        return;
+    if (rate_batch.count &&
+        rate->previous_us - rate_batch.last_us != rate->dt_us)
+        app_telemetry_flush_recording_rate();
+
+    uint8_t *frame = rate_batch.frame;
+    if (!rate_batch.count) {
+        static const uint8_t header[] = {'D', 'R', 'T', '!', 1U, 14U};
+        memcpy(frame, header, sizeof(header));
+        put_u32(frame + 8U, rate_batch.sequence);
+        put_u32(frame + 12U, rate->previous_us);
+    }
+    uint8_t *sample = frame + 16U + rate_batch.count * RATE_BATCH_STRIDE;
+    encode_rate_sample(sample, rate);
+    for (unsigned i = 0U; i < RATE_AXIS_COUNT; ++i) {
+        /* Validated controller limits guarantee a finite value in [-1,1]. */
+        const float scaled = rate->controller.integral[i] * 32767.0f;
+        const int16_t value = (int16_t)(scaled + (scaled < 0 ? -0.5f : 0.5f));
+        put_u16(sample + RATE_SAMPLE_BYTES + 2U * i, (uint16_t)value);
+    }
+    rate_batch.last_us = rate->previous_us;
+    rate_batch.sequence++;
+    if (++rate_batch.count == RATE_BATCH_CAPACITY)
+        app_telemetry_flush_recording_rate();
+}
+#endif
+
 bsp_rtt_result_t app_telemetry_write_rate(const app_rate_t *rate) {
     _Static_assert(NORM_Q15_ONE == 32768 && RATE_AXIS_COUNT == 3U &&
                        MIXER_MOTOR_COUNT == 4U,
@@ -382,22 +449,14 @@ bsp_rtt_result_t app_telemetry_write_rate(const app_rate_t *rate) {
         }
     }
 
-    const frame_destinations_t dest = prepare_frame(RATE_FRAME_BYTES, true);
+    const frame_destinations_t dest = prepare_frame(RATE_FRAME_BYTES, false);
     if (dest.rtt != BSP_RTT_OK && !dest.flash)
         return dest.rtt;
     uint8_t frame[RATE_FRAME_BYTES] = {'D', 'R', 'T', '!', 1U, 11U, 54U, 0U};
     put_u32(frame + 8U, sequence);
     put_u32(frame + 12U, rate->previous_us);
-    if (rate->valid) {
-        put_u16(frame + 16U, (uint16_t)rate->dt_us);
-        for (unsigned i = 0U; i < RATE_AXIS_COUNT; ++i) {
-            put_float(frame + 18U + 4U * i, rate->setpoint_radps[i]);
-            put_float(frame + 30U + 4U * i, rate->gyro_frd_radps[i]);
-            put_float(frame + 42U + 4U * i, rate->output[i]);
-        }
-        for (unsigned i = 0U; i < MIXER_MOTOR_COUNT; ++i)
-            put_u16(frame + 54U + 2U * i, (uint16_t)rate->mixer.motor[i]);
-    }
+    if (rate->valid)
+        encode_rate_sample(frame + 16U, rate);
     const size_t crc_offset = sizeof(frame) - 4U;
     put_u32(frame + crc_offset, app_crc32(frame, crc_offset));
     return publish(dest, frame, sizeof(frame));

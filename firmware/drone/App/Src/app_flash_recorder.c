@@ -79,6 +79,7 @@ void app_flash_recorder_update(bool valid, bool requested, uint32_t now_ms) {
     log_request(requested);
 #endif
     if (!requested && recorder.session && !recorder.stopping) {
+        app_telemetry_flush_recording_rate();
         recorder.stopping = true;
         recorder.stop_ms = now_ms;
     }
@@ -173,6 +174,7 @@ void app_flash_recorder_process(uint32_t now_ms,
         break;
     case APP_FLASH_JOURNAL_CLOSING:
         app_telemetry_flush_recording_imu();
+        app_telemetry_flush_recording_rate();
         /* The last data page may leave queued frames without flash space. */
         app_flash_journal_note_drops(recorder.queued);
         clear_session();

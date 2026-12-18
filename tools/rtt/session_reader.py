@@ -16,6 +16,7 @@ from records import (
     BATTERY_TYPE,
     IMU_RAW,
     RATE,
+    RATE_INTEGRAL_FIELDS,
     RC,
     RC_COMPACT,
     RTT_STATS,
@@ -100,7 +101,8 @@ def read_session(directory):
                 ]:
                     # Earlier CH0 captures retain their voltage in events_*.log.
                     continue
-                if not legacy_battery and header != list(columns):
+                has_integrals = kind == 5 and header == [*columns, *RATE_INTEGRAL_FIELDS]
+                if not legacy_battery and not has_integrals and header != list(columns):
                     raise ValueError(f"{path.name}: unsupported CSV header")
                 for line_number, row in enumerate(reader, 2):
                     rows_read += 1
@@ -109,6 +111,11 @@ def read_session(directory):
                     try:
                         if legacy_battery and len(row) == 7:
                             row = [row[0], row[2], row[5]]
+                        if has_integrals:
+                            # The existing Rate plot uses only the common fields.
+                            if not all(-1 <= float(v) <= 1 for v in row[-3:]):
+                                raise ValueError("invalid integral")
+                            row = row[:-3]
                         if len(row) != len(columns):
                             raise ValueError("wrong column count")
                         segment = int(row[0])

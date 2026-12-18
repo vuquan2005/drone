@@ -21,7 +21,10 @@ from records import (
     FLASH_PAYLOAD_SIZES as PAYLOAD_SIZES,
     Frames,
     HEADER as DRT_HEADER,
+    RATE_BATCH_TYPE,
     RATE_FIELDS,
+    RATE_INTEGRAL_FIELDS,
+    rate_batch_samples,
 )
 from session_writer import (
     ATTITUDE_COLUMNS,
@@ -309,6 +312,7 @@ class FlightSession:
         self.decoder = TelemetryState()
         self.decoder.new_connection()
         self.config = None
+        self.rate_batched = None
         self.info = {
             "session_id": session_id,
             "start_uptime_ms": uptime,
@@ -327,13 +331,27 @@ class FlightSession:
                 except ValueError:
                     self.info["invalid_telemetry"] += 1
                 continue
-            record = self.decoder.feed(frame, 0.0)
-            if record is None:
-                continue
-            kind, values = record
-            rows = values if kind == "imu_batch" else (values,)
-            if kind == "imu_batch":
-                kind = "imu_raw"
+            batched = frame[:2] == (1, RATE_BATCH_TYPE)
+            if batched:
+                kind = "rate"
+                rows = rate_batch_samples(frame[2])
+                if not rows:
+                    self.info["invalid_telemetry"] += 1
+                    continue
+            else:
+                record = self.decoder.feed(frame, 0.0)
+                if record is None:
+                    continue
+                kind, values = record
+                rows = values if kind == "imu_batch" else (values,)
+                if kind == "imu_batch":
+                    kind = "imu_raw"
+            if kind == "rate":
+                # One firmware format per recording. Never mix CSV widths.
+                if self.rate_batched is not None and self.rate_batched != batched:
+                    self.info["invalid_telemetry"] += 1
+                    continue
+                self.rate_batched = batched
             if kind not in self.writers:
                 name = CSV_NAMES.get(kind, kind)
                 file = self.files.enter_context(
@@ -342,7 +360,8 @@ class FlightSession:
                     )
                 )
                 writer = csv.writer(file)
-                writer.writerow(CSV_COLUMNS[kind])
+                columns = CSV_COLUMNS[kind]
+                writer.writerow((*columns, *RATE_INTEGRAL_FIELDS) if batched else columns)
                 self.writers[kind] = writer
             self.writers[kind].writerows((self.decoder.segment, *row) for row in rows)
         self.info["invalid_telemetry"] += decoder.errors + bool(decoder.pending)

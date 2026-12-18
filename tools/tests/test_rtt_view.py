@@ -215,6 +215,75 @@ class ViewerTests(unittest.TestCase):
             self.assertEqual(graph.scene().contextMenu, [])
         self.assertTrue(viewer.control_response_panel.plots[0].getViewBox().menuEnabled())
 
+    def test_attitude_plots_share_the_saved_snapshot_marker(self):
+        from panels import AttitudePanel
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        panel = AttitudePanel()
+        self.addCleanup(panel.close)
+        q = (1, 0, 0, 0)
+        panel.update_attitude(
+            SimpleNamespace(
+                latest_attitude=(2, 1000000, *q),
+                attitude_snapshots=[(0, q), (1, q)],
+                attitude_points=[(0, 0, 0, 0), (1, 10, 20, 30)],
+            )
+        )
+        for curve, angle in zip(panel.curves, (10, 20, 30)):
+            x, y = curve.getOriginalDataset()
+            self.assertEqual(x.tolist(), [0, 1])
+            self.assertEqual(y.tolist(), [0, angle])
+        panel.plots[0].setXRange(0.2, 0.8, padding=0)
+        self.assertTrue(all(plot.viewRange()[0] == [0.2, 0.8] for plot in panel.plots))
+        panel.replay_slider.setValue(0)
+        self.assertTrue(all(marker.value() == 0 for marker in panel.replay_markers))
+
+    def test_receiver_plots_live_channels_and_saved_legacy_history(self):
+        from records import RC_COMPACT
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        viewer = Viewer(SimpleNamespace(host="127.0.0.1", log_port=9090, data_port=9091))
+        self.addCleanup(app.processEvents)
+        self.addCleanup(viewer.close)
+        viewer.pause_streams()
+        viewer.states["DATA"] = "connected"
+        panel = viewer.receiver_panel
+        viewer.tabs.setCurrentWidget(panel)
+        for seq, stamp, flags in ((1, 990, 1), (2, 1040, 79), (4, 1090, 49), (5, 1190, 0)):
+            viewer.on_data((1, 8, RC_COMPACT.pack(seq, stamp, stamp, 500, 600, 700, 800, flags)))
+        viewer.refresh()
+        self.assertEqual(len(panel.plots), 3)
+        for curve, channel in zip(panel.curves, (500, 600, 700, 800)):
+            x, y = curve.getOriginalDataset()
+            self.assertEqual(x.tolist(), [0, 0.05, 0.05, 0.1, 0.1])
+            self.assertEqual(y[[0, 1, 3]].tolist(), [channel] * 3)
+            self.assertTrue(math.isnan(y[2]) and math.isnan(y[4]))
+        for curve, levels in zip(
+            panel.switch_curves, ((9, 11, 9), (6, 8, 6), (3, 4, 5), (0, 2, 1))
+        ):
+            x, y = curve.getOriginalDataset()
+            self.assertEqual(x.tolist(), [0, 0.05, 0.05, 0.1, 0.1])
+            self.assertEqual(y[[0, 1, 3]].tolist(), list(levels))
+            self.assertTrue(math.isnan(y[2]) and math.isnan(y[4]))
+        self.assertIn("disconnected", panel.rc_status.text())
+
+        legacy = (1, 0, 0, 1, *range(1000, 1004), 172, 1811, 992, 172, *range(1008, 1016))
+        panel.update_history([(0, legacy), (1, legacy)], saved=True)
+        panel.update_sample(legacy, 0, True, saved=True)
+        self.assertEqual(panel.throttle_plot.titleLabel.text, "CH3 · Throttle")
+        sticks = panel.plots[0]
+        self.assertEqual(
+            [label.text for _, label in sticks.legend.items],
+            ["CH1 · Roll", "CH2 · Pitch", "CH4 · Yaw"],
+        )
+        self.assertEqual(
+            [curve.getOriginalDataset()[1][-1] for curve in panel.switch_curves], [9, 7, 5, 0]
+        )
+        self.assertEqual(panel.rc_bars[0].value(), 172)
+        self.assertEqual(panel.rc_bars[-1].value(), 1015)
+        self.assertEqual(panel.curves[2].getOriginalDataset()[0].tolist(), [0, 1])
+        self.assertFalse(panel.findChildren(QtWidgets.QSlider))
+
     def test_rate_units(self):
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         from panels import RatePanel

@@ -262,7 +262,7 @@ class Viewer(QtWidgets.QMainWindow):
         self.attitude_control_panel.update_control(state)
         self.control_response_panel.update_response(state, throttle=throttle)
         self.receiver_panel.update_sample(state.latest_rc, 0, True, saved=True)
-        self.receiver_panel.set_saved_snapshots(state.rc_snapshots)
+        self.receiver_panel.update_history(state.rc_snapshots, saved=True)
         self.mcu_stats.update_sample(state.latest_stats, 0)
         self.mcu_stats.setText(
             self.mcu_stats.text().replace("age 0.0s · ", "")
@@ -289,7 +289,8 @@ class Viewer(QtWidgets.QMainWindow):
         self.saved_session = None
         self.battery_label.setText("Battery: —")
         self.battery_panel.update_points(())
-        self.receiver_panel.set_saved_snapshots([])
+        self.receiver_panel.update_history(())
+        self.receiver_panel.update_sample(None, 0, False)
         self.attitude_panel.set_saved_snapshots([])
         self.telemetry = TelemetryState()
         self.log_panel.clear_log()
@@ -515,6 +516,7 @@ class Viewer(QtWidgets.QMainWindow):
         if active_panel is self.battery_panel:
             self.battery_panel.update_points(state.battery_points)
         if active_panel is self.receiver_panel:
+            self.receiver_panel.update_history(state.rc_snapshots)
             self.receiver_panel.update_sample(
                 state.latest_rc,
                 now - state.rc_received_at if state.rc_received_at is not None else 0,

@@ -126,15 +126,21 @@ trong **Recording options → Save folder**, mặc định là
 `experiments/raw/telemetry`.
 
 Viewer hiển thị log có filter, IMU, receiver và rate/mixer. IMU hiển thị
-m/s² và rad/s trong hệ thân FRD. Với firmware mới, receiver hiển thị bốn
-trục CH1–CH4 trên thang danh định 172–1811, với tâm hình cần gạt ở 992.
-Nhãn hiển thị giá trị raw CRSF cùng trạng thái cần gạt SA/SB/SC/SD.
-Bản ghi RC cũ vẫn hiển thị đủ CH1–CH16. `connected` phản ánh tuổi frame RC
+m/s² và rad/s trong hệ thân FRD. Tab **Receiver · RC** gộp roll, pitch và
+yaw trên một đồ thị raw CRSF, với mức ga ở đồ thị bên dưới. SA–SD dùng
+chung một đồ thị, mỗi công tắc có một hàng và một màu riêng. Nét bậc
+thang biểu diễn trạng thái LOW/MIDDLE/HIGH. Viewer lấy
+trạng thái từ cờ của bản ghi compact hoặc suy ra từ kênh raw của bản ghi
+RC cũ, đồng thời hiển thị các giá trị CH5–CH16 cho bản ghi cũ. Các đường
+dùng chung thời gian kể từ mẫu RC đầu phiên và ngắt khi thiếu snapshot
+hoặc mất kết nối RC. `connected` phản ánh tuổi frame RC
 hợp lệ, còn `telemetry stale`
 chỉ báo snapshot cũ hoặc TCP DATA ngắt. Chế độ **Rate · FRD** trong
 **Control Response** nhận snapshot 20 Hz, không phải mọi bước PID. Tab
-**Attitude** hiển thị mô hình quadrotor với ba trục thân và đồ thị roll, pitch
-và yaw tương đối từ quaternion Mahony (tối đa 20 Hz). Bản ghi
+**Attitude** hiển thị mô hình quadrotor với ba trục thân và ba đồ thị riêng
+cho roll, pitch và yaw tương đối từ quaternion Mahony (tối đa 20 Hz).
+Ba đồ thị Attitude dùng chung trục thời gian và đánh dấu cùng mẫu khi
+kéo thanh xem lại. Bản ghi
 `attitude_*.csv` lưu quaternion gốc để xem lại. **Diagnostics** hiển thị counter host, MCU
 và lỗi ghi; tốc độ nhận host không phải phép đo chính xác tần số lấy mẫu.
 

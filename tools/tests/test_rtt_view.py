@@ -131,6 +131,39 @@ class ViewerTests(unittest.TestCase):
         self.assertEqual(panel.data_bounds, (21, 26))
         self.assertTrue(all(plot.viewRange()[0] == [16, 26] for plot in panel.plots))
 
+    def test_control_response_setpoint_holds_without_extending_into_gaps(self):
+        from panels import ControlResponsePanel
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        panel = ControlResponsePanel()
+        self.addCleanup(panel.close)
+        state = SimpleNamespace(
+            config={"source": "mujoco"},
+            latest_rate=True,
+            rate_points=[
+                (0, *([1] * 16)),
+                (1, *([2] * 16)),
+                (3, *([math.nan] * 16)),
+                (4, *([3] * 16)),
+                (5, *([4] * 16)),
+            ],
+            attitude_control_points=[],
+            rate_received_at=20,
+            attitude_control_received_at=None,
+        )
+        panel.update_response(state)
+        setpoint, gyro = (curve for curve, _ in panel.rate_curves[:2])
+        path = setpoint.curve.getPath()
+        points = [path.elementAt(index) for index in range(path.elementCount())]
+        self.assertEqual(
+            {(point.x, point.y) for point in points if point.x <= 1},
+            {(0, 1), (1, 1), (1, 2)},
+        )
+        self.assertTrue(next(point for point in points if point.x == 4).isMoveTo())
+        self.assertFalse(any(1 < point.x < 4 for point in points))
+        self.assertEqual(gyro.getOriginalDataset()[0].tolist(), [0, 1, 3, 4, 5])
+        self.assertEqual(panel.time_axis_label.text, "Simulation time (s)")
+
     def test_viewer_plot_menus_omit_export(self):
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         viewer = Viewer(SimpleNamespace(host="127.0.0.1", log_port=9090, data_port=9091))

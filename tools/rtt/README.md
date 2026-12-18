@@ -147,6 +147,9 @@ lại trong viewer.
 Tab **Control Response** đặt góc đặt và góc ước lượng, sai số nghiêng,
 tốc độ góc yêu cầu từ vòng ngoài, setpoint và gyro của vòng rate, đầu ra
 PID, lệnh lực đẩy M1–M4 và phần dư phân bổ trên cùng trục thời gian MCU.
+Nhãn thời gian nằm dưới hàng cuối. Các ô góc roll/pitch dùng chung chú
+giải, và các ô tốc độ góc cũng dùng chung chú giải. Tín hiệu đặt và tốc
+độ góc yêu cầu được vẽ theo bậc thang, dừng nét ở khoảng thiếu dữ liệu.
 Di chuột trên một đồ thị để đánh dấu cùng thời điểm trên toàn bộ tab.
 Cuộn hoặc kéo trong vùng đồ thị để chỉnh trục thời gian của cả tab. Thao
 tác trực tiếp trên trục tung chỉ chỉnh trục đó. **Fit data** đưa các trục

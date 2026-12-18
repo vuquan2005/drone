@@ -59,7 +59,15 @@ def time_bounds(*datasets):
 
 def update_curve(curve, data, column):
     if data.size:
-        curve.setData(data[:, 0], data[:, column], symbol="o" if len(data) == 1 else None)
+        times, values = data[:, 0], data[:, column]
+        if curve.opts["stepMode"] == "right":
+            # End the hold at the last valid sample before a gap marker.
+            valid = np.isfinite(values)
+            gaps = np.flatnonzero(valid[:-1] & ~valid[1:])
+            if gaps.size:
+                times = times.copy()
+                times[gaps + 1] = times[gaps]
+        curve.setData(times, values, symbol="o" if len(data) == 1 else None)
     else:
         curve.setData([], [], symbol=None)
 
@@ -511,15 +519,19 @@ class ControlResponsePanel(QtWidgets.QWidget):
 
         axes = ("Roll", "Pitch", "Yaw")
         colors = (*AXIS_COLORS, "#8f50aa")
+        target_pen = pg.mkPen("#D95319", width=AXIS_LINE_WIDTH)
+        measured_pen = pg.mkPen("#0072BD", width=AXIS_LINE_WIDTH)
+        request_pen = pg.mkPen("#7E2F8E", width=AXIS_LINE_WIDTH, style=QtCore.Qt.PenStyle.DashLine)
         for axis, title in enumerate(axes[:2]):
             self.add_plot(
                 0,
                 axis,
                 f"{title} angle",
                 "°",
+                legend=axis == 0,
                 attitude=(
-                    ("Target", 1 + 2 * axis, colors[axis]),
-                    ("Estimated", 2 + 2 * axis, "#333333"),
+                    ("Target", 1 + 2 * axis, target_pen, "right"),
+                    ("Estimated", 2 + 2 * axis, measured_pen, None),
                 ),
             )
 
@@ -528,7 +540,7 @@ class ControlResponsePanel(QtWidgets.QWidget):
             2,
             "Tilt error",
             "2 × quaternion vector",
-            attitude=(("X", 5, colors[0]), ("Y", 6, colors[1])),
+            attitude=(("X", 5, colors[0], None), ("Y", 6, colors[1], None)),
         )
         for axis, title in enumerate(axes):
             self.add_plot(
@@ -536,8 +548,12 @@ class ControlResponsePanel(QtWidgets.QWidget):
                 axis,
                 f"{title} rate",
                 "rad/s",
-                rate=(("Setpoint", 1 + axis, colors[axis]), ("Gyro", 4 + axis, "#333333")),
-                attitude=(("Outer request", 7 + axis, "#8f50aa"),) if axis < 2 else (),
+                legend=axis == 0,
+                rate=(
+                    ("Setpoint", 1 + axis, target_pen, "right"),
+                    ("Gyro", 4 + axis, measured_pen, None),
+                ),
+                attitude=(("Outer request", 7 + axis, request_pen, "right"),) if axis < 2 else (),
             )
 
         for column, (title, traces) in enumerate(
@@ -550,28 +566,47 @@ class ControlResponsePanel(QtWidgets.QWidget):
                 ),
             )
         ):
-            self.add_plot(2, column, title, "normalized", rate=traces)
+            self.add_plot(
+                2,
+                column,
+                title,
+                "normalized",
+                rate=[(name, index, color, None) for name, index, color in traces],
+            )
 
+        self.time_axis_label = self.graph.addLabel(
+            f"{self.time_label} (s)", row=3, col=0, colspan=3, color="#333333"
+        )
         self.time_axis = TimeAxisGroup(self.plots)
         for view in self.time_axis.views:
             view.sigXRangeChanged.connect(self.pause_following)
         self.graph.scene().sigMouseMoved.connect(self.move_cursor)
 
-    def add_plot(self, row, column, title, unit, *, rate=(), attitude=()):
+    def add_plot(self, row, column, title, unit, *, rate=(), attitude=(), legend=True):
         plot = self.graph.addPlot(
             row=row, col=column, title=title, viewBox=ControlResponseViewBox()
         )
         plot.getAxis("left").setToolTip("Scroll to zoom Y · drag to pan Y")
         plot.setLabel("left", unit)
         plot.getAxis("left").enableAutoSIPrefix(False)
-        if row == 2:
-            plot.setLabel("bottom", "Control MCU time", units="s")
+        bottom = plot.getAxis("bottom")
+        bottom.enableAutoSIPrefix(False)
+        bottom.setStyle(showValues=row == 2)
         plot.showGrid(x=True, y=True, alpha=0.2)
-        plot.addLegend()
+        if legend:
+            plot.addLegend(
+                offset=(6, 6),
+                colCount=2,
+                brush=pg.mkBrush(255, 255, 255, 220),
+                labelTextColor="#333333",
+            )
         for curves, traces in ((self.rate_curves, rate), (self.attitude_curves, attitude)):
-            for name, index, color in traces:
+            for name, index, pen, step_mode in traces:
                 curve = plot.plot(
-                    name=name, pen=pg.mkPen(color, width=AXIS_LINE_WIDTH), connect="finite"
+                    name=name,
+                    pen=pg.mkPen(pen, width=AXIS_LINE_WIDTH),
+                    connect="finite",
+                    stepMode=step_mode,
                 )
                 curves.append((curve, index))
         marker = pg.InfiniteLine(angle=90, pen=pg.mkPen("#656b73", width=1))
@@ -619,8 +654,7 @@ class ControlResponsePanel(QtWidgets.QWidget):
         time_label = "Simulation time" if simulation else "MCU time"
         if time_label != self.time_label:
             self.time_label = time_label
-            for plot in self.plots:
-                plot.setLabel("bottom", time_label, units="s")
+            self.time_axis_label.setText(f"{time_label} (s)")
         was_live = self.live
         self.live = now is not None
         self.follow_time.setVisible(self.live)

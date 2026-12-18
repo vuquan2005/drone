@@ -262,7 +262,7 @@ def decode_compact_rate(payload):
 
 
 def rate_batch_samples(payload):
-    """Expand a flash-only type 14 frame. Reject a malformed batch as a unit."""
+    """Expand an RTT or flash type 14 frame. Reject a malformed batch as a unit."""
     count, remainder = divmod(len(payload) - RATE_BATCH_HEAD.size, RATE_BATCH_SAMPLE.size)
     if remainder or not 1 <= count <= 4:
         return ()

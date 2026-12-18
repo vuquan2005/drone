@@ -17,6 +17,7 @@ from records import (
     RcCompact,
     IMU_RAW_FIELDS,
     RATE_FIELDS,
+    RATE_INTEGRAL_FIELDS,
 )
 
 BATTERY_COLUMNS = ("segment", *BatterySample._fields)
@@ -79,6 +80,7 @@ class SessionWriter:
             if raw:
                 self.files["raw"] = (self.directory / f"data_{stamp}.hex").open("xb")
             self.csv_writers = {}
+            self.rate_width = None
             for kind, columns in (
                 ("battery", BATTERY_COLUMNS),
                 ("imu_raw", IMU_RAW_COLUMNS),
@@ -127,6 +129,17 @@ class SessionWriter:
 
     def _write(self, kind, value):
         if kind in self.csv_writers:
+            if kind == "rate":
+                if self.rate_width is None:
+                    self.rate_width = len(value)
+                    # Only the legacy header exists before the first sample.
+                    if self.rate_width == 1 + len(RATE_FIELDS) + len(RATE_INTEGRAL_FIELDS):
+                        self.files[kind].seek(0)
+                        self.csv_writers[kind].writerow(
+                            ("segment", *RATE_FIELDS, *RATE_INTEGRAL_FIELDS)
+                        )
+                if len(value) != self.rate_width:
+                    raise ValueError("Rate format changed during recording")
             self.csv_writers[kind].writerow(value)
         elif kind == "config":
             if kind not in self.files:

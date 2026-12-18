@@ -58,11 +58,11 @@ frame. Nhóm đang dở được tách theo ranh giới phiên để giữ mẫu
 đúng phiên. RTT live tiếp tục dùng lịch phát hiện có và thống kê RTT vẫn
 đi riêng qua RTT.
 
-Rate dùng [type 14](telemetry.md#rate-pid-gộp-trên-flash-v1-type-14)
+Rate dùng [type 14](telemetry.md#rate-pid-gộp-v1-type-14)
 ở từng bước PID hợp lệ (danh định 400 Hz). Mỗi nhóm tối đa bốn mẫu.
 Firmware đóng nhóm đang dở khi reset PID, khi chênh lệch timestamp
 khác `dt_us` của mẫu mới hoặc khi dừng ghi. Trong thời gian PID chưa có
-kết quả hợp lệ, flash không ghi mẫu Rate. RTT live giữ type 11 ở 20 Hz.
+kết quả hợp lệ, flash không ghi mẫu Rate. RTT live cũng dùng type 14 ở cùng nhịp PID.
 
 Bộ đếm trong END tính theo frame. Số frame đã ghi bao gồm frame cấu hình.
 Số frame bỏ gồm các frame không vừa FIFO và các frame còn trong FIFO hoặc

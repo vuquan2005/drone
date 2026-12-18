@@ -389,12 +389,13 @@ class Viewer(QtWidgets.QMainWindow):
             self.reset_config_request()
         kind, values = record
         if self.recording:
-            if kind == "imu_batch":
+            if kind in ("imu_batch", "rate_batch"):
+                stream = "imu_raw" if kind == "imu_batch" else "rate"
                 for sample in values:
-                    self.writer.submit("imu_raw", (self.telemetry.segment, *sample))
+                    self.writer.submit(stream, (self.telemetry.segment, *sample))
             else:
                 self.writer.submit(kind, (self.telemetry.segment, *values))
-        if kind in ("imu_raw", "imu_batch") or self.telemetry.segment != segment:
+        if kind in ("imu_raw", "imu_batch", "rate_batch") or self.telemetry.segment != segment:
             self.dirty = True
 
     def on_raw(self, data):

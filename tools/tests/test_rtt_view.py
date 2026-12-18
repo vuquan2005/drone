@@ -19,6 +19,42 @@ if HAS_GUI:
 
 @unittest.skipUnless(HAS_GUI, "Run inside the RTT viewer dependency environment")
 class ViewerTests(unittest.TestCase):
+    def test_live_rate_batch_recording(self):
+        import csv
+        import tempfile
+        from records import Frames
+        from session_reader import read_session
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        viewer = Viewer(SimpleNamespace(host="127.0.0.1", log_port=9090, data_port=9091))
+        try:
+            viewer.pause_streams()
+            viewer.new_session()
+            path = Path(__file__).resolve().parents[2] / "protocol/fixtures/rate_batch_v1.hex"
+            wire = bytes.fromhex(path.read_text())
+            frames = Frames()
+            with tempfile.TemporaryDirectory() as root:
+                viewer.output_dir.setText(root)
+                viewer.toggle_recording()
+                for part in (wire[:97], wire[97:]):
+                    for frame in frames.feed(part):
+                        viewer.on_data(frame)
+                viewer.toggle_recording()
+                writer = viewer.writer
+                self.assertTrue(writer.done.wait(3))
+                self.assertIsNone(writer.error)
+                self.assertEqual(len(viewer.telemetry.rate_points), 4)
+                self.assertEqual(viewer.telemetry.latest_rate[:3], (3, 6506, 2503))
+                with next(writer.directory.glob("rate_*.csv")).open() as file:
+                    rows = list(csv.DictReader(file))
+                self.assertEqual([int(row["sequence"]) for row in rows], list(range(4)))
+                self.assertEqual(float(rows[-1]["i_pitch"]), -3277 / 32767)
+                segments, _ = read_session(writer.directory)
+                self.assertEqual(len(segments[viewer.telemetry.segment].rate_points), 4)
+        finally:
+            viewer.close()
+            app.processEvents()
+
     def test_battery_status_uses_data_stream_and_marks_stale(self):
         from records import BATTERY, BATTERY_TYPE
 

@@ -364,10 +364,6 @@ static void process_diagnostics(void) {
     const uint32_t now = HAL_GetTick();
     if ((uint32_t)(now - last_control_ms) >= 50U) {
         last_control_ms = now;
-#if APP_TELEMETRY_RTT_ENABLED
-        if (control.rate.configured)
-            (void)app_telemetry_write_rate(&control.rate);
-#endif
         float q[4];
         uint32_t estimate_us;
         const bool fresh = flight_control_get_attitude(
@@ -487,17 +483,15 @@ void app_process(const app_command_t *input) {
     process_imu();
     const bool rate_updated = process_rate();
     process_motor();
-#if DRONE_FLASH_RECORD
+#if APP_TELEMETRY_ENABLED
     if (!control.rate.valid)
-        app_telemetry_flush_recording_rate();
+        app_telemetry_flush_rate();
     else if (rate_updated)
         app_telemetry_queue_rate(&control.rate);
-#else
-    (void)rate_updated;
-#endif
-#if APP_TELEMETRY_ENABLED
     if (imu.sample_valid)
         app_telemetry_queue_imu(&imu.sample, imu.sample_count);
+#else
+    (void)rate_updated;
 #endif
     process_diagnostics();
 }

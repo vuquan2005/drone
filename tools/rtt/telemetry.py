@@ -18,7 +18,9 @@ from records import (
     RcCompact,
     RTT_STATS,
     RATE,
+    RATE_BATCH_TYPE,
     RATE_COMPACT_TYPE,
+    rate_batch_samples,
     decode_compact_attitude_control,
     decode_compact_rate,
 )
@@ -66,7 +68,7 @@ class TelemetryState:
     """Track mixed streams and return accepted records for display and capture.
 
     The caller supplies host monotonic seconds for freshness and receive rate.
-    An IMU batch returns ("imu_batch", samples) with one raw CSV row per sample.
+    IMU and Rate batches return a list of CSV rows, one per sample.
     Reconnects and suspected MCU resets start a new segment while preserving
     cumulative host counters. Snapshot counters and plots reset together.
     """
@@ -77,7 +79,7 @@ class TelemetryState:
         self.segment = 0
         self.config = None
         self.latest_rate = self.rate_received_at = self.rate_last = None
-        self.rate_points = deque(maxlen=500)
+        self.rate_points = deque(maxlen=5000)
         self.control_clock = ControlClock()
         self.reset_attitude()
         self.reset_receiver()
@@ -92,7 +94,7 @@ class TelemetryState:
     def new_connection(self):
         self.config = None
         self.latest_rate = self.rate_received_at = self.rate_last = None
-        self.rate_points = deque(maxlen=500)
+        self.rate_points = deque(maxlen=5000)
         self.control_clock = ControlClock()
         self.reset_attitude()
         self.reset_receiver()
@@ -255,6 +257,34 @@ class TelemetryState:
         self.battery_received_at = received_at
         return "battery", sample
 
+    def _track_rate(self, values, received_at):
+        gap = False
+        if self.rate_last is not None:
+            ds = (values[0] - self.rate_last) % 2**32
+            gap = 1 < ds < 2**31
+            if ds == 0:
+                self.series.invalid += 1
+                return
+            if ds >= 2**31:
+                self.series.resets += 1
+                self.new_connection()
+        stamp = None if values[1:4] == (0, 0, 1) else values[1]
+        previous = self.control_clock.latest_us.get("rate")
+        if stamp is not None and previous is not None and (stamp - previous) % 2**32 >= 2**31:
+            self.series.resets += 1
+            self.new_connection()
+        t = self.control_clock.seconds("rate", stamp)
+        axes = values[4:20] if values[3] & 2 else (float("nan"),) * 16
+        if gap:
+            self.rate_points.append((t, *([math.nan] * 16)))
+        self.rate_points.append((t, *axes))
+        while self.rate_points and self.rate_points[0][0] < t - 10:
+            self.rate_points.popleft()
+        self.rate_last = values[0]
+        self.latest_rate = values
+        self.rate_received_at = received_at
+        return True
+
     def feed(self, line, received_at):
         if line[:2] == (1, BATTERY_TYPE):
             return self.feed_battery(line[2], received_at)
@@ -309,28 +339,18 @@ class TelemetryState:
             ):
                 self.series.invalid += 1
                 return
-            if self.rate_last is not None:
-                ds = (values[0] - self.rate_last) % 2**32
-                if ds == 0:
-                    self.series.invalid += 1
+            if self._track_rate(values, received_at):
+                return "rate", values
+            return
+        if line[:2] == (1, RATE_BATCH_TYPE):
+            samples = rate_batch_samples(line[2])
+            if not samples:
+                self.series.invalid += 1
+                return
+            for sample in samples:
+                if not self._track_rate(sample, received_at):
                     return
-                if ds >= 2**31:
-                    self.series.resets += 1
-                    self.new_connection()
-            stamp = None if values[1:4] == (0, 0, 1) else values[1]
-            previous = self.control_clock.latest_us.get("rate")
-            if stamp is not None and previous is not None and (stamp - previous) % 2**32 >= 2**31:
-                self.series.resets += 1
-                self.new_connection()
-            t = self.control_clock.seconds("rate", stamp)
-            axes = values[4:] if values[3] & 2 else (float("nan"),) * 16
-            self.rate_points.append((t, *axes))
-            while self.rate_points and self.rate_points[0][0] < t - 10:
-                self.rate_points.popleft()
-            self.rate_last = values[0]
-            self.latest_rate = values
-            self.rate_received_at = received_at
-            return "rate", values
+            return "rate_batch", samples
         if line[0] == 1 and line[1] in (3, 8):
             return self.feed_rc(line[1], line[2], received_at)
         if line[0] == 1 and line[1] == 2:

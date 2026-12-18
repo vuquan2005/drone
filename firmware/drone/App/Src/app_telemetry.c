@@ -47,7 +47,6 @@ static uint32_t rate_sequence;
 static uint32_t attitude_sequence;
 static uint32_t attitude_control_sequence;
 static uint32_t imu_full, stats_full, imu_rejected, stats_rejected;
-#if DRONE_FLASH_RECORD
 enum {
     RATE_BATCH_CAPACITY = 4U,
     RATE_SAMPLE_BYTES = 46U,
@@ -59,7 +58,9 @@ static struct {
     uint8_t frame[RATE_BATCH_BYTES];
     uint32_t sequence, last_us;
     unsigned count;
+    bool recording;
 } rate_batch;
+#if DRONE_FLASH_RECORD
 static uint32_t last_battery_flash_ms;
 static bool battery_flash_started;
 #endif
@@ -73,8 +74,8 @@ void app_telemetry_init(void) {
     attitude_control_sequence = 0U;
     stats_sequence = imu_full = stats_full = imu_rejected = stats_rejected = 0U;
     imu_batch.count = 0U;
-#if DRONE_FLASH_RECORD
     rate_batch.count = rate_batch.sequence = 0U;
+#if DRONE_FLASH_RECORD
     battery_flash_started = false;
 #endif
 #if APP_TELEMETRY_RTT_ENABLED
@@ -390,31 +391,37 @@ static void encode_rate_sample(uint8_t *sample, const app_rate_t *rate) {
         put_u16(sample + 38U + 2U * i, (uint16_t)rate->mixer.motor[i]);
 }
 
-#if DRONE_FLASH_RECORD
-void app_telemetry_flush_recording_rate(void) {
+void app_telemetry_flush_rate(void) {
     if (!rate_batch.count)
         return;
     const size_t size = 20U + rate_batch.count * RATE_BATCH_STRIDE;
-    if (app_flash_recorder_prepare(size)) {
+    const frame_destinations_t dest = prepare_frame(size, rate_batch.recording);
+    if (dest.rtt == BSP_RTT_OK || dest.flash) {
         uint8_t *frame = rate_batch.frame;
         put_u16(frame + 6U, (uint16_t)(size - 12U));
         put_u32(frame + size - 4U, app_crc32(frame, size - 4U));
-        app_flash_recorder_enqueue(frame, size);
+        (void)publish(dest, frame, size);
     }
     rate_batch.count = 0U;
 }
 
 void app_telemetry_queue_rate(const app_rate_t *rate) {
-    if (!app_flash_recorder_accepting())
+    bool recording = false;
+#if DRONE_FLASH_RECORD
+    recording = app_flash_recorder_accepting();
+#endif
+    if (!APP_TELEMETRY_RTT_ENABLED && !recording)
         return;
     if (rate_batch.count &&
-        rate->previous_us - rate_batch.last_us != rate->dt_us)
-        app_telemetry_flush_recording_rate();
+        (recording != rate_batch.recording ||
+         rate->previous_us - rate_batch.last_us != rate->dt_us))
+        app_telemetry_flush_rate();
 
     uint8_t *frame = rate_batch.frame;
     if (!rate_batch.count) {
         static const uint8_t header[] = {'D', 'R', 'T', '!', 1U, 14U};
         memcpy(frame, header, sizeof(header));
+        rate_batch.recording = recording;
         put_u32(frame + 8U, rate_batch.sequence);
         put_u32(frame + 12U, rate->previous_us);
     }
@@ -429,9 +436,8 @@ void app_telemetry_queue_rate(const app_rate_t *rate) {
     rate_batch.last_us = rate->previous_us;
     rate_batch.sequence++;
     if (++rate_batch.count == RATE_BATCH_CAPACITY)
-        app_telemetry_flush_recording_rate();
+        app_telemetry_flush_rate();
 }
-#endif
 
 bsp_rtt_result_t app_telemetry_write_rate(const app_rate_t *rate) {
     _Static_assert(NORM_Q15_ONE == 32768 && RATE_AXIS_COUNT == 3U &&

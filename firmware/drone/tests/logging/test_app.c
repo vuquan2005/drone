@@ -289,15 +289,21 @@ static void test_attitude_control(const app_rate_config_t *rate_config) {
     for (unsigned sample = 0U; sample < 7U; ++sample) {
         advance_time_us(IMU_SAMPLE_PERIOD_US);
         app_process(&pilot);
-        assert(drain(1U, trace) == (sample == 6U ? 141U : 0U));
+        const unsigned expected = sample == 3U   ? 228U
+                                  : sample == 6U ? 141U
+                                                 : 0U;
+        assert(drain(1U, trace) == expected);
+        if (sample == 3U)
+            assert(trace[5] == 14 && get_u32(trace + 8U) == 0U);
         assert(app_get_rate_result(&result));
         assert(result.achieved.roll == 0 && result.achieved.pitch == 0);
         assert(result.achieved.yaw > 3200 && result.achieved.yaw < 3350);
     }
     advance_time_us(IMU_SAMPLE_PERIOD_US);
     app_process(&pilot);
-    assert(drain(1U, trace) == 62U);
-    assert((uint8_t)trace[5] == 12U && get_u32(trace + 8U) == 2U);
+    assert(drain(1U, trace) == 228U + 62U);
+    assert(trace[5] == 14 && get_u32(trace + 8U) == 4U);
+    assert(trace[228 + 5] == 12 && get_u32(trace + 228 + 8) == 2U);
     assert(app_get_rate_result(&result));
     /* A 4.14/s tilt gain and the test's P-only rate loop give these Q15
      * outputs for the combined +20 degree roll and -20 degree pitch target. */

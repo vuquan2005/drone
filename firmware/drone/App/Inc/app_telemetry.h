@@ -97,12 +97,10 @@ bsp_rtt_result_t app_telemetry_write_stats(uint32_t uptime_ms,
 bsp_rtt_result_t
 app_telemetry_write_receiver(const app_receiver_sample_t *sample,
                              uint32_t uptime_ms);
-#if DRONE_FLASH_RECORD
-/** Record one fresh, valid PID result (type 14, flash only). */
+/** Queue one fresh, valid PID result for RTT and flash (type 14). */
 void app_telemetry_queue_rate(const app_rate_t *rate);
 /** Finish a partial PID batch at a reset or recording boundary. */
-void app_telemetry_flush_recording_rate(void);
-#endif
+void app_telemetry_flush_rate(void);
 
 /** Send a 66-byte RTT-only type 11 computational snapshot at the caller's
  * cadence. The state must be configured and serialized with the rate pipeline.

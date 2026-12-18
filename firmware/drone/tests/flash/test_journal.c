@@ -404,19 +404,19 @@ static void test_fault(void) {
 
 #if DRONE_RTT
 static bool rtt_full;
-static uint8_t rtt_imu[141];
+static uint8_t rtt_frame[228];
 static unsigned rtt_writes;
 
 bsp_rtt_result_t bsp_rtt_prepare_write(bsp_rtt_channel_t channel, size_t size) {
-    assert(channel == BSP_RTT_DATA && size <= sizeof(rtt_imu));
+    assert(channel == BSP_RTT_DATA && size <= sizeof(rtt_frame));
     return rtt_full ? BSP_RTT_FULL : BSP_RTT_OK;
 }
 
 bsp_rtt_result_t bsp_rtt_write(bsp_rtt_channel_t channel, const void *data,
                                size_t size) {
-    assert(channel == BSP_RTT_DATA && size <= sizeof(rtt_imu));
+    assert(channel == BSP_RTT_DATA && size <= sizeof(rtt_frame));
     assert(!rtt_full);
-    memcpy(rtt_imu, data, size);
+    memcpy(rtt_frame, data, size);
     ++rtt_writes;
     return BSP_RTT_OK;
 }
@@ -483,7 +483,7 @@ static void test_recorder_fifo_and_sinks(void) {
 #if DRONE_RTT
     assert(rtt_writes == 1U);
     uint8_t first_frame[141];
-    memcpy(first_frame, rtt_imu, sizeof(first_frame));
+    memcpy(first_frame, rtt_frame, sizeof(first_frame));
     rtt_full = true;
 #endif
 
@@ -494,7 +494,7 @@ static void test_recorder_fifo_and_sinks(void) {
 #endif
     queue_samples(105, 8); /* Flash FIFO full, RTT still receives the batch. */
 #if DRONE_RTT
-    assert(rtt_writes == 2U && rtt_imu[8] == 105U);
+    assert(rtt_writes == 2U && rtt_frame[8] == 105U);
 #endif
     app_flash_recorder_update(true, false, 141U);
     now_ms = 142U;
@@ -550,14 +550,20 @@ static void test_rate_batch(void) {
     };
     (void)app_telemetry_write_rate(&rate);
 #if DRONE_RTT
-    assert(rtt_imu[5] == 11U);
+    assert(rtt_frame[5] == 11U);
     const unsigned writes = rtt_writes;
+    uint8_t live[228];
 #endif
     for (unsigned i = 0; i < 5U; ++i) {
         app_telemetry_queue_rate(&rate);
         rate.dt_us++;
         rate.previous_us += rate.dt_us;
     }
+#if DRONE_RTT
+    assert(rtt_writes == writes + 1U);
+    memcpy(live, rtt_frame, sizeof(live));
+    rtt_full = true; /* The next partial batch must still reach flash. */
+#endif
     rate.previous_us++; /* Force a new timestamp anchor. */
     app_telemetry_queue_rate(&rate);
     rate.previous_us += rate.dt_us;
@@ -565,9 +571,13 @@ static void test_rate_batch(void) {
     app_flash_recorder_update(true, false, now_ms);
     recorder_until(APP_FLASH_JOURNAL_READY);
 #if DRONE_RTT
-    assert(rtt_writes == writes);
+    assert(rtt_writes == writes + 1U);
+    rtt_full = false;
 #endif
     const uint8_t *frame = data_payload(2, 228);
+#if DRONE_RTT
+    assert(memcmp(live, frame, sizeof(live)) == 0);
+#endif
     FILE *fixture = fopen(RATE_BATCH_FIXTURE, "r");
     assert(fixture);
     unsigned byte;
@@ -590,7 +600,7 @@ static void test_attitude_sinks(void) {
     (void)app_telemetry_write_attitude_control(&sample);
     (void)app_telemetry_write_attitude(sample.body_to_ned, 0U);
 #if DRONE_RTT
-    assert(rtt_imu[5] == 6U);
+    assert(rtt_frame[5] == 6U);
 #endif
     app_flash_recorder_update(true, false, now_ms);
     recorder_until(APP_FLASH_JOURNAL_READY);

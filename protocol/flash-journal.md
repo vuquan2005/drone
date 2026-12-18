@@ -47,19 +47,30 @@ khi quét và xác minh BEGIN. Rời RECORD thì ngừng nhận frame mới, x�
 RAM rồi ghi END. Khi mất RC, logger giữ yêu cầu ghi hợp lệ gần nhất.
 
 Đầu mỗi phiên, logger lưu frame cấu hình type 10 với ID yêu cầu bằng 0,
-rồi ghi IMU raw gộp, RC gọn, rate, attitude, attitude control và điện áp pin.
+rồi ghi IMU raw gộp, RC gọn, rate, attitude control và điện áp pin.
+Attitude control ghi [type 15](telemetry.md#attitude-control-trên-flash-v1-type-15)
+thay cho type 12. Type 7 vẫn dùng khi tuổi quaternion vượt 32.767 µs.
+Ba frame type 9 đủ tám mẫu, type 15 và type 8 chiếm 141 + 54 + 33 = 228
+byte khi ghi liền nhau, vừa một trang DATA trống. Firmware chỉ gửi bản tin
+Mahony riêng (type 6) qua RTT live.
 VBAT dùng [DRT! type 13](telemetry.md#điện-áp-pin-rtt-v1-type-13) với timestamp
-ADC và điện áp đã lọc. Logger chọn tối đa một mẫu mỗi 100 ms (10 Hz),
-tương đương 180 B/s trước overhead trang. IMU raw
+ADC và điện áp đã lọc. Logger chọn tối đa một mẫu mỗi 200 ms (5 Hz),
+tương đương 90 B/s trước overhead trang. IMU raw
 type 9 giữ tất cả mẫu đọc thành công ở ODR 800 Hz, tối đa tám mẫu mỗi
 frame. Nhóm đang dở được tách theo ranh giới phiên để giữ mẫu đầu và cuối
 đúng phiên. RTT live tiếp tục dùng lịch phát hiện có và thống kê RTT vẫn
 đi riêng qua RTT.
 
+Rate dùng [type 14](telemetry.md#rate-pid-gộp-v1-type-14)
+ở từng bước PID hợp lệ (danh định 400 Hz). Mỗi nhóm tối đa bốn mẫu.
+Firmware đóng nhóm đang dở khi reset PID, khi chênh lệch timestamp
+khác `dt_us` của mẫu mới hoặc khi dừng ghi. Trong thời gian PID chưa có
+kết quả hợp lệ, flash không ghi mẫu Rate. RTT live cũng dùng type 14 ở cùng nhịp PID.
+
 Bộ đếm trong END tính theo frame. Số frame đã ghi bao gồm frame cấu hình.
 Số frame bỏ gồm các frame không vừa FIFO và các frame còn trong FIFO hoặc
-batch IMU khi hết chỗ ghi DATA. Có thể đối chiếu sequence trong type 9 để
-đếm số mẫu IMU bị mất giữa các nhóm đã lưu.
+batch IMU và Rate khi hết chỗ ghi DATA. Dùng sequence trong type 9 và
+type 14 để đếm mẫu mất giữa các nhóm đã lưu của từng luồng.
 
 ## Xuất ảnh flash qua RTT v1
 

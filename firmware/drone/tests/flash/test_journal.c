@@ -404,19 +404,19 @@ static void test_fault(void) {
 
 #if DRONE_RTT
 static bool rtt_full;
-static uint8_t rtt_imu[141];
+static uint8_t rtt_frame[228];
 static unsigned rtt_writes;
 
 bsp_rtt_result_t bsp_rtt_prepare_write(bsp_rtt_channel_t channel, size_t size) {
-    assert(channel == BSP_RTT_DATA && size <= sizeof(rtt_imu));
+    assert(channel == BSP_RTT_DATA && size <= sizeof(rtt_frame));
     return rtt_full ? BSP_RTT_FULL : BSP_RTT_OK;
 }
 
 bsp_rtt_result_t bsp_rtt_write(bsp_rtt_channel_t channel, const void *data,
                                size_t size) {
-    assert(channel == BSP_RTT_DATA && size <= sizeof(rtt_imu));
+    assert(channel == BSP_RTT_DATA && size <= sizeof(rtt_frame));
     assert(!rtt_full);
-    memcpy(rtt_imu, data, size);
+    memcpy(rtt_frame, data, size);
     ++rtt_writes;
     return BSP_RTT_OK;
 }
@@ -483,7 +483,7 @@ static void test_recorder_fifo_and_sinks(void) {
 #if DRONE_RTT
     assert(rtt_writes == 1U);
     uint8_t first_frame[141];
-    memcpy(first_frame, rtt_imu, sizeof(first_frame));
+    memcpy(first_frame, rtt_frame, sizeof(first_frame));
     rtt_full = true;
 #endif
 
@@ -494,7 +494,7 @@ static void test_recorder_fifo_and_sinks(void) {
 #endif
     queue_samples(105, 8); /* Flash FIFO full, RTT still receives the batch. */
 #if DRONE_RTT
-    assert(rtt_writes == 2U && rtt_imu[8] == 105U);
+    assert(rtt_writes == 2U && rtt_frame[8] == 105U);
 #endif
     app_flash_recorder_update(true, false, 141U);
     now_ms = 142U;
@@ -534,6 +534,105 @@ static void test_recorder_fifo_and_sinks(void) {
     assert(decode(18, APP_FLASH_JOURNAL_END).written_frames == 2);
 }
 
+static void test_rate_batch(void) {
+    clean_chip();
+    recorder_start();
+    app_rate_t rate = {
+        .configured = true,
+        .valid = true,
+        .controller.integral = {0.1f, -0.1f, 0},
+        .setpoint_radps = {0.25f, -0.5f, 1.0f},
+        .gyro_frd_radps = {0.1f, -0.2f, 0.3f},
+        .output = {0.01f, -0.02f, 0.07f},
+        .mixer.motor = {8192, 16384, 24576, 32768},
+        .previous_us = UINT32_MAX - 999U,
+        .dt_us = 2500U,
+    };
+    (void)app_telemetry_write_rate(&rate);
+#if DRONE_RTT
+    assert(rtt_frame[5] == 11U);
+    const unsigned writes = rtt_writes;
+    uint8_t live[228];
+#endif
+    for (unsigned i = 0; i < 5U; ++i) {
+        app_telemetry_queue_rate(&rate);
+        rate.dt_us++;
+        rate.previous_us += rate.dt_us;
+    }
+#if DRONE_RTT
+    assert(rtt_writes == writes + 1U);
+    memcpy(live, rtt_frame, sizeof(live));
+    rtt_full = true; /* The next partial batch must still reach flash. */
+#endif
+    rate.previous_us++; /* Force a new timestamp anchor. */
+    app_telemetry_queue_rate(&rate);
+    rate.previous_us += rate.dt_us;
+    app_telemetry_queue_rate(&rate);
+    app_flash_recorder_update(true, false, now_ms);
+    recorder_until(APP_FLASH_JOURNAL_READY);
+#if DRONE_RTT
+    assert(rtt_writes == writes + 1U);
+    rtt_full = false;
+#endif
+    const uint8_t *frame = data_payload(2, 228);
+#if DRONE_RTT
+    assert(memcmp(live, frame, sizeof(live)) == 0);
+#endif
+    FILE *fixture = fopen(RATE_BATCH_FIXTURE, "r");
+    assert(fixture);
+    unsigned byte;
+    for (unsigned i = 0; i < 228; ++i)
+        assert(fscanf(fixture, "%2x", &byte) == 1 && byte == frame[i]);
+    assert(fscanf(fixture, "%x", &byte) == EOF);
+    fclose(fixture);
+    const uint8_t *tail = data_payload(3, 72 + 124);
+    assert(tail[5] == 14 && tail[6] == 60 && tail[8] == 4);
+    tail += 72;
+    assert(tail[5] == 14 && tail[6] == 112 && tail[8] == 5);
+    assert(decode(4, APP_FLASH_JOURNAL_END).written_frames == 4);
+}
+
+static void test_attitude_sinks(void) {
+    clean_chip();
+    recorder_start();
+    app_attitude_control_sample_t sample = {.body_to_ned = {1.0f},
+                                            .valid = true,
+                                            .tilt_error = {0.125f, -0.0625f},
+                                            .rate_radps = {0.5f, -0.25f}};
+    (void)app_telemetry_write_attitude_control(&sample);
+#if DRONE_RTT
+    assert(rtt_frame[5] == 12 && rtt_frame[6] == 50);
+    uint8_t live[62];
+    memcpy(live, rtt_frame, sizeof(live));
+    rtt_full = true;
+#endif
+    queue_samples(1, 8);
+    const app_receiver_sample_t rc = {0};
+    (void)app_telemetry_write_receiver(&rc, now_ms);
+    sample.t_control_us = 32768U;
+    (void)app_telemetry_write_attitude_control(&sample);
+#if DRONE_RTT
+    rtt_full = false;
+#endif
+    (void)app_telemetry_write_attitude(sample.body_to_ned, 0U);
+#if DRONE_RTT
+    assert(rtt_frame[5] == 6U);
+#endif
+    app_flash_recorder_update(true, false, now_ms);
+    recorder_until(APP_FLASH_JOURNAL_READY);
+    const uint8_t *frame = data_payload(2, 54 + 141 + 33);
+    assert(frame[5] == 15U && frame[6] == 42U);
+    assert(frame[54 + 5] == 9U && frame[54 + 141 + 5] == 8U);
+    assert(data_payload(3, 68)[5] == 7U);
+    uint32_t crc = app_crc32(frame, 50U);
+    assert(memcmp(frame + 50U, &crc, 4U) == 0);
+#if DRONE_RTT
+    assert(memcmp(frame + 8, live + 8, 42) == 0);
+    assert(memcmp(live + 50, sample.rate_radps, 8) == 0);
+#endif
+    assert(decode(4, APP_FLASH_JOURNAL_END).written_frames == 5U);
+}
+
 static void test_battery_flash_cadence(void) {
     clean_chip();
     recorder_start();
@@ -541,13 +640,13 @@ static void test_battery_flash_cadence(void) {
     rtt_full = true;
 #endif
     const uint32_t start_ms = now_ms;
-    for (unsigned i = 0; i <= 20U; ++i) {
+    for (unsigned i = 0; i <= 40U; ++i) {
         const app_battery_sample_t sample = {.sample_ms = start_ms + i * 10U,
                                              .average_mv = 12472U};
         (void)app_telemetry_write_battery(&sample);
     }
 
-    now_ms = start_ms + 210U;
+    now_ms = start_ms + 410U;
     app_flash_recorder_update(true, false, now_ms);
     recorder_until(APP_FLASH_JOURNAL_READY);
     assert(data_payload(1, APP_TELEMETRY_CONFIG_BYTES)[5] == 10U);
@@ -555,7 +654,7 @@ static void test_battery_flash_cadence(void) {
     for (unsigned i = 0; i < 3U; ++i) {
         const uint8_t *frame = frames + i * 18U;
         assert(frame[5] == 13U && frame[6] == 6U);
-        assert(frame[8] == (uint8_t)(start_ms + i * 100U));
+        assert(frame[8] == (uint8_t)(start_ms + i * 200U));
         assert(frame[12] == (uint8_t)12472U && frame[13] == (12472U >> 8U));
     }
     assert(decode(3, APP_FLASH_JOURNAL_END).written_frames == 4U);
@@ -569,12 +668,14 @@ static void test_recorder_full(void) {
     seed_legacy_tail();
     recorder_start();
     queue_samples(1, 18); /* Two batches plus one partial. */
+    const app_rate_t rate = {.configured = true, .valid = true, .dt_us = 2500U};
+    app_telemetry_queue_rate(&rate); /* One pending Rate batch. */
     recorder_until(APP_FLASH_JOURNAL_FULL);
     assert(data_payload(PAGE_COUNT - 3, APP_TELEMETRY_CONFIG_BYTES)[5] == 10U);
     assert(data_payload(PAGE_COUNT - 2, 141)[8] == 1U);
     const app_flash_journal_page_t end =
         decode(PAGE_COUNT - 1, APP_FLASH_JOURNAL_END);
-    assert(end.written_frames == 2 && end.dropped_frames == 2);
+    assert(end.written_frames == 2 && end.dropped_frames == 3);
     assert(end.end_reason == APP_FLASH_JOURNAL_FILLED);
 }
 
@@ -683,6 +784,8 @@ int main(void) {
     test_recorder_fifo_and_sinks();
     test_recorder_full();
     test_battery_flash_cadence();
+    test_attitude_sinks();
+    test_rate_batch();
 #if APP_LOG_ENABLED(APP_LOG_LEVEL_INFO)
     test_flash_logs();
     test_record_request_logs();

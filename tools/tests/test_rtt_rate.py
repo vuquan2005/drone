@@ -19,6 +19,23 @@ class RateTests(unittest.TestCase):
             (Path(__file__).resolve().parents[2] / "protocol/fixtures" / name).read_text()
         )
 
+    def test_type14_ten_second_window_and_missing_batch(self):
+        import struct
+
+        sample = self.fixture("rate_batch_v1.hex")[16:68]
+        sample = struct.pack("<H", 2500) + sample[2:]
+        state = TelemetryState()
+        for seq in range(0, 4400, 4):
+            payload = struct.pack("<II", seq, seq * 2500) + sample * 4
+            self.assertEqual(state.feed((1, 14, payload), seq / 400)[0], "rate_batch")
+        self.assertIn(len(state.rate_points), (4000, 4001))  # Inclusive time boundary.
+        self.assertTrue(all(len(point) == 17 for point in state.rate_points))
+        payload = struct.pack("<II", 4404, 4404 * 2500) + sample
+        state.feed((1, 14, payload), 11.01)
+        self.assertTrue(math.isnan(state.rate_points[-2][1]))
+        self.assertIsNone(state.feed((1, 14, payload[:-1]), 11.02))
+        self.assertEqual(state.latest_rate[0], 4404)
+
     def test_fixture_and_record(self):
         state = TelemetryState()
         frames = list(Frames().feed(self.fixture()))

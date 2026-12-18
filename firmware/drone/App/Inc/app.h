@@ -60,10 +60,9 @@ bool app_get_attitude(float body_to_ned[4]);
  * Initialization uses bench gains when DRONE_RATE_CONTROL is enabled (Debug and
  * Release presets), otherwise leaves it disabled. Invalid config disables it.
  * Same contract as app_rate_configure; serialized foreground access only. This
- * disarms and revokes the previous OFF token. period_us sets minimum spacing
- * between consumed IMU samples; faster IMU samples are skipped until due, using
- * the latest gyro sample filtered at the IMU rate. No catch-up steps are
- * provided.
+ * disarms and revokes the previous OFF token. Whole IMU periods are
+ * scheduled by sample count. Other periods use period_us as minimum spacing.
+ * PID uses measured elapsed time and the latest filtered gyro. No catch-up.
  */
 bool app_configure_rate(const app_rate_config_t *config);
 

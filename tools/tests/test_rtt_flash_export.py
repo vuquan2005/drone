@@ -15,7 +15,7 @@ import zlib
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rtt"))
 import flash_export as export
 from config_record import decode_config_reply
-from records import Frames
+from records import Frames, rate_batch_samples
 from session_reader import read_session
 
 FIXTURES = Path(__file__).resolve().parents[2] / "protocol" / "fixtures"
@@ -77,6 +77,66 @@ class FakeSocket:
 
 
 class TestFlashExport(unittest.TestCase):
+    def test_flash_tilt_restores_type12_using_session_gain(self):
+        config = bytes.fromhex((FIXTURES / "config_v2.hex").read_text())
+        old = bytes.fromhex((FIXTURES / "attitude_control_compact_v1.hex").read_text())
+        short = old[8:-12]
+        self.assertIsNone(export.expand_flash_tilt(short, None))
+        self.assertIsNone(export.expand_flash_tilt(short[:-1], None))
+        invalid = short[:8] + bytes(2) + short[10:]
+        self.assertEqual(export.expand_flash_tilt(invalid, None), invalid + bytes(8))
+        wire = struct.pack("<4sBBH", b"DRT!", 1, 15, 42) + short
+        wire += export.U32.pack(zlib.crc32(wire))
+        with tempfile.TemporaryDirectory() as directory:
+            session = export.FlightSession(Path(directory), 1, 0)
+            session.write_data(wire)
+            self.assertEqual(session.info["invalid_telemetry"], 1)
+            session.write_data(config)
+            self.assertEqual(export.expand_flash_tilt(short, session.config), old[8:-4])
+            session.write_data(wire)
+            session.finish()
+            with next(session.directory.glob("attitude_control_*.csv")).open() as f:
+                (row,) = csv.DictReader(f)
+            self.assertEqual(float(row["rate_request_x_radps"]), 0.5)
+            self.assertEqual(float(row["rate_request_y_radps"]), -0.25)
+
+    def test_rate_batch_export_and_viewer(self):
+        wire = bytes.fromhex((FIXTURES / "rate_batch_v1.hex").read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            session = export.FlightSession(Path(directory), 1, 0)
+            session.write_data(wire)
+            session.finish()
+            self.assertEqual(session.info["invalid_telemetry"], 0)
+            with next(session.directory.glob("rate_*.csv")).open() as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual([int(r["sequence"]) for r in rows], [0, 1, 2, 3])
+            self.assertEqual(
+                [int(r["t_sample_us"]) for r in rows], [2**32 - 1000, 1501, 4003, 6506]
+            )
+            self.assertEqual([int(r["dt_us"]) for r in rows], [2500, 2501, 2502, 2503])
+            self.assertEqual(float(rows[0]["motor_4_thrust_norm"]), 1)
+            self.assertEqual(float(rows[0]["i_roll"]), 3277 / 32767)
+            self.assertEqual(float(rows[0]["i_pitch"]), -3277 / 32767)
+            self.assertEqual(float(rows[0]["i_yaw"]), 0)
+            segments, _ = read_session(session.directory)
+            self.assertEqual(len(segments[1].rate_points), 4)
+
+    def test_rate_batch_lengths_and_invalid_samples(self):
+        wire = bytes.fromhex((FIXTURES / "rate_batch_v1.hex").read_text())
+        payload = wire[8:-4]
+        for n in range(1, 5):
+            self.assertEqual(len(rate_batch_samples(payload[: 8 + 52 * n])), n)
+        for broken in (
+            payload[:8],
+            payload[:-1],
+            payload + bytes(52),
+            payload[:8] + bytes(2) + payload[10:],
+            payload[:-2] + b"\x00\x80",
+        ):
+            self.assertFalse(rate_batch_samples(broken))
+        wrap = bytes([255]) * 4 + payload[4:]
+        self.assertEqual([r[0] for r in rate_batch_samples(wrap)], [2**32 - 1, 0, 1, 2])
+
     def test_config_versions(self):
         frames = Frames()
         wire = b"".join(bytes.fromhex((FIXTURES / f"config_v{v}.hex").read_text()) for v in (1, 2))

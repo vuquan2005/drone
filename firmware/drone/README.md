@@ -286,7 +286,7 @@ Giá trị giữ nguyên đến khi disarm. CMake lưu tùy chọn theo thư m�
 Dùng `-DDRONE_ENABLE_RATE_TRIM=OFF` để tắt khi cấu hình lại cùng thư mục.
 
 Cấu hình thử trên bộ gá trong [app.c](App/Src/app.c) dùng hệ trục FRD,
-chu kỳ rate danh định 2 ms và giới hạn 1,512 rad/s cho cả ba trục.
+chu kỳ rate danh định 2,5 ms và giới hạn 1,512 rad/s cho cả ba trục.
 Bộ lọc thông thấp gyro có tần số cắt 50 Hz.
 
 | Trục  | Kp (s/rad) | Ki (1/rad) | Kd (s²/rad) | Hằng số thời gian lọc D |
@@ -356,9 +356,9 @@ thời gian của bốn khoảng mẫu liên tiếp, cùng accel mới nhất n�
 trong khoảng 0,8–1,2 g. `dt` lấy từ chênh lệch timestamp đọc trên MCU. Vòng
 attitude chạy danh định 100 Hz, dùng sai số độ nghiêng để tạo tốc độ góc
 quanh X/Y thân với gain P ban đầu 4 s⁻¹. Vòng rate giữ setpoint X/Y giữa hai
-lần cập nhật attitude và nhận lệnh yaw trực tiếp. Lịch rate giữ khoảng cách
-tối thiểu 2 ms giữa các mẫu đã dùng, tương ứng 400 Hz khi IMU ra mẫu đều ở
-800 Hz.
+lần cập nhật attitude và nhận lệnh yaw trực tiếp. Vòng rate chạy một lần mỗi hai
+mẫu IMU (400 Hz danh định với IMU 800 Hz). PID dùng `dt` đo được giữa
+hai lần cập nhật.
 
 Chế độ attitude vào failsafe nếu quaternion mất hiệu lực hoặc cũ hơn 20 ms.
 Khôi phục tư thế hợp lệ rồi đưa SA về OFF trước khi arm lại. Gain, tần số thực

@@ -18,6 +18,9 @@ foreach(rtt IN ITEMS 0 1)
                           ${FIRMWARE_ROOT}/Control/Inc)
     target_compile_definitions(${TARGET} PRIVATE DRONE_FLASH_RECORD=1 DRONE_RTT=${rtt}
                                                  DRONE_TELEMETRY=${rtt} DRONE_LOG_LEVEL=3)
+    target_compile_definitions(
+        ${TARGET}
+        PRIVATE RATE_BATCH_FIXTURE="${FIRMWARE_ROOT}/../../protocol/fixtures/rate_batch_v1.hex")
     target_compile_options(${TARGET} PRIVATE -Wall -Wextra -Werror -UNDEBUG)
     add_test(NAME ${TARGET} COMMAND ${TARGET})
 endforeach()

@@ -16,12 +16,16 @@ import zlib
 
 from config_record import CONFIG_TYPE, decode_config_reply
 from records import (
+    ATTITUDE_CONTROL_COMPACT_TYPE,
     FLASH_HEADER as HEADER,
     FLASH_MAGIC as MAGIC,
     FLASH_PAYLOAD_SIZES as PAYLOAD_SIZES,
     Frames,
     HEADER as DRT_HEADER,
+    RATE_BATCH_TYPE,
     RATE_FIELDS,
+    RATE_INTEGRAL_FIELDS,
+    rate_batch_samples,
 )
 from session_writer import (
     ATTITUDE_COLUMNS,
@@ -34,6 +38,8 @@ from session_writer import (
 )
 from telemetry import TelemetryState
 
+FLASH_TILT_TYPE = 15
+FLASH_TILT = struct.Struct("<IIH8f")
 JOURNAL = struct.Struct("<4sBBHIIII")
 U32 = struct.Struct("<I")
 BEGIN, PAGE, END, ERROR, ERASE_STATUS, SESSION, BITMAP = range(1, 8)
@@ -298,6 +304,23 @@ def journal_record(page, index):
     return None
 
 
+def expand_flash_tilt(payload, config):
+    """Restore the type 12 tail, rounding both requests to firmware float32."""
+    if len(payload) != FLASH_TILT.size:
+        return None
+    _, _, age_valid, *fields = FLASH_TILT.unpack(payload)
+    if not age_valid & 0x8000:
+        return payload + bytes(8)
+    attitude = (config or {}).get("attitude")
+    if not attitude:
+        return None
+    kp = attitude["kp_per_s"]
+    try:
+        return payload + struct.pack("<2f", kp * fields[-2], kp * fields[-1])
+    except OverflowError:
+        return None
+
+
 class FlightSession:
     """One journal session, with synchronous CSV output and bounded decoder state."""
 
@@ -309,6 +332,7 @@ class FlightSession:
         self.decoder = TelemetryState()
         self.decoder.new_connection()
         self.config = None
+        self.rate_batched = None
         self.info = {
             "session_id": session_id,
             "start_uptime_ms": uptime,
@@ -327,13 +351,33 @@ class FlightSession:
                 except ValueError:
                     self.info["invalid_telemetry"] += 1
                 continue
-            record = self.decoder.feed(frame, 0.0)
-            if record is None:
-                continue
-            kind, values = record
-            rows = values if kind == "imu_batch" else (values,)
-            if kind == "imu_batch":
-                kind = "imu_raw"
+            if frame[:2] == (1, FLASH_TILT_TYPE):
+                expanded = expand_flash_tilt(frame[2], self.config)
+                if expanded is None:
+                    self.info["invalid_telemetry"] += 1
+                    continue
+                frame = (1, ATTITUDE_CONTROL_COMPACT_TYPE, expanded)
+            batched = frame[:2] == (1, RATE_BATCH_TYPE)
+            if batched:
+                kind = "rate"
+                rows = rate_batch_samples(frame[2])
+                if not rows:
+                    self.info["invalid_telemetry"] += 1
+                    continue
+            else:
+                record = self.decoder.feed(frame, 0.0)
+                if record is None:
+                    continue
+                kind, values = record
+                rows = values if kind == "imu_batch" else (values,)
+                if kind == "imu_batch":
+                    kind = "imu_raw"
+            if kind == "rate":
+                # One firmware format per recording. Never mix CSV widths.
+                if self.rate_batched is not None and self.rate_batched != batched:
+                    self.info["invalid_telemetry"] += 1
+                    continue
+                self.rate_batched = batched
             if kind not in self.writers:
                 name = CSV_NAMES.get(kind, kind)
                 file = self.files.enter_context(
@@ -342,7 +386,8 @@ class FlightSession:
                     )
                 )
                 writer = csv.writer(file)
-                writer.writerow(CSV_COLUMNS[kind])
+                columns = CSV_COLUMNS[kind]
+                writer.writerow((*columns, *RATE_INTEGRAL_FIELDS) if batched else columns)
                 self.writers[kind] = writer
             self.writers[kind].writerows((self.decoder.segment, *row) for row in rows)
         self.info["invalid_telemetry"] += decoder.errors + bool(decoder.pending)

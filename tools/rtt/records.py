@@ -111,6 +111,10 @@ class RcCompact(NamedTuple):
 RATE = struct.Struct("<4I16f")
 RATE_COMPACT = struct.Struct("<IIH9f4H")
 RATE_COMPACT_TYPE = 11
+RATE_BATCH_TYPE = 14
+RATE_INTEGRAL_FIELDS = ("i_roll", "i_pitch", "i_yaw")
+RATE_BATCH_HEAD = struct.Struct("<II")
+RATE_BATCH_SAMPLE = struct.Struct("<46s3h")
 RATE_FIELDS = (
     "sequence",
     "t_sample_us",
@@ -255,6 +259,27 @@ def decode_compact_rate(payload):
         residuals.append((requested - achieved) / 32768)
     flags = 3 if dt else 1
     return (seq, stamp, dt, flags, *axes, *(motor / 32768 for motor in motors), *residuals)
+
+
+def rate_batch_samples(payload):
+    """Expand an RTT or flash type 14 frame. Reject a malformed batch as a unit."""
+    count, remainder = divmod(len(payload) - RATE_BATCH_HEAD.size, RATE_BATCH_SAMPLE.size)
+    if remainder or not 1 <= count <= 4:
+        return ()
+    seq, stamp = RATE_BATCH_HEAD.unpack_from(payload)
+    rows = []
+    for sample, *integrals in RATE_BATCH_SAMPLE.iter_unpack(payload[RATE_BATCH_HEAD.size :]):
+        dt = int.from_bytes(sample[:2], "little")
+        if not dt or -32768 in integrals:
+            return ()
+        if rows:
+            stamp = (stamp + dt) % 2**32
+        rate = decode_compact_rate(RATE_BATCH_HEAD.pack(seq, stamp) + sample)
+        if rate is None or not all(math.isfinite(value) for value in rate[4:10]):
+            return ()
+        rows.append((*rate, *(value / 32767 for value in integrals)))
+        seq = (seq + 1) % 2**32
+    return rows
 
 
 def imu_batch_samples(payload):

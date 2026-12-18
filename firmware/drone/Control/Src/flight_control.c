@@ -24,7 +24,14 @@ bool flight_control_init(flight_control_t *state,
 bool flight_control_configure_rate(flight_control_t *state,
                                    const flight_rate_config_t *config) {
     state->have_tilt = false;
-    return flight_rate_configure(&state->rate, config);
+    if (!flight_rate_configure(&state->rate, config))
+        return false;
+    /* Lock integer ratios to the IMU so timestamp jitter cannot skip a step. */
+    const uint64_t samples = (uint64_t)config->period_us * state->config.imu_hz;
+    state->imu_samples_per_rate =
+        samples % 1000000U == 0U ? samples / 1000000U : 0U;
+    state->rate_samples = 0U;
+    return true;
 }
 
 void flight_control_reset_controller(flight_control_t *state) {
@@ -157,6 +164,8 @@ void flight_control_push_imu(flight_control_t *state,
     if (!state->lowpass.initialized || interval_us != 0U)
         imu_lowpass_update(&state->lowpass, sample->gyro_radps,
                            sample->accel_mps2, interval_us * 1e-6f);
+    if (interval_us && state->rate_samples < state->imu_samples_per_rate)
+        state->rate_samples++;
     state->imu_us = sample->t_read_us;
     state->imu_available = true;
     state->imu_pending = true;
@@ -191,9 +200,13 @@ static bool update_tilt(flight_control_t *state, uint32_t now_us,
 
 bool flight_control_rate_due(const flight_control_t *state) {
     const flight_rate_t *rate = &state->rate;
-    return state->imu_pending && rate->configured &&
-           (!rate->have_time ||
-            state->imu_us - rate->previous_us >= rate->config.period_us);
+    if (!state->imu_pending || !rate->configured)
+        return false;
+    if (!rate->have_time)
+        return true;
+    if (state->imu_samples_per_rate)
+        return state->rate_samples >= state->imu_samples_per_rate;
+    return state->imu_us - rate->previous_us >= rate->config.period_us;
 }
 
 flight_control_step_result_t
@@ -220,6 +233,7 @@ flight_control_step(flight_control_t *state, uint32_t now_us,
     }
     if (!rate_due)
         return FLIGHT_CONTROL_WAITING;
+    state->rate_samples = 0U;
     float target[3] = {setpoint->rate_radps[0], setpoint->rate_radps[1],
                        setpoint->rate_radps[2]};
     if (attitude_mode) {

@@ -60,6 +60,7 @@ typedef struct {
     uint32_t imu_us, attitude_sample_us, estimate_us, attitude_updates;
     uint32_t tilt_attitude_updates, intervals;
     uint32_t imu_samples_per_estimate, estimates_per_tilt;
+    uint32_t imu_samples_per_rate, rate_samples;
     uint32_t recovery_quiet_elapsed_us;
     bool imu_available, imu_pending, attitude_valid, have_tilt;
     bool recovery_allowed, recovery_quiet;

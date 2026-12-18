@@ -289,15 +289,21 @@ static void test_attitude_control(const app_rate_config_t *rate_config) {
     for (unsigned sample = 0U; sample < 7U; ++sample) {
         advance_time_us(IMU_SAMPLE_PERIOD_US);
         app_process(&pilot);
-        assert(drain(1U, trace) == (sample == 6U ? 141U : 0U));
+        const unsigned expected = sample == 3U   ? 228U
+                                  : sample == 6U ? 141U
+                                                 : 0U;
+        assert(drain(1U, trace) == expected);
+        if (sample == 3U)
+            assert(trace[5] == 14 && get_u32(trace + 8U) == 0U);
         assert(app_get_rate_result(&result));
         assert(result.achieved.roll == 0 && result.achieved.pitch == 0);
         assert(result.achieved.yaw > 3200 && result.achieved.yaw < 3350);
     }
     advance_time_us(IMU_SAMPLE_PERIOD_US);
     app_process(&pilot);
-    assert(drain(1U, trace) == 62U);
-    assert((uint8_t)trace[5] == 12U && get_u32(trace + 8U) == 2U);
+    assert(drain(1U, trace) == 228U + 62U);
+    assert(trace[5] == 14 && get_u32(trace + 8U) == 4U);
+    assert(trace[228 + 5] == 12 && get_u32(trace + 228 + 8) == 2U);
     assert(app_get_rate_result(&result));
     /* A 4.14/s tilt gain and the test's P-only rate loop give these Q15
      * outputs for the combined +20 degree roll and -20 degree pitch target. */
@@ -371,6 +377,9 @@ static void advance_rc_frames(uint32_t elapsed_ms) {
 
 int main(void) {
     init_app();
+#if DRONE_RATE_CONTROL
+    assert(app_get_config().rate->period_us == 2500U);
+#endif
     char output[TEST_OUTPUT_SIZE];
     if (!APP_TELEMETRY_ENABLED) {
         drain(0U, output);
@@ -553,8 +562,8 @@ int main(void) {
     status = BSP_IMU_NO_DATA;
     process_app();
     assert(!app_get_rate_result(&preview));
-    /* At 800 Hz, the 2 ms minimum makes PID consume every other sample. */
-    rate_config.period_us = 2000;
+    /* A slightly early second sample must still trigger the 400 Hz loop. */
+    rate_config.period_us = 2500;
     assert(app_configure_rate(&rate_config));
     receiver_connected = true;
     status = BSP_IMU_OK;
@@ -564,7 +573,7 @@ int main(void) {
     gyro_roll_radps = 0.5f;
     process_app();
     assert(!app_get_rate_result(&preview));
-    advance_time_us(IMU_SAMPLE_PERIOD_US);
+    advance_time_us(IMU_SAMPLE_PERIOD_US - 1U);
     gyro_roll_radps = 1.0f;
     process_app();
     assert(app_get_rate_result(&preview));

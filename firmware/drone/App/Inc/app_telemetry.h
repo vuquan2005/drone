@@ -22,7 +22,7 @@
 enum { APP_TELEMETRY_CONFIG_BYTES = 12U + 4U + APP_CONFIG_PAYLOAD_BYTES };
 
 #if APP_TELEMETRY_ENABLED
-/** @brief Reset telemetry counters and discard the pending IMU batch.
+/** @brief Reset telemetry counters and discard pending batches.
  * Foreground only, after bsp_rtt_init. Leaves the RTT buffers alone.
  */
 void app_telemetry_init(void);
@@ -61,7 +61,7 @@ void app_telemetry_encode_config(uint8_t frame[APP_TELEMETRY_CONFIG_BYTES],
 bool app_telemetry_poll_config_request(uint32_t *id);
 #endif
 
-/** Offer one type 13 battery sample to RTT DATA and decimate flash to 10 Hz.
+/** Offer one type 13 battery sample to RTT DATA and decimate flash to 5 Hz.
  * @param sample Non-NULL completed ADC sample.
  * @return RTT result. Flash is offered frames while recording is active.
  * Foreground only, nonblocking, without retry.
@@ -97,11 +97,16 @@ bsp_rtt_result_t app_telemetry_write_stats(uint32_t uptime_ms,
 bsp_rtt_result_t
 app_telemetry_write_receiver(const app_receiver_sample_t *sample,
                              uint32_t uptime_ms);
-/** Enqueue a 66-byte type 11 computational snapshot at the caller's cadence.
- * The state must be configured and serialized with the rate pipeline. NULL,
- * unconfigured state, or a valid sample with out-of-range dt or motors returns
- * INVALID_ARGUMENT. Invalid snapshots encode zero dt and dynamics, preserving
- * the timestamp. Valid dt is 1–20000 us and motors are unsigned Q15.
+/** Queue one fresh, valid PID result for RTT and flash (type 14). */
+void app_telemetry_queue_rate(const app_rate_t *rate);
+/** Finish a partial PID batch at a reset or recording boundary. */
+void app_telemetry_flush_rate(void);
+
+/** Send a 66-byte RTT-only type 11 computational snapshot at the caller's
+ * cadence. The state must be configured and serialized with the rate pipeline.
+ * NULL, unconfigured state, or a valid sample with out-of-range dt or motors
+ * returns INVALID_ARGUMENT. Invalid snapshots encode zero dt and dynamics,
+ * preserving the timestamp. Valid dt is 1–20000 us and motors are unsigned Q15.
  * Foreground-only, nonblocking, one preflight/write without retry. Sequence
  * counts attempts. Timestamp is the last consumed IMU read time (us).
  * Layout and units: protocol/telemetry.md. */
@@ -130,6 +135,7 @@ typedef struct {
 /** @brief Send one attitude-controller sample over RTT DATA.
  * Uses the 62-byte type 12 for quaternion ages up to 32767 us (modulo 2^32),
  * or the 68-byte type 7 with both timestamps for larger ages.
+ * Flash stores type 15 (54 bytes) in place of type 12 and retains type 7.
  * @param sample Readable sample for the duration of the call. NULL is invalid.
  * @return RTT result. Invalid evaluations encode zero error and rate fields.
  * @note Nonblocking foreground only. Sequence counts attempted writes.

@@ -32,7 +32,11 @@
 #define RATE_ROLL_MAX_RADPS 1.512f
 #define RATE_PITCH_MAX_RADPS 1.512f
 #define RATE_YAW_MAX_RADPS 1.512f
-#define RATE_PERIOD_US 2000U
+#define RATE_HZ 400U
+#define RATE_PERIOD_US (1000000U / RATE_HZ)
+
+_Static_assert(BSP_IMU_ODR_HZ % RATE_HZ == 0U && 1000000U % RATE_HZ == 0U,
+               "Rate updates require whole IMU samples and microseconds");
 
 _Static_assert(RATE_GYRO_LPF_HZ <= UINT8_MAX &&
                    MAHONY_ACCEL_LPF_HZ <= UINT8_MAX,
@@ -206,7 +210,7 @@ app_arm_state_t app_get_arm_state(void) {
     return safety.state;
 }
 
-static void process_rate(void) {
+static bool process_rate(void) {
     const bool use_attitude =
         command.flight_mode_switch != APP_COMMAND_SWITCH_LOW;
     flight_control_setpoint_t setpoint = {
@@ -233,8 +237,10 @@ static void process_rate(void) {
             }
         }
     }
-    rate_failed = flight_control_step(&control, bsp_time_now_us(), &setpoint) ==
-                  FLIGHT_CONTROL_ERROR;
+    const flight_control_step_result_t result =
+        flight_control_step(&control, bsp_time_now_us(), &setpoint);
+    rate_failed = result == FLIGHT_CONTROL_ERROR;
+    return result == FLIGHT_CONTROL_OUTPUT_READY;
 }
 
 #if APP_LOG_ENABLED(APP_LOG_LEVEL_WARN)
@@ -358,10 +364,6 @@ static void process_diagnostics(void) {
     const uint32_t now = HAL_GetTick();
     if ((uint32_t)(now - last_control_ms) >= 50U) {
         last_control_ms = now;
-#if APP_TELEMETRY_ENABLED
-        if (control.rate.configured)
-            (void)app_telemetry_write_rate(&control.rate);
-#endif
         float q[4];
         uint32_t estimate_us;
         const bool fresh = flight_control_get_attitude(
@@ -479,11 +481,17 @@ void app_init(void) {
 void app_process(const app_command_t *input) {
     command = input != NULL && input->valid ? *input : (app_command_t){0};
     process_imu();
-    process_rate();
+    const bool rate_updated = process_rate();
     process_motor();
 #if APP_TELEMETRY_ENABLED
+    if (!control.rate.valid)
+        app_telemetry_flush_rate();
+    else if (rate_updated)
+        app_telemetry_queue_rate(&control.rate);
     if (imu.sample_valid)
         app_telemetry_queue_imu(&imu.sample, imu.sample_count);
+#else
+    (void)rate_updated;
 #endif
     process_diagnostics();
 }

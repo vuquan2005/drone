@@ -139,8 +139,16 @@ dùng chung thời gian kể từ mẫu RC đầu phiên và ngắt khi thiếu 
 hoặc mất kết nối RC. `connected` phản ánh tuổi frame RC
 hợp lệ, còn `telemetry stale`
 chỉ báo snapshot cũ hoặc TCP DATA ngắt. Chế độ **Rate · FRD** trong
-**Control Response** nhận snapshot 20 Hz, không phải mọi bước PID. Tab
-**Attitude** hiển thị mô hình quadrotor với ba trục thân và ba đồ thị riêng
+**Control Response** nhận [Rate type 14](../../protocol/telemetry.md#rate-pid-gộp-v1-type-14)
+qua RTT live ở nhịp PID danh định 400 Hz, tối đa bốn mẫu mỗi frame.
+Khi ghi live hoặc xuất flash, mỗi bước PID hợp lệ chiếm một dòng CSV.
+Ba cột cuối của
+`rate_*.csv` là `i_roll`, `i_pitch`, `i_yaw`, lưu đóng góp I chuẩn hóa
+sau anti-windup. Viewer vẫn vẽ các trường chung. Dùng viewer và công cụ
+xuất mới với firmware gửi type 14. Phiên cũ và firmware cũ dùng type 5
+hoặc 11 vẫn giữ nguyên các cột CSV cũ.
+
+Tab **Attitude** hiển thị mô hình quadrotor với ba trục thân và ba đồ thị riêng
 cho roll, pitch và yaw tương đối từ quaternion Mahony (tối đa 20 Hz).
 Ba đồ thị Attitude dùng chung trục thời gian và đánh dấu cùng mẫu khi
 kéo thanh xem lại. Bản ghi
@@ -153,7 +161,9 @@ lệnh trước giới hạn rate. Với SC
 MIDDLE/HIGH, firmware thử gửi một bản tin cho mỗi lần tính vòng attitude
 (danh định 100 Hz). Đồ thị dùng thời gian MCU, ngắt nét khi thiếu số thứ tự
 hoặc khoảng cách giữa hai bản tin vượt 50 ms. Bản ghi `attitude_control_*.csv` hỗ trợ xem
-lại trong viewer.
+lại trong viewer. Khi xuất flash [type 15](../../protocol/telemetry.md#attitude-control-trên-flash-v1-type-15),
+công cụ tính lại hai cột `rate_request_x_radps` và `rate_request_y_radps`
+từ tilt error và Kp của phiên. Dùng công cụ xuất mới cho firmware này.
 
 Chế độ **Overview** trong **Control Response** đặt góc đặt và góc ước
 lượng roll/pitch, tốc độ góc yêu cầu từ vòng ngoài, setpoint và gyro của
@@ -238,7 +248,7 @@ nhau hơn 250 ms.
 Khi ghi phiên live hoặc xuất phiên flash, công cụ lưu `battery_*.csv` với
 các cột `segment,sample_ms,mv`. `mv` là điện áp đã lọc. Dùng `sample_ms` để
 ghép với log lực đẩy cùng mốc. RTT live chạy danh định 100 Hz, còn flash lưu
-tối đa 10 Hz.
+tối đa 5 Hz.
 Khi mở phiên đã lưu, nhãn hiển thị giá trị cuối của segment được chọn.
 Phiên cũ dùng CH0 vẫn giữ các dòng `vbat` trong `events_*.log`.
 [Đặc tả frame điện áp pin](../../protocol/telemetry.md#điện-áp-pin-rtt-v1-type-13)

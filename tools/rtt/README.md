@@ -131,21 +131,24 @@ trục CH1–CH4 trên thang danh định 172–1811, với tâm hình cần g�
 Nhãn hiển thị giá trị raw CRSF cùng trạng thái cần gạt SA/SB/SC/SD.
 Bản ghi RC cũ vẫn hiển thị đủ CH1–CH16. `connected` phản ánh tuổi frame RC
 hợp lệ, còn `telemetry stale`
-chỉ báo snapshot cũ hoặc TCP DATA ngắt. Tab **Rate · FRD** nhận snapshot
-20 Hz, không phải mọi bước PID. Tab **Attitude** hiển thị mô hình quadrotor với ba trục thân và đồ thị roll, pitch
+chỉ báo snapshot cũ hoặc TCP DATA ngắt. Chế độ **Rate · FRD** trong
+**Control Response** nhận snapshot 20 Hz, không phải mọi bước PID. Tab
+**Attitude** hiển thị mô hình quadrotor với ba trục thân và đồ thị roll, pitch
 và yaw tương đối từ quaternion Mahony (tối đa 20 Hz). Bản ghi
 `attitude_*.csv` lưu quaternion gốc để xem lại. **Diagnostics** hiển thị counter host, MCU
 và lỗi ghi; tốc độ nhận host không phải phép đo chính xác tần số lấy mẫu.
 
-Tab **Attitude Control** hiển thị góc đặt và góc ước lượng roll/pitch, sai số
-nghiêng X/Y trong hệ thân và tốc độ góc lệnh trước giới hạn rate. Với SC
+Trong **Control Response**, chọn **Attitude Control** để xem góc đặt và
+góc ước lượng roll/pitch, sai số nghiêng X/Y trong hệ thân và tốc độ góc
+lệnh trước giới hạn rate. Với SC
 MIDDLE/HIGH, firmware thử gửi một bản tin cho mỗi lần tính vòng attitude
 (danh định 100 Hz). Đồ thị dùng thời gian MCU, ngắt nét khi thiếu số thứ tự
 hoặc khoảng cách giữa hai bản tin vượt 50 ms. Bản ghi `attitude_control_*.csv` hỗ trợ xem
 lại trong viewer.
 
-Tab **Control Response** đặt góc đặt và góc ước lượng roll/pitch, tốc độ
-góc yêu cầu từ vòng ngoài, setpoint và gyro của vòng rate, cùng lệnh lực
+Chế độ **Overview** trong **Control Response** đặt góc đặt và góc ước
+lượng roll/pitch, tốc độ góc yêu cầu từ vòng ngoài, setpoint và gyro của
+vòng rate, cùng lệnh lực
 đẩy M1–M4 và mức ga trên một trục thời gian. Xem sai số nghiêng trong
 **Attitude Control**, đầu ra PID và phần dư phân bổ trong **Rate · FRD**.
 Nhãn thời gian nằm dưới hàng cuối. Các ô góc roll/pitch dùng chung chú

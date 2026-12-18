@@ -118,9 +118,13 @@ class ViewerTests(unittest.TestCase):
         viewer.on_data((1, 8, RC_COMPACT.pack(1, 990, 990, 992, 992, 100, 992, 1)))
         viewer.on_data((1, 5, RATE.pack(1, 1000000, 2000, 3, *([0.0] * 16))))
         viewer.on_data((1, 8, RC_COMPACT.pack(2, 1010, 1010, 992, 992, 1900, 992, 1)))
+        self.assertGreaterEqual(viewer.tabs.indexOf(viewer.imu_panel), 0)
+        for panel in (viewer.rate_panel, viewer.attitude_control_panel):
+            self.assertEqual(viewer.tabs.indexOf(panel), -1)
+        viewer.tabs.setCurrentWidget(viewer.control_tab)
         for panel in (viewer.rate_panel, viewer.control_response_panel):
-            viewer.tabs.setCurrentWidget(panel)
-            viewer.refresh()
+            viewer.control_view_selector.setCurrentIndex(viewer.control_views.indexOf(panel))
+            self.assertIs(viewer.control_views.currentWidget(), panel)
             x, y = panel.throttle_curve.getOriginalDataset()
             self.assertAlmostEqual(x[0], -0.01)
             self.assertAlmostEqual(x[1], 0.01)

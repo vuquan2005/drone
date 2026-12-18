@@ -179,7 +179,7 @@ Cần kiểm chứng xung, timing và kết quả trên board/ESC.
 4. Khi `FM` hiện `IMU DONE`, firmware đã lưu hệ số gyro và accel vào flash.
    Trả SB và SD về LOW rồi reset để vào `FLIGHT`. Log `imu` báo đã nạp hệ số
    gyro và accel từ flash.
-   Có thể kiểm tra gyro đã bù trong tab **Rate · FRD** khi khung đứng yên.
+   Khi khung đứng yên, mở **Control Response** và chọn **Rate · FRD** để kiểm tra gyro đã bù.
 
 Firmware chỉ đọc bản ghi hiệu chuẩn v3. Nếu đang dùng bản ghi v1 hoặc v2,
 chạy lại `IMU_CALIB` sau khi cập nhật để lưu bias gyro và ma trận hiệu chỉnh

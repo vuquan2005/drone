@@ -206,10 +206,10 @@ make telemetry TELEMETRY_ARGS="--session experiments/raw/mujoco/replay-20261208-
 ```
 
 Để mở lại một phiên cũ, chạy `make telemetry` rồi chọn **Open session…**
-và thư mục phiên trong `experiments/raw/mujoco/`. Tab **Attitude Control**
-hiển thị góc đặt, góc ước lượng, sai số nghiêng và tốc độ góc yêu cầu.
-Tab **Control Response** đặt các tín hiệu này cạnh đáp ứng rate và lệnh motor
-trên cùng trục thời gian mô phỏng. Phiên cũ chỉ có góc đặt trong các đồ thị
+và thư mục phiên trong `experiments/raw/mujoco/`. Trong tab **Control Response**,
+chọn **Overview** để so sánh góc, đáp ứng rate và lệnh motor trên cùng
+trục thời gian mô phỏng. Chọn **Attitude Control** để xem thêm sai số nghiêng.
+Phiên cũ chỉ có góc đặt trong các đồ thị
 attitude. Với `--csv`, đặt tên file là `telemetry.csv`
 nếu muốn mở thư mục chứa file bằng viewer.
 

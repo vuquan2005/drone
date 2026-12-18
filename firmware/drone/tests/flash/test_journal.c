@@ -534,6 +534,22 @@ static void test_recorder_fifo_and_sinks(void) {
     assert(decode(18, APP_FLASH_JOURNAL_END).written_frames == 2);
 }
 
+static void test_attitude_sinks(void) {
+    clean_chip();
+    recorder_start();
+    const app_attitude_control_sample_t sample = {.body_to_ned = {1.0f},
+                                                  .valid = true};
+    (void)app_telemetry_write_attitude_control(&sample);
+    (void)app_telemetry_write_attitude(sample.body_to_ned, 0U);
+#if DRONE_RTT
+    assert(rtt_imu[5] == 6U);
+#endif
+    app_flash_recorder_update(true, false, now_ms);
+    recorder_until(APP_FLASH_JOURNAL_READY);
+    assert(data_payload(2, 62)[5] == 12U);
+    assert(decode(3, APP_FLASH_JOURNAL_END).written_frames == 2U);
+}
+
 static void test_battery_flash_cadence(void) {
     clean_chip();
     recorder_start();
@@ -683,6 +699,7 @@ int main(void) {
     test_recorder_fifo_and_sinks();
     test_recorder_full();
     test_battery_flash_cadence();
+    test_attitude_sinks();
 #if APP_LOG_ENABLED(APP_LOG_LEVEL_INFO)
     test_flash_logs();
     test_record_request_logs();

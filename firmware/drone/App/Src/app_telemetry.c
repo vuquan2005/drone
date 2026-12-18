@@ -409,7 +409,7 @@ bsp_rtt_result_t app_telemetry_write_attitude(const float q[4],
     if (q == NULL)
         return BSP_RTT_INVALID_ARGUMENT;
     uint8_t frame[36] = {'D', 'R', 'T', '!', 1U, 6U, 24U, 0U};
-    const frame_destinations_t dest = prepare_frame(sizeof(frame), true);
+    const frame_destinations_t dest = prepare_frame(sizeof(frame), false);
     if (dest.rtt != BSP_RTT_OK && !dest.flash)
         return dest.rtt;
     put_u32(frame + 8, sequence);

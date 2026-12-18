@@ -47,7 +47,9 @@ khi quét và xác minh BEGIN. Rời RECORD thì ngừng nhận frame mới, x�
 RAM rồi ghi END. Khi mất RC, logger giữ yêu cầu ghi hợp lệ gần nhất.
 
 Đầu mỗi phiên, logger lưu frame cấu hình type 10 với ID yêu cầu bằng 0,
-rồi ghi IMU raw gộp, RC gọn, rate, attitude, attitude control và điện áp pin.
+rồi ghi IMU raw gộp, RC gọn, rate, attitude control và điện áp pin.
+Quaternion dùng cho attitude control nằm trong type 7 hoặc 12. Firmware
+chỉ gửi bản tin Mahony riêng (type 6) qua RTT live.
 VBAT dùng [DRT! type 13](telemetry.md#điện-áp-pin-rtt-v1-type-13) với timestamp
 ADC và điện áp đã lọc. Logger chọn tối đa một mẫu mỗi 100 ms (10 Hz),
 tương đương 180 B/s trước overhead trang. IMU raw

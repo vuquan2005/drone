@@ -32,7 +32,11 @@
 #define RATE_ROLL_MAX_RADPS 1.512f
 #define RATE_PITCH_MAX_RADPS 1.512f
 #define RATE_YAW_MAX_RADPS 1.512f
-#define RATE_PERIOD_US 2000U
+#define RATE_HZ 400U
+#define RATE_PERIOD_US (1000000U / RATE_HZ)
+
+_Static_assert(BSP_IMU_ODR_HZ % RATE_HZ == 0U && 1000000U % RATE_HZ == 0U,
+               "Rate updates require whole IMU samples and microseconds");
 
 _Static_assert(RATE_GYRO_LPF_HZ <= UINT8_MAX &&
                    MAHONY_ACCEL_LPF_HZ <= UINT8_MAX,

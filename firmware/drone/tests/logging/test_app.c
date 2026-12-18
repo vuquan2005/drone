@@ -371,6 +371,9 @@ static void advance_rc_frames(uint32_t elapsed_ms) {
 
 int main(void) {
     init_app();
+#if DRONE_RATE_CONTROL
+    assert(app_get_config().rate->period_us == 2500U);
+#endif
     char output[TEST_OUTPUT_SIZE];
     if (!APP_TELEMETRY_ENABLED) {
         drain(0U, output);
@@ -553,8 +556,8 @@ int main(void) {
     status = BSP_IMU_NO_DATA;
     process_app();
     assert(!app_get_rate_result(&preview));
-    /* At 800 Hz, the 2 ms minimum makes PID consume every other sample. */
-    rate_config.period_us = 2000;
+    /* A slightly early second sample must still trigger the 400 Hz loop. */
+    rate_config.period_us = 2500;
     assert(app_configure_rate(&rate_config));
     receiver_connected = true;
     status = BSP_IMU_OK;
@@ -564,7 +567,7 @@ int main(void) {
     gyro_roll_radps = 0.5f;
     process_app();
     assert(!app_get_rate_result(&preview));
-    advance_time_us(IMU_SAMPLE_PERIOD_US);
+    advance_time_us(IMU_SAMPLE_PERIOD_US - 1U);
     gyro_roll_radps = 1.0f;
     process_app();
     assert(app_get_rate_result(&preview));

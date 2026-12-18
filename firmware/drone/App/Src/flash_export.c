@@ -18,6 +18,11 @@ enum {
     MESSAGE_ERROR = 4U,
     MESSAGE_ERASE_STATUS = 5U,
     MESSAGE_SESSION = 6U,
+    MESSAGE_BITMAP = 7U,
+    BITMAP_BYTES = 256U,
+    BITMAP_PAGES = BITMAP_BYTES * 8U,
+    REPAIR_MASK_BYTES = 32U,
+    REPAIR_PAGES = REPAIR_MASK_BYTES * 8U,
     ERASE_STARTED = 0U,
     ERASE_VERIFIED = 1U,
     ERASE_FAILED = 2U,
@@ -31,7 +36,8 @@ typedef enum {
     SESSION_COMMAND,
     PREVIOUS_COMMAND,
     LIST_COMMAND,
-    RANGE_COMMAND
+    RANGE_COMMAND,
+    REPAIR_COMMAND
 } command_kind_t;
 
 static const char export_prefix[] = "EXPORT";
@@ -39,6 +45,7 @@ static const char previous_prefix[] = "EXPREV";
 static const char session_prefix[] = "EXSESS";
 static const char list_prefix[] = "ELISTS";
 static const char range_prefix[] = "EXRANG";
+static const char repair_prefix[] = "EXMISS";
 static const char erase_prefix[] = "ERASE!";
 static const char wipe_prefix[] = "EWIPE!";
 enum { PREFIX_BYTES = sizeof(export_prefix) - 1U };
@@ -47,8 +54,13 @@ _Static_assert(sizeof(export_prefix) == sizeof(erase_prefix) &&
                    sizeof(export_prefix) == sizeof(session_prefix) &&
                    sizeof(export_prefix) == sizeof(previous_prefix) &&
                    sizeof(export_prefix) == sizeof(list_prefix) &&
-                   sizeof(export_prefix) == sizeof(range_prefix),
+                   sizeof(export_prefix) == sizeof(range_prefix) &&
+                   sizeof(export_prefix) == sizeof(repair_prefix),
                "RTT command prefixes must have the same length");
+_Static_assert(PAGE_COUNT % BITMAP_PAGES == 0U &&
+                   PAGE_COUNT % REPAIR_PAGES == 0U &&
+                   BITMAP_BYTES <= BSP_FLASH_PAGE_BYTES,
+               "Flash page count and transmit buffer must fit bitmap windows");
 
 static struct {
     flash_export_state_t state;
@@ -62,6 +74,13 @@ static struct {
     uint32_t active_id;
     uint32_t command_session;
     uint32_t command_last;
+    uint8_t command_mask[REPAIR_MASK_BYTES];
+    uint8_t next_mask[REPAIR_MASK_BYTES];
+    uint8_t repair_mask[REPAIR_MASK_BYTES];
+    uint32_t repair_base;
+    bool repairing;
+    uint32_t bitmap_base;
+    uint8_t bitmap[BITMAP_BYTES];
     uint32_t next_last;
     uint32_t limit;
     uint32_t recovery_progress;
@@ -69,6 +88,8 @@ static struct {
     uint32_t list_last;
     bool list_complete;
     bool can_erase;
+    uint32_t full_export_id;
+    bool full_export_done;
     uint32_t next_session;
     uint32_t session;
     bool session_export;
@@ -103,6 +124,10 @@ static void poll_command(void) {
                 exporter.command_kind == EXPORT_COMMAND) {
                 exporter.command_kind = RANGE_COMMAND;
             }
+            if (exporter.command_bytes == 2U && value == 'M' &&
+                exporter.command_kind == EXPORT_COMMAND) {
+                exporter.command_kind = REPAIR_COMMAND;
+            }
             if (exporter.command_bytes == 3U && value == 'R' &&
                 exporter.command_kind == EXPORT_COMMAND) {
                 exporter.command_kind = PREVIOUS_COMMAND;
@@ -120,6 +145,7 @@ static void poll_command(void) {
                 : exporter.command_kind == PREVIOUS_COMMAND ? previous_prefix
                 : exporter.command_kind == LIST_COMMAND     ? list_prefix
                 : exporter.command_kind == RANGE_COMMAND    ? range_prefix
+                : exporter.command_kind == REPAIR_COMMAND   ? repair_prefix
                                                             : export_prefix;
             if (value == prefix[exporter.command_bytes]) {
                 if (++exporter.command_bytes == PREFIX_BYTES) {
@@ -146,11 +172,20 @@ static void poll_command(void) {
             } else if (exporter.command_bytes < id_end + REQUEST_ID_HEX_BYTES) {
                 exporter.command_session =
                     (exporter.command_session << 4U) | digit;
-            } else {
+            } else if (exporter.command_bytes <
+                       id_end + 2U * REQUEST_ID_HEX_BYTES) {
                 exporter.command_last = (exporter.command_last << 4U) | digit;
+            } else {
+                const unsigned nibble =
+                    exporter.command_bytes - id_end - 2U * REQUEST_ID_HEX_BYTES;
+                uint8_t *byte = &exporter.command_mask[nibble / 2U];
+                *byte =
+                    (uint8_t)(nibble % 2U == 0U ? digit << 4U : *byte | digit);
             }
             unsigned end = id_end;
-            if (exporter.command_kind == RANGE_COMMAND) {
+            if (exporter.command_kind == REPAIR_COMMAND) {
+                end += 2U * REQUEST_ID_HEX_BYTES + 2U * REPAIR_MASK_BYTES;
+            } else if (exporter.command_kind == RANGE_COMMAND) {
                 end += 2U * REQUEST_ID_HEX_BYTES;
             } else if (exporter.command_kind == SESSION_COMMAND ||
                        exporter.command_kind == PREVIOUS_COMMAND) {
@@ -161,6 +196,9 @@ static void poll_command(void) {
                 exporter.next_id = exporter.command_id;
                 exporter.next_session = exporter.command_session;
                 exporter.next_last = exporter.command_last;
+                if (exporter.command_kind == REPAIR_COMMAND)
+                    memcpy(exporter.next_mask, exporter.command_mask,
+                           REPAIR_MASK_BYTES);
                 exporter.request = exporter.command_kind;
             }
         }
@@ -186,7 +224,13 @@ static void prepare_message(uint8_t kind, uint16_t size) {
 static void start_export(uint32_t now_ms) {
     const bool listing = exporter.request == LIST_COMMAND;
     const bool range = exporter.request == RANGE_COMMAND;
-    exporter.can_erase = exporter.request == EXPORT_COMMAND;
+    exporter.repairing = exporter.request == REPAIR_COMMAND;
+    if (!exporter.repairing) {
+        exporter.can_erase = exporter.request == EXPORT_COMMAND;
+        exporter.full_export_done = false;
+        exporter.bitmap_base = 0U;
+        memset(exporter.bitmap, 0, sizeof(exporter.bitmap));
+    }
     exporter.limit = PAGE_COUNT;
     exporter.direction =
         exporter.request == PREVIOUS_COMMAND ? CHECK_ANCHOR : FORWARD;
@@ -205,6 +249,11 @@ static void start_export(uint32_t now_ms) {
     put_u32(payload, BSP_FLASH_PAGE_BYTES);
     put_u32(payload + 4, PAGE_COUNT);
     prepare_message(MESSAGE_BEGIN, 8U);
+    if (exporter.repairing) {
+        exporter.page = exporter.repair_base = exporter.next_last;
+        exporter.limit = exporter.repair_base + REPAIR_PAGES;
+        memcpy(exporter.repair_mask, exporter.next_mask, REPAIR_MASK_BYTES);
+    }
     if (listing) {
         exporter.recovery_progress = 0U;
         app_flash_journal_init(now_ms);
@@ -245,6 +294,10 @@ static void send_pending(void) {
 
     if (exporter.tx_kind == MESSAGE_END) {
         exporter.state = FLASH_EXPORT_DONE;
+        if (exporter.can_erase && !exporter.repairing) {
+            exporter.full_export_id = exporter.active_id;
+            exporter.full_export_done = true;
+        }
         APP_LOG_INFO("flash",
                      "export_end request=%08lx pages=%lu invalid_pages=%lu",
                      (unsigned long)exporter.active_id,
@@ -339,6 +392,10 @@ static void process_page(void) {
     }
     if (!valid && !app_flash_journal_is_marker(payload, exporter.page))
         ++exporter.invalid_pages;
+    if (exporter.can_erase && !exporter.repairing) {
+        const uint32_t offset = exporter.page - exporter.bitmap_base;
+        exporter.bitmap[offset / 8U] |= (uint8_t)(1U << (offset % 8U));
+    }
     prepare_message(MESSAGE_PAGE, BSP_FLASH_PAGE_BYTES);
     exporter.stream_crc = app_crc32_extend(
         exporter.stream_crc, exporter.tx + 12, 4U + BSP_FLASH_PAGE_BYTES);
@@ -443,7 +500,15 @@ void flash_export_process(uint32_t now_ms) {
     }
     if (exporter.request == ERASE_COMMAND &&
         (exporter.state != FLASH_EXPORT_DONE || !exporter.can_erase ||
-         exporter.next_id != exporter.active_id)) {
+         !exporter.full_export_done ||
+         exporter.next_id != exporter.full_export_id)) {
+        exporter.request = NO_COMMAND;
+    }
+    if (exporter.request == REPAIR_COMMAND &&
+        (!exporter.full_export_done ||
+         exporter.next_session != exporter.full_export_id ||
+         exporter.next_last >= PAGE_COUNT ||
+         exporter.next_last % REPAIR_PAGES != 0U)) {
         exporter.request = NO_COMMAND;
     }
     const bool erase =
@@ -451,7 +516,8 @@ void flash_export_process(uint32_t now_ms) {
     if (erase || exporter.request == EXPORT_COMMAND ||
         exporter.request == SESSION_COMMAND ||
         exporter.request == PREVIOUS_COMMAND ||
-        exporter.request == LIST_COMMAND || exporter.request == RANGE_COMMAND) {
+        exporter.request == LIST_COMMAND || exporter.request == RANGE_COMMAND ||
+        exporter.request == REPAIR_COMMAND) {
         if (exporter.state == FLASH_EXPORT_BUSY && exporter.step == RECOVER &&
             !app_flash_journal_abort_scan()) {
             return;
@@ -463,6 +529,7 @@ void flash_export_process(uint32_t now_ms) {
         exporter.pending = false;
         if (erase) {
             exporter.request = NO_COMMAND;
+            exporter.full_export_done = false;
             exporter.active_id = exporter.next_id;
             exporter.page = PAGE_COUNT;
             flash_erase_start(now_ms);
@@ -480,6 +547,28 @@ void flash_export_process(uint32_t now_ms) {
         return;
 
     uint8_t *payload = exporter.tx + HEADER_BYTES;
+    if (exporter.can_erase && !exporter.repairing &&
+        exporter.page == exporter.bitmap_base + BITMAP_PAGES) {
+        /* The bitmap frame names the window just scanned; keep the read cursor.
+         */
+        const uint32_t next_page = exporter.page;
+        memcpy(payload, exporter.bitmap, sizeof(exporter.bitmap));
+        exporter.page = exporter.bitmap_base;
+        prepare_message(MESSAGE_BITMAP, BITMAP_BYTES);
+        exporter.bitmap_base = next_page;
+        exporter.page = next_page;
+        memset(exporter.bitmap, 0, sizeof(exporter.bitmap));
+        return;
+    }
+    if (exporter.repairing && !exporter.pending && exporter.step == READ) {
+        while (exporter.page < exporter.limit) {
+            const uint32_t offset = exporter.page - exporter.repair_base;
+            if ((exporter.repair_mask[offset / 8U] & (1U << (offset % 8U))) !=
+                0U)
+                break;
+            ++exporter.page;
+        }
+    }
     if (exporter.page >= exporter.limit || exporter.session_finished) {
         put_u32(payload, exporter.sent_pages);
         put_u32(payload + 4, exporter.invalid_pages);

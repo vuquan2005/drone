@@ -213,6 +213,61 @@ class TestFlashExport(unittest.TestCase):
             self.assertIn("complete pages=2", log)
             self.assertFalse((out / "flash.bin.part").exists())
 
+    def test_requests_only_missing_pages_and_keeps_original_erase_id(self):
+        pages = [(1, b"a" * 256), (2, b"b" * 256), (257, b"c" * 256)]
+        begin, first, second, _, end = transfer(8, pages)
+        damaged = second[:-1] + bytes([second[-1] ^ 1])
+        bits = sum(1 << index for index, _ in pages)
+        bitmap = message(export.BITMAP, 8, 0, bits.to_bytes(256, "little"))
+        initial = FakeSocket([begin, first, damaged, bitmap, end])
+        repair = FakeSocket([*transfer(9, pages[1:2]), *transfer(10, pages[2:])])
+        control = FakeSocket([])
+        commands = []
+        control.sendall = commands.append
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(export.secrets, "randbits", side_effect=[8, 9, 10]),
+            patch.object(
+                export.socket,
+                "create_connection",
+                side_effect=[initial, FakeSocket([]), repair, control],
+            ),
+        ):
+            out = Path(directory) / "export"
+            stats = export.export("localhost", 9090, 9091, 5, out, attempts=2)
+            self.assertEqual(stats["request_id"], 8)
+            self.assertEqual(stats["attempts"], 2)
+            export.verify_saved_image(out / "flash.bin", stats)
+            self.assertIn("repair_requested=2 repaired=2", (out / "export.log").read_text())
+        self.assertEqual(
+            commands,
+            [
+                b"EXMISS00000009000000080000000004" + b"00" * 31,
+                b"EXMISS0000000a000000080000010002" + b"00" * 31,
+            ],
+        )
+
+    def test_missing_bitmap_fragment_includes_unreceived_addresses(self):
+        masks = dict(export.repair_masks({0: 0b110}, {1: b"a", 2048: b"c"}, 3))
+        self.assertEqual(masks[0], 0b100)
+        self.assertNotIn(256, masks)
+        self.assertEqual(masks[2048], (1 << 256) - 2)
+
+    def test_repair_keeps_valid_pages_when_batch_end_is_lost(self):
+        pages = {}
+        received = {}
+
+        def exchange(command, request, batch):
+            batch[2] = b"a" * export.PAGE_BYTES
+            raise TimeoutError("lost END")
+
+        self.assertEqual(
+            export.repair_pages(exchange, 8, 9, [(0, 0b100)], pages, received, 1),
+            (1, 1),
+        )
+        self.assertEqual(pages, {2: b"a" * export.PAGE_BYTES})
+        self.assertEqual(pages, received)
+
     def test_erase_checks_saved_image_before_connecting(self):
         pages = {1: b"a" * export.PAGE_BYTES}
         stats = {

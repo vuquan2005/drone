@@ -19,6 +19,7 @@ static uint8_t *page;
 static uint8_t frames[12][276];
 static unsigned sizes[12];
 static unsigned sent;
+static unsigned bitmaps;
 
 static uint32_t get_u32(const uint8_t *bytes) {
     return (uint32_t)bytes[0] | ((uint32_t)bytes[1] << 8) |
@@ -42,6 +43,20 @@ bool bsp_rtt_can_write(bsp_rtt_channel_t channel, size_t size) {
 bsp_rtt_result_t bsp_rtt_write(bsp_rtt_channel_t channel, const void *data,
                                size_t size) {
     assert(bsp_rtt_can_write(channel, size));
+    const uint8_t *frame = data;
+    if (frame[5] == 7U) {
+        assert(size == 276U && get_u32(frame + 8) == 0x22U);
+        assert(get_u32(frame + 12) == bitmaps * 2048U);
+        assert(get_u32(frame + 272) == app_crc32(frame, 272U));
+        for (unsigned i = 0; i < 256U; ++i) {
+            const uint8_t expected = bitmaps == 0U && i == 0U      ? 1U
+                                     : bitmaps == 31U && i == 255U ? 128U
+                                                                   : 0U;
+            assert(frame[16 + i] == expected);
+        }
+        ++bitmaps;
+        return BSP_RTT_OK;
+    }
     assert(sent < sizeof(frames) / sizeof(frames[0]));
     memcpy(frames[sent], data, size);
     sizes[sent++] = size;
@@ -153,10 +168,11 @@ static const uint8_t *check_frame(unsigned n, uint32_t id, uint8_t kind,
 }
 
 static void until(flash_export_state_t state) {
-    unsigned budget = 2U * PAGE_COUNT + 64U;
+    const unsigned max_steps = 2U * PAGE_COUNT + 256U;
+    unsigned budget = max_steps;
     while (flash_export_get_state() != state) {
         assert(budget-- != 0U);
-        flash_export_process(100U + (2U * PAGE_COUNT + 64U - budget));
+        flash_export_process(100U + max_steps - budget);
     }
 }
 
@@ -198,6 +214,23 @@ int main(void) {
     uint32_t crc = app_crc32_extend(0U, first - 4, 260);
     crc = app_crc32_extend(crc, last - 4, 260);
     assert(get_u32(end + 8) == crc);
+    assert(bitmaps == 32U);
+
+    control =
+        "EXMISS00000033000000220000ff00"
+        "0000000000000000000000000000000000000000000000000000000000000080";
+    while (*control)
+        flash_export_process(0U);
+    const unsigned before_repair = reads;
+    until(FLASH_EXPORT_DONE);
+    assert(reads == before_repair + 1U && sent == 9U && bitmaps == 32U);
+    check_frame(6, 0x33U, 1, 0, 8);
+    assert(check_frame(7, 0x33U, 2, PAGE_COUNT - 1U, 256)[0] == 0x5AU);
+    assert(get_u32(check_frame(8, 0x33U, 3, PAGE_COUNT, 12)) == 1U);
+    sent = 6U; /* Keep the existing offsets for the erase checks below. */
+    control = "ERASE!00000033";
+    flash_export_process(0U);
+    assert(flash_export_get_state() == FLASH_EXPORT_DONE && erases == 0U);
 
     control = "ERASE!12345678";
     flash_export_process(0U);

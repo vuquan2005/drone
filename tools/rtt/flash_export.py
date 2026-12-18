@@ -36,11 +36,15 @@ from telemetry import TelemetryState
 
 JOURNAL = struct.Struct("<4sBBHIIII")
 U32 = struct.Struct("<I")
-BEGIN, PAGE, END, ERROR, ERASE_STATUS, SESSION = range(1, 7)
+BEGIN, PAGE, END, ERROR, ERASE_STATUS, SESSION, BITMAP = range(1, 8)
 ERASE_STARTED, ERASE_VERIFIED, ERASE_FAILED = range(3)
 ERASE_ACK_TIMEOUT_S = 10.0
 ERASE_TIMEOUT_S = 300.0
 PAGE_BYTES, PAGE_COUNT = PAYLOAD_SIZES[PAGE], 65536
+BITMAP_PAGES = PAYLOAD_SIZES[BITMAP] * 8
+REPAIR_MASK_BYTES = 32
+REPAIR_PAGES = REPAIR_MASK_BYTES * 8
+REPAIR_IDLE_TIMEOUT_S = 2.0
 ERASED_PAGE = b"\xff" * PAGE_BYTES
 ERASED_BLOCK = ERASED_PAGE * 256
 DEFAULT_EXPORT_ROOT = Path(__file__).resolve().parents[2] / "experiments/raw/export"
@@ -98,7 +102,7 @@ def write_erased(file, count):
         count -= pages
 
 
-def receive_pages(chunks, request, pages, diagnostics=None, progress=None):
+def receive_pages(chunks, request, pages, diagnostics=None, progress=None, bitmaps=None):
     """Collect one attempt; return only after its END manifest is received."""
     started = False
     next_index = 0
@@ -126,12 +130,67 @@ def receive_pages(chunks, request, pages, diagnostics=None, progress=None):
             next_index = index + 1
             if progress is not None and len(pages) % 128 == 0:
                 progress(len(pages))
+        elif kind == BITMAP and bitmaps is not None:
+            if index >= PAGE_COUNT or index % BITMAP_PAGES or index in bitmaps:
+                raise ValueError("invalid flash export bitmap")
+            bitmaps[index] = int.from_bytes(payload, "little")
         elif kind == END:
             sent, invalid, expected_crc = struct.unpack("<III", payload)
             if index != PAGE_COUNT or not len(pages) <= sent <= PAGE_COUNT or invalid > sent:
                 raise ValueError("invalid flash export END counts")
             return sent, invalid, expected_crc
     raise EOFError("connection ended before flash export END")
+
+
+def repair_masks(bitmaps, pages, expected_count):
+    """Request all unreceived addresses in any bitmap fragment that was lost."""
+    known_count = sum(bits.bit_count() for bits in bitmaps.values())
+    unknown_pages = PAGE_COUNT - len(bitmaps) * BITMAP_PAGES
+    if not known_count <= expected_count <= known_count + unknown_pages:
+        raise ValueError("flash export bitmap count does not match END")
+    for base in range(0, PAGE_COUNT, BITMAP_PAGES):
+        known = bitmaps.get(base)
+        needed = (1 << BITMAP_PAGES) - 1 if known is None else known
+        for offset in range(BITMAP_PAGES):
+            if base + offset in pages:
+                bit = 1 << offset
+                if not needed & bit:
+                    raise ValueError("flash export bitmap does not match received pages")
+                needed ^= bit
+        for offset in range(0, BITMAP_PAGES, REPAIR_PAGES):
+            mask = (needed >> offset) & ((1 << REPAIR_PAGES) - 1)
+            if mask:
+                yield base + offset, mask
+
+
+def repair_pages(exchange, source_request, request, masks, pages, received, expected_count):
+    requested = incomplete = 0
+    for base, mask in masks:
+        batch = {}
+        command_mask = mask.to_bytes(REPAIR_MASK_BYTES, "little").hex()
+        command = f"EXMISS{request:08x}{source_request:08x}{base:08x}{command_mask}"
+        requested += mask.bit_count()
+        try:
+            reply = exchange(command, request, batch)
+        except TimeoutError:
+            # Frame CRCs still protect received pages when the batch END is lost.
+            reply = None
+            incomplete += 1
+        if any(
+            not (base <= index < base + REPAIR_PAGES and mask & (1 << (index - base)))
+            for index in batch
+        ):
+            raise ValueError("flash repair returned unrequested pages")
+        if reply is not None:
+            count, _, crc = reply
+            if count > mask.bit_count() or (len(batch) == count and page_checksum(batch) != crc):
+                raise ValueError("flash repair count or CRC does not match END")
+        pages.update(batch)
+        received.update(batch)
+        if len(pages) >= expected_count:
+            break
+        request = secrets.randbits(32)
+    return requested, incomplete
 
 
 def receive_session_list(chunks, request, on_begin):
@@ -574,6 +633,8 @@ def download(
 ):
     pages = {}
     manifest = None
+    source_request = None
+    bitmaps = {}
     connect_timeout = min(timeout, 5.0) if cancel is not None else timeout
     with partial.open("xb") as image:
         try:
@@ -586,16 +647,21 @@ def download(
                 received = {}
                 diagnostics = {"crc_errors": 0}
                 started = False
+                repairing = bool(bitmaps) and len(pages) < manifest[0]
 
                 def update_progress(count):
                     nonlocal started
                     if count == 0:
                         started = True
-                        report(f"attempt={attempt} request={request:08x} begin_received")
+                        if not repairing:
+                            report(f"attempt={attempt} request={request:08x} begin_received")
                     if progress is not None:
-                        progress(attempt, count)
+                        progress(attempt, len(pages) + count if repairing else count)
 
-                report(f"attempt={attempt} request={request:08x} requesting")
+                report(
+                    f"attempt={attempt} request={request:08x} "
+                    f"{'repairing' if repairing else 'requesting'}"
+                )
                 try:
                     with (
                         socket.create_connection(
@@ -605,24 +671,54 @@ def download(
                             (host, control_port), timeout=connect_timeout
                         ) as control,
                     ):
-                        if cancel is not None and cancel.is_set():
-                            raise InterruptedError("flash export cancelled")
-                        if previous_of is not None:
-                            command = f"EXPREV{request:08x}{previous_of:08x}"
-                        elif last_page is not None:
-                            command = f"EXRANG{request:08x}{session_id:08x}{last_page:08x}"
-                        elif session_id is not None:
-                            command = f"EXSESS{request:08x}{session_id:08x}"
+
+                        def exchange(command, request_id, target, bitmaps=None):
+                            nonlocal started
+                            started = False
+                            if cancel is not None and cancel.is_set():
+                                raise InterruptedError("flash export cancelled")
+                            control.sendall(command.encode("ascii"))
+                            idle = min(timeout, REPAIR_IDLE_TIMEOUT_S) if repairing else timeout
+                            data.settimeout(idle)
+                            return receive_pages(
+                                receive_chunks(data, idle, cancel, lambda: started),
+                                request_id,
+                                target,
+                                diagnostics,
+                                update_progress,
+                                bitmaps,
+                            )
+
+                        if repairing:
+                            masks = list(repair_masks(bitmaps, pages, manifest[0]))
+                            requested, incomplete = repair_pages(
+                                exchange,
+                                source_request,
+                                request,
+                                masks,
+                                pages,
+                                received,
+                                manifest[0],
+                            )
+                            if progress is not None:
+                                progress(attempt, len(pages))
+                            report(
+                                f"attempt={attempt} repair_requested={requested} "
+                                f"repaired={len(received)} repair_incomplete={incomplete}"
+                            )
+                            if incomplete and not received:
+                                bitmaps = {}
                         else:
-                            command = f"EXPORT{request:08x}"
-                        control.sendall(command.encode("ascii"))
-                        reply = receive_pages(
-                            receive_chunks(data, timeout, cancel, lambda: started),
-                            request,
-                            received,
-                            diagnostics,
-                            update_progress,
-                        )
+                            maps = {}
+                            if previous_of is not None:
+                                command = f"EXPREV{request:08x}{previous_of:08x}"
+                            elif last_page is not None:
+                                command = f"EXRANG{request:08x}{session_id:08x}{last_page:08x}"
+                            elif session_id is not None:
+                                command = f"EXSESS{request:08x}{session_id:08x}"
+                            else:
+                                command = f"EXPORT{request:08x}"
+                            reply = exchange(command, request, received, maps)
                 except InterruptedError:
                     raise
                 except (OSError, EOFError) as error:
@@ -632,19 +728,23 @@ def download(
                         f"crc_errors={diagnostics['crc_errors']} error={error}"
                     )
                     failure = str(error)
+                    if repairing and not received:
+                        bitmaps = {}
                     continue
                 if last_page is not None and any(
                     not session_id <= index <= last_page for index in received
                 ):
                     raise ValueError("session export returned pages outside the selected range")
-                if manifest is None:
-                    manifest = reply
-                elif manifest != reply:
-                    report(f"attempt={attempt} previous_end={manifest} current_end={reply}")
-                    raise ValueError("flash export END changed between attempts")
-                for index, payload in received.items():
-                    if pages.setdefault(index, payload) != payload:
-                        raise ValueError(f"flash page {index} changed between attempts")
+                if not repairing:
+                    if manifest is not None and manifest != reply:
+                        report(f"attempt={attempt} previous_end={manifest} current_end={reply}")
+                        raise ValueError("flash export END changed between attempts")
+                    manifest, source_request = reply, request
+                    if session_id is None and previous_of is None:
+                        bitmaps = maps
+                    for index, payload in received.items():
+                        if pages.setdefault(index, payload) != payload:
+                            raise ValueError(f"flash page {index} changed between attempts")
                 expected_count, invalid, expected_crc = manifest
                 checksum = page_checksum(pages)
                 report(
@@ -663,7 +763,7 @@ def download(
                         "invalid_pages": invalid,
                         "stream_crc32": f"{checksum:08x}",
                         "attempts": attempt,
-                        "request_id": request,
+                        "request_id": source_request,
                     }
                 failure = (
                     f"flash export count or CRC does not match END "

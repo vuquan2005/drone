@@ -160,6 +160,12 @@ thiếu dữ liệu hoặc đã cũ. Để tạo PDF từ dữ liệu đã ghi, 
 [CLI vẽ một phiên](../README.md#vẽ-một-phiên-dữ-liệu) và chọn segment,
 khoảng thời gian cùng nhóm tín hiệu cần vẽ.
 
+Các ô **Mixer thrust** và **Motor thrust command** vẽ **Throttle input**
+bằng nét đứt trên cùng thang 0–1 với M1–M4. Với STM32, mức ga là vị trí
+CH3 quy đổi từ 172–1811 và căn theo đồng hồ MCU. Với MuJoCo, viewer dùng
+cột `throttle` của phiên đã ghi. Đường ga ngắt khi mất kết nối RC, thiếu
+snapshot RC hoặc phiên MuJoCo ghi sự kiện dừng.
+
 Mở **Recording options**, chọn thư mục và **Start recording**; có thể bật
 **Save raw hex**. Hoặc chạy:
 

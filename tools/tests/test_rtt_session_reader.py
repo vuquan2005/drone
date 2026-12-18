@@ -25,6 +25,7 @@ class SessionReaderTests(unittest.TestCase):
                 "event",
                 "pid_sample_us",
                 "pid_dt_us",
+                "throttle",
                 *IMU_FIELDS,
                 *RATE_VALUES,
             )
@@ -44,6 +45,7 @@ class SessionReaderTests(unittest.TestCase):
                         "t_sim_us": 4000,
                         "pid_sample_us": 3750,
                         "pid_dt_us": 2500,
+                        "throttle": 0.4,
                         **dict(zip(RATE_VALUES, (0.3, 0, 0, 0.08, 0, 0, *([0] * 10)))),
                     }
                 )
@@ -56,6 +58,11 @@ class SessionReaderTests(unittest.TestCase):
         self.assertEqual(segments[1].rate_points[0][:5], (0.00375, 0.3, 0, 0, 0.08))
         self.assertEqual(segments[1].rate_points[1][0], 0.006)
         self.assertTrue(math.isnan(segments[1].rate_points[1][1]))
+        throttle = segments[1].throttle_points()
+        self.assertEqual(throttle[0], (0.00375, 0.4))
+        self.assertEqual(throttle[1][0], 0.006)
+        self.assertTrue(math.isnan(throttle[1][1]))
+        self.assertEqual(segments[2].throttle_points(), [])
         self.assertIn(b"timeout", logs[0])
 
     def test_control_streams_share_mcu_time_live_and_saved(self):
@@ -174,6 +181,12 @@ class SessionReaderTests(unittest.TestCase):
             self.assertEqual(segments[1].rc_snapshots[1][1][3], 0)
             self.assertEqual(len(segments[2].rc_snapshots), 1)
             self.assertEqual(segments[2].rc_snapshots[0][0], 0)
+            state = segments[1]
+            state.control_clock.seconds("rate", 2**32 - 1000)
+            throttle = state.throttle_points()
+            self.assertEqual(throttle[0], (-0.024, 0))
+            self.assertAlmostEqual(throttle[-1][0], 0.076)
+            self.assertTrue(math.isnan(throttle[-1][1]))
 
     def test_retired_csv_is_ignored_and_preserved(self):
         with tempfile.TemporaryDirectory() as root:

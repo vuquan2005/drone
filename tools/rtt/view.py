@@ -236,10 +236,14 @@ class Viewer(QtWidgets.QMainWindow):
         self.update_battery_label(state.latest_battery, " · saved")
         self.battery_panel.update_points(state.battery_points, follow=False)
         self.imu_panel.update_series(state.series, state.config, follow=False)
-        self.rate_panel.update_points(state.rate_points, follow=False)
+        throttle = state.throttle_points()
+        simulation = (state.config or {}).get("source") == "mujoco"
+        self.rate_panel.update_points(
+            state.rate_points, follow=False, throttle=throttle, simulation=simulation
+        )
         self.attitude_panel.update_attitude(state)
         self.attitude_control_panel.update_control(state)
-        self.control_response_panel.update_response(state)
+        self.control_response_panel.update_response(state, throttle=throttle)
         self.receiver_panel.update_sample(state.latest_rc, 0, True, saved=True)
         self.receiver_panel.set_saved_snapshots(state.rc_snapshots)
         self.mcu_stats.update_sample(state.latest_stats, 0)
@@ -502,9 +506,11 @@ class Viewer(QtWidgets.QMainWindow):
         if active_panel is self.attitude_control_panel:
             self.attitude_control_panel.update_control(state, now)
         if active_panel is self.control_response_panel:
-            self.control_response_panel.update_response(state, now)
+            self.control_response_panel.update_response(
+                state, now, throttle=state.throttle_points()
+            )
         if active_panel is self.rate_panel:
-            self.rate_panel.update_points(state.rate_points)
+            self.rate_panel.update_points(state.rate_points, throttle=state.throttle_points())
             rate = state.latest_rate
             if rate is None:
                 self.rate_panel.setText("Waiting for rate telemetry")

@@ -96,6 +96,29 @@ class ViewerTests(unittest.TestCase):
         self.assertIn("Rate · stale", panel.status.text())
         self.assertTrue(all(curve.getData() == (None, None) for curve, _ in panel.attitude_curves))
 
+    def test_mixer_plots_use_receiver_throttle_on_the_live_control_clock(self):
+        from records import RATE, RC_COMPACT
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        viewer = Viewer(SimpleNamespace(host="127.0.0.1", log_port=9090, data_port=9091))
+        self.addCleanup(app.processEvents)
+        self.addCleanup(viewer.close)
+        viewer.pause_streams()
+        viewer.on_data((1, 8, RC_COMPACT.pack(1, 990, 990, 992, 992, 100, 992, 1)))
+        viewer.on_data((1, 5, RATE.pack(1, 1000000, 2000, 3, *([0.0] * 16))))
+        viewer.on_data((1, 8, RC_COMPACT.pack(2, 1010, 1010, 992, 992, 1900, 992, 1)))
+        for panel in (viewer.rate_panel, viewer.control_response_panel):
+            viewer.tabs.setCurrentWidget(panel)
+            viewer.refresh()
+            x, y = panel.throttle_curve.getOriginalDataset()
+            self.assertAlmostEqual(x[0], -0.01)
+            self.assertAlmostEqual(x[1], 0.01)
+            self.assertEqual(y.tolist(), [0, 1])
+
+        viewer.new_session()
+        viewer.refresh()
+        self.assertEqual(viewer.control_response_panel.throttle_curve.getData(), (None, None))
+
     def test_control_response_manual_time_range_pauses_live_follow(self):
         from panels import ControlResponsePanel
 

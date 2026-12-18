@@ -8,7 +8,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 import pyqtgraph as pg
 
 from records import RcCompact
-from telemetry import attitude_degrees
+from telemetry import RC_CENTER, RC_MAX, RC_MIN, attitude_degrees
 
 AXIS_COLORS = ("#d1495b", "#218739", "#246bc1")
 AXIS_LINE_WIDTH = 1
@@ -70,6 +70,17 @@ def update_curve(curve, data, column):
         curve.setData(times, values, symbol="o" if len(data) == 1 else None)
     else:
         curve.setData([], [], symbol=None)
+
+
+def add_throttle_curve(plot):
+    curve = plot.plot(
+        name="Throttle input",
+        pen=pg.mkPen("#303030", width=1.5, style=QtCore.Qt.PenStyle.DashLine),
+        connect="finite",
+        stepMode="right",
+    )
+    curve.setZValue(1)
+    return curve
 
 
 def imu_display_points(series, config):
@@ -158,6 +169,7 @@ class RatePanel(QtWidgets.QWidget):
         layout.addWidget(self.graph)
         self.curves = []
         self.plots = []
+        self.time_axes = []
         colors = (*AXIS_COLORS, "#8f50aa")
         groups = [
             (
@@ -198,6 +210,7 @@ class RatePanel(QtWidgets.QWidget):
             plot.getAxis("left").enableAutoSIPrefix(False)
             if row == 2:
                 plot.setLabel("bottom", "Control MCU time", units="s")
+                self.time_axes.append(plot.getAxis("bottom"))
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.addLegend()
             for name, column, color in traces:
@@ -211,6 +224,9 @@ class RatePanel(QtWidgets.QWidget):
                         column,
                     )
                 )
+            if title == "Mixer thrust":
+                plot.legend.setColumnCount(2)
+                self.throttle_curve = add_throttle_curve(plot)
             self.plots.append(plot)
         self.time_axis = TimeAxisGroup(self.plots)
 
@@ -220,11 +236,17 @@ class RatePanel(QtWidgets.QWidget):
     def text(self):
         return self.status.text()
 
-    def update_points(self, points, follow=True):
+    def update_points(self, points, follow=True, *, throttle=(), simulation=False):
         data = np.asarray(points, dtype=float)
+        throttle = np.asarray(throttle, dtype=float)
         for curve, column in self.curves:
             update_curve(curve, data, column)
-        self.time_axis.show_bounds(time_bounds(data), follow=follow)
+        update_curve(self.throttle_curve, throttle, 1)
+        time_label = "Simulation time" if simulation else "Control MCU time"
+        for axis in self.time_axes:
+            if axis.labelText != time_label:
+                axis.setLabel(time_label, units="s")
+        self.time_axis.show_bounds(time_bounds(data, throttle), follow=follow)
 
 
 class BatteryPanel(pg.PlotWidget):
@@ -566,13 +588,15 @@ class ControlResponsePanel(QtWidgets.QWidget):
                 ),
             )
         ):
-            self.add_plot(
+            plot = self.add_plot(
                 2,
                 column,
                 title,
                 "normalized",
                 rate=[(name, index, color, None) for name, index, color in traces],
             )
+            if title == "Motor thrust command":
+                self.throttle_curve = add_throttle_curve(plot)
 
         self.time_axis_label = self.graph.addLabel(
             f"{self.time_label} (s)", row=3, col=0, colspan=3, color="#333333"
@@ -614,6 +638,7 @@ class ControlResponsePanel(QtWidgets.QWidget):
         plot.addItem(marker, ignoreBounds=True)
         self.plots.append(plot)
         self.markers.append(marker)
+        return plot
 
     def pause_following(self, *_):
         if self.live and not self.time_axis.syncing:
@@ -648,7 +673,7 @@ class ControlResponsePanel(QtWidgets.QWidget):
                     break
         self.clear_cursor()
 
-    def update_response(self, state, now=None):
+    def update_response(self, state, now=None, *, throttle=()):
         config = getattr(state, "config", None) or {}
         simulation = config.get("source") == "mujoco"
         time_label = "Simulation time" if simulation else "MCU time"
@@ -665,10 +690,12 @@ class ControlResponsePanel(QtWidgets.QWidget):
         if not self.live or self.follow_time.isChecked():
             rate = np.asarray(state.rate_points, dtype=float)
             attitude = np.asarray(state.attitude_control_points, dtype=float)
+            throttle = np.asarray(throttle, dtype=float)
             for curves, data in ((self.rate_curves, rate), (self.attitude_curves, attitude)):
                 for curve, column in curves:
                     update_curve(curve, data, column)
-            self.data_bounds = time_bounds(rate, attitude)
+            update_curve(self.throttle_curve, throttle, 1)
+            self.data_bounds = time_bounds(rate, attitude, throttle)
             self.time_axis.show_bounds(self.data_bounds, follow=self.live)
         cursor = self.markers[0]
         if (
@@ -705,8 +732,6 @@ class ControlResponsePanel(QtWidgets.QWidget):
         self.status.setText(f"Attitude control · {attitude_status}    Rate · {rate_status}{paused}")
 
 
-# Nominal channel endpoints used by firmware/drone/App/Inc/app_command.h.
-RC_MIN, RC_CENTER, RC_MAX = 172, 992, 1811
 RC_SCALE_LABEL = f"CH1–CH4 scale {RC_MIN}–{RC_MAX} · center {RC_CENTER} · raw values"
 
 

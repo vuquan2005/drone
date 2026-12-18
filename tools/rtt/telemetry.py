@@ -14,6 +14,7 @@ from records import (
     ImuSeries,
     RC,
     RC_COMPACT,
+    RC_FIELDS,
     RcCompact,
     RTT_STATS,
     RATE,
@@ -21,6 +22,15 @@ from records import (
     decode_compact_attitude_control,
     decode_compact_rate,
 )
+
+# Nominal CRSF endpoints used by the firmware command decoder.
+RC_MIN, RC_CENTER, RC_MAX = 172, 992, 1811
+LEGACY_CH3 = RC_FIELDS.index("ch3_raw")
+
+
+def normalized_throttle(sample):
+    raw = sample.ch3_raw if isinstance(sample, RcCompact) else sample[LEGACY_CH3]
+    return (min(RC_MAX, max(RC_MIN, raw)) - RC_MIN) / (RC_MAX - RC_MIN)
 
 
 def attitude_degrees(q):
@@ -70,7 +80,8 @@ class TelemetryState:
         self.rate_points = deque(maxlen=500)
         self.control_clock = ControlClock()
         self.reset_attitude()
-        self.latest_rc = self.rc_last = self.rc_received_at = None
+        self.reset_receiver()
+        self.simulation_throttle_points = None
         self.battery_points = deque(maxlen=1100)
         self.reset_battery()
         self.latest_stats = None
@@ -84,7 +95,7 @@ class TelemetryState:
         self.rate_points = deque(maxlen=500)
         self.control_clock = ControlClock()
         self.reset_attitude()
-        self.latest_rc = self.rc_last = self.rc_received_at = None
+        self.reset_receiver()
         self.reset_battery()
         self.latest_stats = self.stats_last = self.stats_received_at = None
         self.segment += 1
@@ -95,6 +106,31 @@ class TelemetryState:
         self.latest_battery = self.battery_received_at = None
         self.battery_elapsed_ms = 0
         self.battery_points.clear()
+
+    def reset_receiver(self):
+        self.latest_rc = self.rc_last = self.rc_received_at = self.rc_start_ms = None
+        self.rc_snapshots = deque(maxlen=512)
+
+    def throttle_points(self):
+        if self.simulation_throttle_points is not None:
+            return self.simulation_throttle_points
+        origin = self.control_clock.origin_us
+        if origin is None or self.rc_start_ms is None:
+            return []
+        # The receiver uptime is in ms. Place its first snapshot on the wrapping
+        # control clock, then use the unwrapped receiver elapsed time.
+        half = 2**31
+        offset = (self.rc_start_ms * 1000 - origin + half) % (2 * half) - half
+        points = []
+        previous_seq = None
+        for elapsed, sample in self.rc_snapshots:
+            t = elapsed + offset / 1e6
+            connected = sample.flags & 1 if isinstance(sample, RcCompact) else sample[3]
+            if previous_seq is not None and (sample[0] - previous_seq) % 2**32 > 1:
+                points.append((t, math.nan))
+            points.append((t, normalized_throttle(sample) if connected else math.nan))
+            previous_seq = sample[0]
+        return points
 
     def reset_attitude(self):
         self.latest_attitude = self.attitude_received_at = None
@@ -181,6 +217,13 @@ class TelemetryState:
         self.rc_last = values[:2]
         self.latest_rc = RcCompact(*values) if compact else values
         self.rc_received_at = received_at
+        elapsed = 0
+        if self.rc_snapshots:
+            previous_elapsed, previous_sample = self.rc_snapshots[-1]
+            elapsed = previous_elapsed + (values[1] - previous_sample[1]) % 2**32 / 1000
+        else:
+            self.rc_start_ms = values[1]
+        self.rc_snapshots.append((elapsed, self.latest_rc))
         return ("rc_compact" if compact else "rc"), values
 
     def feed_battery(self, payload, received_at):
@@ -318,7 +361,7 @@ class TelemetryState:
                 self.rate_points.clear()
                 self.reset_attitude()
                 self.control_clock = ControlClock()
-                self.latest_rc = self.rc_last = self.rc_received_at = None
+                self.reset_receiver()
                 self.reset_battery()
                 self.segment += 1
                 self.latest_stats = self.stats_last = self.stats_received_at = None

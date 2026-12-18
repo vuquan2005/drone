@@ -13,6 +13,7 @@ enum {
     RATE_FRAME_BYTES = 66U,
     ATTITUDE_CONTROL_FRAME_BYTES = 68U,
     ATTITUDE_CONTROL_COMPACT_FRAME_BYTES = 62U,
+    ATTITUDE_CONTROL_FLASH_BYTES = ATTITUDE_CONTROL_COMPACT_FRAME_BYTES - 8U,
     ATTITUDE_CONTROL_AGE_MASK = 0x7FFFU,
     ATTITUDE_CONTROL_VALID_BIT = 0x8000U,
     GET_CONFIG = 'C',
@@ -494,12 +495,16 @@ bsp_rtt_result_t app_telemetry_write_attitude_control(
     const bool compact = age_us <= ATTITUDE_CONTROL_AGE_MASK;
     const size_t frame_bytes = compact ? ATTITUDE_CONTROL_COMPACT_FRAME_BYTES
                                        : ATTITUDE_CONTROL_FRAME_BYTES;
-    const frame_destinations_t dest = prepare_frame(frame_bytes, true);
-    if (dest.rtt != BSP_RTT_OK && !dest.flash)
+    const frame_destinations_t dest = prepare_frame(frame_bytes, !compact);
+#if DRONE_FLASH_RECORD
+    const bool flash_tilt =
+        compact && app_flash_recorder_prepare(ATTITUDE_CONTROL_FLASH_BYTES);
+#else
+    const bool flash_tilt = false;
+#endif
+    if (dest.rtt != BSP_RTT_OK && !dest.flash && !flash_tilt)
         return dest.rtt;
     uint8_t frame[ATTITUDE_CONTROL_FRAME_BYTES] = {'D', 'R', 'T', '!', 1U};
-    frame[5] = compact ? 12U : 7U;
-    put_u16(frame + 6U, (uint16_t)(frame_bytes - 12U));
     put_u32(frame + 8U, sequence);
     put_u32(frame + 12U, sample->t_control_us);
     uint8_t *fields;
@@ -520,9 +525,25 @@ bsp_rtt_result_t app_telemetry_write_attitude_control(
         put_float(fields + 16U + 4U * i, sample->target_rad[i]);
         put_float(fields + 24U + 4U * i,
                   sample->valid ? sample->tilt_error[i] : 0.0f);
+    }
+#if DRONE_FLASH_RECORD
+    if (flash_tilt) {
+        /* Type 15 ends after tilt error. Enqueue copies the frame before
+         * RTT reuses the CRC position for the two rate requests. */
+        frame[5] = 15U;
+        put_u16(frame + 6U, ATTITUDE_CONTROL_FLASH_BYTES - 12U);
+        const size_t end = ATTITUDE_CONTROL_FLASH_BYTES - 4U;
+        put_u32(frame + end, app_crc32(frame, end));
+        app_flash_recorder_enqueue(frame, ATTITUDE_CONTROL_FLASH_BYTES);
+        if (dest.rtt != BSP_RTT_OK)
+            return dest.rtt;
+    }
+#endif
+    frame[5] = compact ? 12U : 7U;
+    put_u16(frame + 6U, (uint16_t)(frame_bytes - 12U));
+    for (unsigned i = 0; i < 2U; ++i)
         put_float(fields + 32U + 4U * i,
                   sample->valid ? sample->rate_radps[i] : 0.0f);
-    }
     const size_t crc_offset = frame_bytes - 4U;
     put_u32(frame + crc_offset, app_crc32(frame, crc_offset));
     return publish(dest, frame, frame_bytes);

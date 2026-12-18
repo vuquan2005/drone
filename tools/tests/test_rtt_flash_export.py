@@ -77,6 +77,29 @@ class FakeSocket:
 
 
 class TestFlashExport(unittest.TestCase):
+    def test_flash_tilt_restores_type12_using_session_gain(self):
+        config = bytes.fromhex((FIXTURES / "config_v2.hex").read_text())
+        old = bytes.fromhex((FIXTURES / "attitude_control_compact_v1.hex").read_text())
+        short = old[8:-12]
+        self.assertIsNone(export.expand_flash_tilt(short, None))
+        self.assertIsNone(export.expand_flash_tilt(short[:-1], None))
+        invalid = short[:8] + bytes(2) + short[10:]
+        self.assertEqual(export.expand_flash_tilt(invalid, None), invalid + bytes(8))
+        wire = struct.pack("<4sBBH", b"DRT!", 1, 15, 42) + short
+        wire += export.U32.pack(zlib.crc32(wire))
+        with tempfile.TemporaryDirectory() as directory:
+            session = export.FlightSession(Path(directory), 1, 0)
+            session.write_data(wire)
+            self.assertEqual(session.info["invalid_telemetry"], 1)
+            session.write_data(config)
+            self.assertEqual(export.expand_flash_tilt(short, session.config), old[8:-4])
+            session.write_data(wire)
+            session.finish()
+            with next(session.directory.glob("attitude_control_*.csv")).open() as f:
+                (row,) = csv.DictReader(f)
+            self.assertEqual(float(row["rate_request_x_radps"]), 0.5)
+            self.assertEqual(float(row["rate_request_y_radps"]), -0.25)
+
     def test_rate_batch_export_and_viewer(self):
         wire = bytes.fromhex((FIXTURES / "rate_batch_v1.hex").read_text())
         with tempfile.TemporaryDirectory() as directory:

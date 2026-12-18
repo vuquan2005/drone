@@ -1,7 +1,7 @@
 # Telemetry
 
 CH0 dùng log text `[ms][E/W/I/D][tag] message\n`; CH1 dùng frame binary
-đặc tả dưới đây. Cách chạy viewer và ghi phiên xem [công cụ host](../tools/rtt/README.md).
+đặc tả dưới đây, trừ type 15 chỉ ghi trên flash. Cách chạy viewer và ghi phiên xem [công cụ host](../tools/rtt/README.md).
 
 ## Điện áp pin RTT v1, type 13
 
@@ -26,14 +26,14 @@ type 13 15 byte trước đây và lấy timestamp cùng điện áp đã lọc.
 Tất cả số nhiều byte dùng little-endian. Không gửi trực tiếp layout `struct`
 C, không có padding hoặc byte kết thúc newline.
 
-| Offset | Số byte | Trường         | Quy ước                                                                                                                                                                                                                           |
-| ------ | ------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0      | 4       | magic          | ASCII `DRT!` = `44 52 54 21`                                                                                                                                                                                                      |
-| 4      | 1       | version        | `1`                                                                                                                                                                                                                               |
-| 5      | 1       | type           | `1` ngừng dùng, `2` thống kê RTT, `3` RC cũ, `4` IMU raw cũ, `5` rate cũ, `6` tư thế, `7` vòng attitude cũ, `8` RC gọn, `9` IMU raw gộp, `10` cấu hình, `11` rate gọn cũ, `12` vòng attitude gọn, `13` điện áp pin, `14` rate gộp |
-| 6      | 2       | payload_length | uint16. Type 2–8 lần lượt có 40, 48, 32, 80, 24, 56, 21 byte. Type 9 có 24–129 byte theo số mẫu. Type 10 có 208 hoặc 220 byte. Type 11–13 có 54, 50, 6 byte. Type 14 có 60, 112, 164 hoặc 216 byte.                               |
-| 8      | N       | payload        | Theo version và type                                                                                                                                                                                                              |
-| 8+N    | 4       | crc32          | CRC của toàn bộ header và payload, gồm magic                                                                                                                                                                                      |
+| Offset | Số byte | Trường         | Quy ước                                                                                                                                                                                                                                                             |
+| ------ | ------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | 4       | magic          | ASCII `DRT!` = `44 52 54 21`                                                                                                                                                                                                                                        |
+| 4      | 1       | version        | `1`                                                                                                                                                                                                                                                                 |
+| 5      | 1       | type           | `1` ngừng dùng, `2` thống kê RTT, `3` RC cũ, `4` IMU raw cũ, `5` rate cũ, `6` tư thế, `7` vòng attitude cũ, `8` RC gọn, `9` IMU raw gộp, `10` cấu hình, `11` rate gọn cũ, `12` vòng attitude gọn, `13` điện áp pin, `14` rate gộp, `15` attitude control trên flash |
+| 6      | 2       | payload_length | uint16. Type 2–8 lần lượt có 40, 48, 32, 80, 24, 56, 21 byte. Type 9 có 24–129 byte theo số mẫu. Type 10 có 208 hoặc 220 byte. Type 11–13 có 54, 50, 6 byte. Type 14 có 60, 112, 164 hoặc 216 byte. Type 15 có 42 byte.                                             |
+| 8      | N       | payload        | Theo version và type                                                                                                                                                                                                                                                |
+| 8+N    | 4       | crc32          | CRC của toàn bộ header và payload, gồm magic                                                                                                                                                                                                                        |
 
 CRC-32/ISO-HDLC: reflected polynomial `0xEDB88320`, init `0xFFFFFFFF`,
 xorout `0xFFFFFFFF`, không xor dữ liệu đầu vào ngoài thuật toán chuẩn.
@@ -434,3 +434,14 @@ nguyên, mỗi khung được giải mã độc lập.
 
 Fixture [Attitude Control gọn](fixtures/attitude_control_compact_v1.hex) dùng
 chung cho encoder C và decoder Python.
+
+## Attitude Control trên flash v1, type 15
+
+Payload gồm 42 byte đầu của type 12, kết thúc sau hai thành phần tilt error.
+Frame dài 54 byte kèm header và CRC riêng. RTT live vẫn gửi type 12 đầy đủ.
+
+Khi bit hợp lệ bật, công cụ xuất nhân từng thành phần tilt error với
+`attitude.kp_per_s` từ CONFIG của cùng phiên và làm tròn về float32 để
+khôi phục tốc độ góc lệnh X/Y trước giới hạn. Khi bit hợp lệ tắt, cả hai
+giá trị bằng 0. Nếu thiếu CONFIG cần thiết, công cụ đếm frame trong
+`invalid_telemetry` và bỏ qua khi xuất CSV. Type 7 và 12 vẫn đọc độc lập.

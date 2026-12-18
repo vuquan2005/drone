@@ -595,17 +595,42 @@ static void test_rate_batch(void) {
 static void test_attitude_sinks(void) {
     clean_chip();
     recorder_start();
-    const app_attitude_control_sample_t sample = {.body_to_ned = {1.0f},
-                                                  .valid = true};
+    app_attitude_control_sample_t sample = {.body_to_ned = {1.0f},
+                                            .valid = true,
+                                            .tilt_error = {0.125f, -0.0625f},
+                                            .rate_radps = {0.5f, -0.25f}};
     (void)app_telemetry_write_attitude_control(&sample);
+#if DRONE_RTT
+    assert(rtt_frame[5] == 12 && rtt_frame[6] == 50);
+    uint8_t live[62];
+    memcpy(live, rtt_frame, sizeof(live));
+    rtt_full = true;
+#endif
+    queue_samples(1, 8);
+    const app_receiver_sample_t rc = {0};
+    (void)app_telemetry_write_receiver(&rc, now_ms);
+    sample.t_control_us = 32768U;
+    (void)app_telemetry_write_attitude_control(&sample);
+#if DRONE_RTT
+    rtt_full = false;
+#endif
     (void)app_telemetry_write_attitude(sample.body_to_ned, 0U);
 #if DRONE_RTT
     assert(rtt_frame[5] == 6U);
 #endif
     app_flash_recorder_update(true, false, now_ms);
     recorder_until(APP_FLASH_JOURNAL_READY);
-    assert(data_payload(2, 62)[5] == 12U);
-    assert(decode(3, APP_FLASH_JOURNAL_END).written_frames == 2U);
+    const uint8_t *frame = data_payload(2, 54 + 141 + 33);
+    assert(frame[5] == 15U && frame[6] == 42U);
+    assert(frame[54 + 5] == 9U && frame[54 + 141 + 5] == 8U);
+    assert(data_payload(3, 68)[5] == 7U);
+    uint32_t crc = app_crc32(frame, 50U);
+    assert(memcmp(frame + 50U, &crc, 4U) == 0);
+#if DRONE_RTT
+    assert(memcmp(frame + 8, live + 8, 42) == 0);
+    assert(memcmp(live + 50, sample.rate_radps, 8) == 0);
+#endif
+    assert(decode(4, APP_FLASH_JOURNAL_END).written_frames == 5U);
 }
 
 static void test_battery_flash_cadence(void) {

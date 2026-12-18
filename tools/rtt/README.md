@@ -161,7 +161,9 @@ lệnh trước giới hạn rate. Với SC
 MIDDLE/HIGH, firmware thử gửi một bản tin cho mỗi lần tính vòng attitude
 (danh định 100 Hz). Đồ thị dùng thời gian MCU, ngắt nét khi thiếu số thứ tự
 hoặc khoảng cách giữa hai bản tin vượt 50 ms. Bản ghi `attitude_control_*.csv` hỗ trợ xem
-lại trong viewer.
+lại trong viewer. Khi xuất flash [type 15](../../protocol/telemetry.md#attitude-control-trên-flash-v1-type-15),
+công cụ tính lại hai cột `rate_request_x_radps` và `rate_request_y_radps`
+từ tilt error và Kp của phiên. Dùng công cụ xuất mới cho firmware này.
 
 Chế độ **Overview** trong **Control Response** đặt góc đặt và góc ước
 lượng roll/pitch, tốc độ góc yêu cầu từ vòng ngoài, setpoint và gyro của

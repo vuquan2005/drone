@@ -16,6 +16,7 @@ import zlib
 
 from config_record import CONFIG_TYPE, decode_config_reply
 from records import (
+    ATTITUDE_CONTROL_COMPACT_TYPE,
     FLASH_HEADER as HEADER,
     FLASH_MAGIC as MAGIC,
     FLASH_PAYLOAD_SIZES as PAYLOAD_SIZES,
@@ -37,6 +38,8 @@ from session_writer import (
 )
 from telemetry import TelemetryState
 
+FLASH_TILT_TYPE = 15
+FLASH_TILT = struct.Struct("<IIH8f")
 JOURNAL = struct.Struct("<4sBBHIIII")
 U32 = struct.Struct("<I")
 BEGIN, PAGE, END, ERROR, ERASE_STATUS, SESSION, BITMAP = range(1, 8)
@@ -301,6 +304,23 @@ def journal_record(page, index):
     return None
 
 
+def expand_flash_tilt(payload, config):
+    """Restore the type 12 tail, rounding both requests to firmware float32."""
+    if len(payload) != FLASH_TILT.size:
+        return None
+    _, _, age_valid, *fields = FLASH_TILT.unpack(payload)
+    if not age_valid & 0x8000:
+        return payload + bytes(8)
+    attitude = (config or {}).get("attitude")
+    if not attitude:
+        return None
+    kp = attitude["kp_per_s"]
+    try:
+        return payload + struct.pack("<2f", kp * fields[-2], kp * fields[-1])
+    except OverflowError:
+        return None
+
+
 class FlightSession:
     """One journal session, with synchronous CSV output and bounded decoder state."""
 
@@ -331,6 +351,12 @@ class FlightSession:
                 except ValueError:
                     self.info["invalid_telemetry"] += 1
                 continue
+            if frame[:2] == (1, FLASH_TILT_TYPE):
+                expanded = expand_flash_tilt(frame[2], self.config)
+                if expanded is None:
+                    self.info["invalid_telemetry"] += 1
+                    continue
+                frame = (1, ATTITUDE_CONTROL_COMPACT_TYPE, expanded)
             batched = frame[:2] == (1, RATE_BATCH_TYPE)
             if batched:
                 kind = "rate"

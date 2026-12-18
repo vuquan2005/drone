@@ -48,8 +48,11 @@ RAM rồi ghi END. Khi mất RC, logger giữ yêu cầu ghi hợp lệ gần nh
 
 Đầu mỗi phiên, logger lưu frame cấu hình type 10 với ID yêu cầu bằng 0,
 rồi ghi IMU raw gộp, RC gọn, rate, attitude control và điện áp pin.
-Quaternion dùng cho attitude control nằm trong type 7 hoặc 12. Firmware
-chỉ gửi bản tin Mahony riêng (type 6) qua RTT live.
+Attitude control ghi [type 15](telemetry.md#attitude-control-trên-flash-v1-type-15)
+thay cho type 12. Type 7 vẫn dùng khi tuổi quaternion vượt 32.767 µs.
+Ba frame type 9 đủ tám mẫu, type 15 và type 8 chiếm 141 + 54 + 33 = 228
+byte khi ghi liền nhau, vừa một trang DATA trống. Firmware chỉ gửi bản tin
+Mahony riêng (type 6) qua RTT live.
 VBAT dùng [DRT! type 13](telemetry.md#điện-áp-pin-rtt-v1-type-13) với timestamp
 ADC và điện áp đã lọc. Logger chọn tối đa một mẫu mỗi 200 ms (5 Hz),
 tương đương 90 B/s trước overhead trang. IMU raw

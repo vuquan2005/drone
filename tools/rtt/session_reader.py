@@ -157,15 +157,6 @@ def read_session(directory):
                         if kind == 6:
                             seconds = state.attitude_points[-1][0]
                             state.attitude_snapshots.append((seconds, state.latest_attitude[2:]))
-                        if kind in (3, 8):
-                            snapshots = state.rc_snapshots
-                            rc_seconds = 0
-                            if snapshots:
-                                previous_seconds, previous_sample = snapshots[-1]
-                                rc_seconds = (
-                                    previous_seconds + (stamp - previous_sample[1]) % 2**32 / 1000
-                                )
-                            snapshots.append((rc_seconds, state.latest_rc))
                         if kind == 5:
                             point = state.rate_points[-1]
                             history = rate_history.setdefault(segment, deque())

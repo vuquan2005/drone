@@ -10,6 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from PySide6 import QtCore, QtWidgets
+import pyqtgraph as pg
 
 from panels import (
     ImuPanel,
@@ -131,14 +132,33 @@ class Viewer(QtWidgets.QMainWindow):
         tabs.addTab(self.imu_panel, "IMU · FRD")
         tabs.addTab(self.attitude_panel, "Attitude")
         tabs.addTab(self.receiver_panel, "Receiver · RC")
-        tabs.addTab(self.rate_panel, "Rate · FRD")
-        tabs.addTab(self.attitude_control_panel, "Attitude Control")
         self.control_response_panel = ControlResponsePanel()
-        tabs.addTab(self.control_response_panel, "Control Response")
+        self.control_tab = QtWidgets.QWidget()
+        control_layout = QtWidgets.QVBoxLayout(self.control_tab)
+        control_layout.setContentsMargins(0, 0, 0, 0)
+        self.control_view_selector = QtWidgets.QComboBox()
+        self.control_view_selector.setAccessibleName("Control response view")
+        self.control_views = QtWidgets.QStackedWidget()
+        for label, panel in (
+            ("Overview", self.control_response_panel),
+            ("Attitude Control", self.attitude_control_panel),
+            ("Rate · FRD", self.rate_panel),
+        ):
+            self.control_view_selector.addItem(label)
+            self.control_views.addWidget(panel)
+        self.control_view_selector.currentIndexChanged.connect(self.control_views.setCurrentIndex)
+        control_layout.addWidget(
+            self.control_view_selector, alignment=QtCore.Qt.AlignmentFlag.AlignLeft
+        )
+        control_layout.addWidget(self.control_views, 1)
+        tabs.addTab(self.control_tab, "Control Response")
         tabs.addTab(self.battery_panel, "Battery")
         self.config_panel = QtWidgets.QPlainTextEdit("Waiting for the board configuration.")
         self.config_panel.setReadOnly(True)
         tabs.addTab(self.config_panel, "Configuration")
+        # PyQtGraph adds its Export action at the scene level.
+        for graph in tabs.findChildren(pg.GraphicsView):
+            graph.scene().contextMenu.clear()
         splitter.addWidget(tabs)
         self.log_panel = LogPanel()
         splitter.addWidget(self.log_panel)
@@ -159,6 +179,7 @@ class Viewer(QtWidgets.QMainWindow):
         self.timer.timeout.connect(self.refresh)
         self.timer.start(40)
         self.tabs.currentChanged.connect(self.tab_changed)
+        self.control_views.currentChanged.connect(self.tab_changed)
         if self.offline:
             self.pause_streams()
             endpoints.hide()
@@ -232,14 +253,16 @@ class Viewer(QtWidgets.QMainWindow):
         self.update_battery_label(state.latest_battery, " · saved")
         self.battery_panel.update_points(state.battery_points, follow=False)
         self.imu_panel.update_series(state.series, state.config, follow=False)
-        self.rate_panel.update_points(state.rate_points, follow=False)
+        throttle = state.throttle_points()
+        simulation = (state.config or {}).get("source") == "mujoco"
+        self.rate_panel.update_points(
+            state.rate_points, follow=False, throttle=throttle, simulation=simulation
+        )
         self.attitude_panel.update_attitude(state)
         self.attitude_control_panel.update_control(state)
-        self.control_response_panel.update_response(
-            state, saved_segment=self.segment_box.currentData()
-        )
+        self.control_response_panel.update_response(state, throttle=throttle)
         self.receiver_panel.update_sample(state.latest_rc, 0, True, saved=True)
-        self.receiver_panel.set_saved_snapshots(state.rc_snapshots)
+        self.receiver_panel.update_history(state.rc_snapshots, saved=True)
         self.mcu_stats.update_sample(state.latest_stats, 0)
         self.mcu_stats.setText(
             self.mcu_stats.text().replace("age 0.0s · ", "")
@@ -266,7 +289,8 @@ class Viewer(QtWidgets.QMainWindow):
         self.saved_session = None
         self.battery_label.setText("Battery: —")
         self.battery_panel.update_points(())
-        self.receiver_panel.set_saved_snapshots([])
+        self.receiver_panel.update_history(())
+        self.receiver_panel.update_sample(None, 0, False)
         self.attitude_panel.set_saved_snapshots([])
         self.telemetry = TelemetryState()
         self.log_panel.clear_log()
@@ -487,9 +511,12 @@ class Viewer(QtWidgets.QMainWindow):
         self.request_config(now)
         self.save_config()
         active_panel = self.tabs.currentWidget()
+        if active_panel is self.control_tab:
+            active_panel = self.control_views.currentWidget()
         if active_panel is self.battery_panel:
             self.battery_panel.update_points(state.battery_points)
         if active_panel is self.receiver_panel:
+            self.receiver_panel.update_history(state.rc_snapshots)
             self.receiver_panel.update_sample(
                 state.latest_rc,
                 now - state.rc_received_at if state.rc_received_at is not None else 0,
@@ -500,9 +527,11 @@ class Viewer(QtWidgets.QMainWindow):
         if active_panel is self.attitude_control_panel:
             self.attitude_control_panel.update_control(state, now)
         if active_panel is self.control_response_panel:
-            self.control_response_panel.update_response(state, now)
+            self.control_response_panel.update_response(
+                state, now, throttle=state.throttle_points()
+            )
         if active_panel is self.rate_panel:
-            self.rate_panel.update_points(state.rate_points)
+            self.rate_panel.update_points(state.rate_points, throttle=state.throttle_points())
             rate = state.latest_rate
             if rate is None:
                 self.rate_panel.setText("Waiting for rate telemetry")

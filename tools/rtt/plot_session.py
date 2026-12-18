@@ -12,9 +12,8 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 import numpy as np
 
-from records import RC_FIELDS, RcCompact
 from session_reader import read_session
-from telemetry import attitude_degrees
+from telemetry import attitude_degrees, normalized_throttle
 
 # Colors from MATLAB's light-theme gem palette.
 BLUE = "#0072BD"
@@ -73,36 +72,15 @@ def read_truth(path, segment):
                 previous_roll = roll
 
 
-def read_simulation_throttle(path, segment):
-    with path.open(newline="", encoding="utf-8") as source:
-        reader = csv.DictReader(source)
-        if "throttle" not in (reader.fieldnames or ()):
-            return
-        for line, row in enumerate(reader, 2):
-            if int(row["segment"]) != segment:
-                continue
-            if row["throttle"]:
-                throttle = float(row["throttle"])
-                if not 0 <= throttle <= 1:
-                    raise ValueError(f"{path}:{line}: throttle must be in [0, 1]")
-                # Use the same sample time as the motor outputs from this row.
-                time = int(row["pid_sample_us"] or row["t_sim_us"]) / 1e6
-                yield time, throttle
-            elif row["event"]:
-                yield int(row["t_sim_us"]) / 1e6, math.nan
-
-
 def read_throttle(state):
     origin = state.control_clock.origin_us
     if origin is None:
         return
     # Match the receiver uptime to the wrapping 32-bit control clock.
-    legacy_ch3 = RC_FIELDS.index("ch3_raw")
     for _, sample in state.rc_snapshots:
         stamp = sample[1] * 1000
         delta = (stamp - origin + 2**31) % 2**32 - 2**31
-        raw = sample.ch3_raw if isinstance(sample, RcCompact) else sample[legacy_ch3]
-        yield delta / 1e6, min(1, max(0, (raw - 172) / (1811 - 172)))
+        yield delta / 1e6, normalized_throttle(sample)
 
 
 def window(points, source, name, start, end, *, required, require_coverage):
@@ -179,7 +157,7 @@ def load_run(
         )
     if throttle and "motor" in kinds:
         if simulation_csv.is_file():
-            throttle_points = read_simulation_throttle(simulation_csv, segment)
+            throttle_points = state.simulation_throttle_points
         else:
             throttle_points = read_throttle(state)
         streams["throttle"] = window(

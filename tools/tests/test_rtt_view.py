@@ -5,16 +5,15 @@ import math
 import os
 from pathlib import Path
 import sys
-import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rtt"))
 HAS_GUI = all(importlib.util.find_spec(name) for name in ("PySide6", "pyqtgraph"))
 if HAS_GUI:
-    from PySide6 import QtCore, QtGui, QtWidgets
+    from PySide6 import QtCore, QtWidgets
+    import pyqtgraph as pg
     from view import Viewer
 
 
@@ -73,8 +72,19 @@ class ViewerTests(unittest.TestCase):
         app.processEvents()
 
         self.assertEqual(panel.data_bounds, (-1, 5))
-        self.assertEqual(len(panel.rate_curves), 16)
-        self.assertEqual(len(panel.attitude_curves), 8)
+        self.assertEqual(
+            [plot.titleLabel.text for plot in panel.plots],
+            [
+                "Roll angle",
+                "Pitch angle",
+                "Roll rate",
+                "Pitch rate",
+                "Yaw rate",
+                "Motor thrust command",
+            ],
+        )
+        self.assertEqual(len(panel.rate_curves), 10)
+        self.assertEqual(len(panel.attitude_curves), 6)
         for curves, times in ((panel.rate_curves, [1, 3]), (panel.attitude_curves, [-1, 5])):
             for curve, column in curves:
                 x, y = curve.getOriginalDataset()
@@ -96,6 +106,33 @@ class ViewerTests(unittest.TestCase):
         self.assertIn("Attitude control · no data", panel.status.text())
         self.assertIn("Rate · stale", panel.status.text())
         self.assertTrue(all(curve.getData() == (None, None) for curve, _ in panel.attitude_curves))
+
+    def test_mixer_plots_use_receiver_throttle_on_the_live_control_clock(self):
+        from records import RATE, RC_COMPACT
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        viewer = Viewer(SimpleNamespace(host="127.0.0.1", log_port=9090, data_port=9091))
+        self.addCleanup(app.processEvents)
+        self.addCleanup(viewer.close)
+        viewer.pause_streams()
+        viewer.on_data((1, 8, RC_COMPACT.pack(1, 990, 990, 992, 992, 100, 992, 1)))
+        viewer.on_data((1, 5, RATE.pack(1, 1000000, 2000, 3, *([0.0] * 16))))
+        viewer.on_data((1, 8, RC_COMPACT.pack(2, 1010, 1010, 992, 992, 1900, 992, 1)))
+        self.assertGreaterEqual(viewer.tabs.indexOf(viewer.imu_panel), 0)
+        for panel in (viewer.rate_panel, viewer.attitude_control_panel):
+            self.assertEqual(viewer.tabs.indexOf(panel), -1)
+        viewer.tabs.setCurrentWidget(viewer.control_tab)
+        for panel in (viewer.rate_panel, viewer.control_response_panel):
+            viewer.control_view_selector.setCurrentIndex(viewer.control_views.indexOf(panel))
+            self.assertIs(viewer.control_views.currentWidget(), panel)
+            x, y = panel.throttle_curve.getOriginalDataset()
+            self.assertAlmostEqual(x[0], -0.01)
+            self.assertAlmostEqual(x[1], 0.01)
+            self.assertEqual(y.tolist(), [0, 1])
+
+        viewer.new_session()
+        viewer.refresh()
+        self.assertEqual(viewer.control_response_panel.throttle_curve.getData(), (None, None))
 
     def test_control_response_manual_time_range_pauses_live_follow(self):
         from panels import ControlResponsePanel
@@ -132,47 +169,120 @@ class ViewerTests(unittest.TestCase):
         self.assertEqual(panel.data_bounds, (21, 26))
         self.assertTrue(all(plot.viewRange()[0] == [16, 26] for plot in panel.plots))
 
-    def test_control_response_exports_current_view_to_png(self):
+    def test_control_response_setpoint_holds_without_extending_into_gaps(self):
         from panels import ControlResponsePanel
 
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         panel = ControlResponsePanel()
         self.addCleanup(panel.close)
-        panel.resize(1000, 700)
-        panel.show()
-        self.assertFalse(panel.export_button.isEnabled())
         state = SimpleNamespace(
-            rate_points=[(1, *range(1, 17)), (12, *range(2, 18))],
+            config={"source": "mujoco"},
+            latest_rate=True,
+            rate_points=[
+                (0, *([1] * 16)),
+                (1, *([2] * 16)),
+                (3, *([math.nan] * 16)),
+                (4, *([3] * 16)),
+                (5, *([4] * 16)),
+            ],
             attitude_control_points=[],
             rate_received_at=20,
             attitude_control_received_at=None,
         )
-        panel.update_response(state, saved_segment=7)
-        app.processEvents()
-        self.assertTrue(panel.export_button.isEnabled())
-        plot = panel.plots[3]
-        plot.setXRange(2, 5, padding=0)
-        plot.setYRange(-2, 8, padding=0)
-        frame = plot.viewRange()
-        actions = panel.export_button.menu().actions()
+        panel.update_response(state)
+        setpoint, gyro = (curve for curve, _ in panel.rate_curves[:2])
+        path = setpoint.curve.getPath()
+        points = [path.elementAt(index) for index in range(path.elementCount())]
+        self.assertEqual(
+            {(point.x, point.y) for point in points if point.x <= 1},
+            {(0, 1), (1, 1), (1, 2)},
+        )
+        self.assertTrue(next(point for point in points if point.x == 4).isMoveTo())
+        self.assertFalse(any(1 < point.x < 4 for point in points))
+        self.assertEqual(gyro.getOriginalDataset()[0].tolist(), [0, 1, 3, 4, 5])
+        self.assertEqual(panel.time_axis_label.text, "Simulation time (s)")
 
-        sizes = []
-        with tempfile.TemporaryDirectory() as directory:
-            for action in (actions[0], next(a for a in actions if a.text() == "Roll rate")):
-                path = str(Path(directory) / f"{action.text()}.png")
-                with (
-                    patch.object(QtWidgets.QFileDialog, "exec", return_value=1),
-                    patch.object(QtWidgets.QFileDialog, "selectedFiles", return_value=[path]),
-                ):
-                    action.trigger()
-                image = QtGui.QImage(path)
-                self.assertFalse(image.isNull())
-                self.assertEqual(
-                    image.text("Description"), "Segment 7  ·  MCU time 2.000 to 5.000 s"
-                )
-                sizes.append(image.width())
-        self.assertGreater(sizes[0], sizes[1])
-        self.assertEqual(plot.viewRange(), frame)
+    def test_viewer_plot_menus_omit_export(self):
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        viewer = Viewer(SimpleNamespace(host="127.0.0.1", log_port=9090, data_port=9091))
+        self.addCleanup(app.processEvents)
+        self.addCleanup(viewer.close)
+        viewer.pause_streams()
+
+        graphs = viewer.tabs.findChildren(pg.GraphicsView)
+        self.assertTrue(graphs)
+        for graph in graphs:
+            self.assertEqual(graph.scene().contextMenu, [])
+        self.assertTrue(viewer.control_response_panel.plots[0].getViewBox().menuEnabled())
+
+    def test_attitude_plots_share_the_saved_snapshot_marker(self):
+        from panels import AttitudePanel
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        panel = AttitudePanel()
+        self.addCleanup(panel.close)
+        q = (1, 0, 0, 0)
+        panel.update_attitude(
+            SimpleNamespace(
+                latest_attitude=(2, 1000000, *q),
+                attitude_snapshots=[(0, q), (1, q)],
+                attitude_points=[(0, 0, 0, 0), (1, 10, 20, 30)],
+            )
+        )
+        for curve, angle in zip(panel.curves, (10, 20, 30)):
+            x, y = curve.getOriginalDataset()
+            self.assertEqual(x.tolist(), [0, 1])
+            self.assertEqual(y.tolist(), [0, angle])
+        panel.plots[0].setXRange(0.2, 0.8, padding=0)
+        self.assertTrue(all(plot.viewRange()[0] == [0.2, 0.8] for plot in panel.plots))
+        panel.replay_slider.setValue(0)
+        self.assertTrue(all(marker.value() == 0 for marker in panel.replay_markers))
+
+    def test_receiver_plots_live_channels_and_saved_legacy_history(self):
+        from records import RC_COMPACT
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        viewer = Viewer(SimpleNamespace(host="127.0.0.1", log_port=9090, data_port=9091))
+        self.addCleanup(app.processEvents)
+        self.addCleanup(viewer.close)
+        viewer.pause_streams()
+        viewer.states["DATA"] = "connected"
+        panel = viewer.receiver_panel
+        viewer.tabs.setCurrentWidget(panel)
+        for seq, stamp, flags in ((1, 990, 1), (2, 1040, 79), (4, 1090, 49), (5, 1190, 0)):
+            viewer.on_data((1, 8, RC_COMPACT.pack(seq, stamp, stamp, 500, 600, 700, 800, flags)))
+        viewer.refresh()
+        self.assertEqual(len(panel.plots), 3)
+        for curve, channel in zip(panel.curves, (500, 600, 700, 800)):
+            x, y = curve.getOriginalDataset()
+            self.assertEqual(x.tolist(), [0, 0.05, 0.05, 0.1, 0.1])
+            self.assertEqual(y[[0, 1, 3]].tolist(), [channel] * 3)
+            self.assertTrue(math.isnan(y[2]) and math.isnan(y[4]))
+        for curve, levels in zip(
+            panel.switch_curves, ((9, 11, 9), (6, 8, 6), (3, 4, 5), (0, 2, 1))
+        ):
+            x, y = curve.getOriginalDataset()
+            self.assertEqual(x.tolist(), [0, 0.05, 0.05, 0.1, 0.1])
+            self.assertEqual(y[[0, 1, 3]].tolist(), list(levels))
+            self.assertTrue(math.isnan(y[2]) and math.isnan(y[4]))
+        self.assertIn("disconnected", panel.rc_status.text())
+
+        legacy = (1, 0, 0, 1, *range(1000, 1004), 172, 1811, 992, 172, *range(1008, 1016))
+        panel.update_history([(0, legacy), (1, legacy)], saved=True)
+        panel.update_sample(legacy, 0, True, saved=True)
+        self.assertEqual(panel.throttle_plot.titleLabel.text, "CH3 · Throttle")
+        sticks = panel.plots[0]
+        self.assertEqual(
+            [label.text for _, label in sticks.legend.items],
+            ["CH1 · Roll", "CH2 · Pitch", "CH4 · Yaw"],
+        )
+        self.assertEqual(
+            [curve.getOriginalDataset()[1][-1] for curve in panel.switch_curves], [9, 7, 5, 0]
+        )
+        self.assertEqual(panel.rc_bars[0].value(), 172)
+        self.assertEqual(panel.rc_bars[-1].value(), 1015)
+        self.assertEqual(panel.curves[2].getOriginalDataset()[0].tolist(), [0, 1])
+        self.assertFalse(panel.findChildren(QtWidgets.QSlider))
 
     def test_rate_units(self):
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

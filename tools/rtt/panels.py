@@ -1,7 +1,6 @@
 """IMU, receiver, statistics and log widgets; no transport or disk ownership."""
 
 from collections import deque
-import math
 import re
 
 import numpy as np
@@ -9,7 +8,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 import pyqtgraph as pg
 
 from records import RcCompact
-from telemetry import attitude_degrees
+from telemetry import RC_CENTER, RC_MAX, RC_MIN, attitude_degrees
 
 AXIS_COLORS = ("#d1495b", "#218739", "#246bc1")
 AXIS_LINE_WIDTH = 1
@@ -39,14 +38,15 @@ class TimeAxisGroup:
     def set_range(self, start, end):
         self.sync_range(None, (start, end))
 
-    def show_bounds(self, bounds, *, follow):
+    def show_bounds(self, bounds, *, follow, fit_y=True):
         first, last = bounds or (0, 10)
         if follow:
             end = max(min(0, first) + 10, last)
             self.set_range(end - 10, end)
         else:
-            for view in self.views:
-                view.enableAutoRange(axis="y")
+            if fit_y:
+                for view in self.views:
+                    view.enableAutoRange(axis="y")
             padding = max(0.05, (last - first) * 0.02) if bounds else 0
             self.set_range(first - padding, last + padding)
 
@@ -60,9 +60,35 @@ def time_bounds(*datasets):
 
 def update_curve(curve, data, column):
     if data.size:
-        curve.setData(data[:, 0], data[:, column], symbol="o" if len(data) == 1 else None)
+        times, values = data[:, 0], data[:, column]
+        if curve.opts["stepMode"] == "right":
+            # End the hold at the last valid sample before a gap marker.
+            valid = np.isfinite(values)
+            gaps = np.flatnonzero(valid[:-1] & ~valid[1:])
+            if gaps.size:
+                times = times.copy()
+                times[gaps + 1] = times[gaps]
+        curve.setData(times, values, symbol="o" if len(data) == 1 else None)
     else:
         curve.setData([], [], symbol=None)
+
+
+def add_throttle_curve(plot):
+    curve = plot.plot(
+        name="Throttle input",
+        pen=pg.mkPen("#303030", width=1.5, style=QtCore.Qt.PenStyle.DashLine),
+        connect="finite",
+        stepMode="right",
+    )
+    curve.setZValue(1)
+    return curve
+
+
+def add_replay_marker(plot):
+    marker = pg.InfiniteLine(angle=90, pen=pg.mkPen("#555555", width=1))
+    marker.hide()
+    plot.addItem(marker, ignoreBounds=True)
+    return marker
 
 
 def imu_display_points(series, config):
@@ -151,6 +177,7 @@ class RatePanel(QtWidgets.QWidget):
         layout.addWidget(self.graph)
         self.curves = []
         self.plots = []
+        self.time_axes = []
         colors = (*AXIS_COLORS, "#8f50aa")
         groups = [
             (
@@ -191,6 +218,7 @@ class RatePanel(QtWidgets.QWidget):
             plot.getAxis("left").enableAutoSIPrefix(False)
             if row == 2:
                 plot.setLabel("bottom", "Control MCU time", units="s")
+                self.time_axes.append(plot.getAxis("bottom"))
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.addLegend()
             for name, column, color in traces:
@@ -204,6 +232,9 @@ class RatePanel(QtWidgets.QWidget):
                         column,
                     )
                 )
+            if title == "Mixer thrust":
+                plot.legend.setColumnCount(2)
+                self.throttle_curve = add_throttle_curve(plot)
             self.plots.append(plot)
         self.time_axis = TimeAxisGroup(self.plots)
 
@@ -213,11 +244,17 @@ class RatePanel(QtWidgets.QWidget):
     def text(self):
         return self.status.text()
 
-    def update_points(self, points, follow=True):
+    def update_points(self, points, follow=True, *, throttle=(), simulation=False):
         data = np.asarray(points, dtype=float)
+        throttle = np.asarray(throttle, dtype=float)
         for curve, column in self.curves:
             update_curve(curve, data, column)
-        self.time_axis.show_bounds(time_bounds(data), follow=follow)
+        update_curve(self.throttle_curve, throttle, 1)
+        time_label = "Simulation time" if simulation else "Control MCU time"
+        for axis in self.time_axes:
+            if axis.labelText != time_label:
+                axis.setLabel(time_label, units="s")
+        self.time_axis.show_bounds(time_bounds(data, throttle), follow=follow)
 
 
 class BatteryPanel(pg.PlotWidget):
@@ -256,7 +293,7 @@ class AttitudeModel(pg.PlotWidget):
         self.setBackground("w")
         self.setMinimumSize(220, 220)
         self.setAspectLocked()
-        self.setRange(xRange=(-1.2, 1.2), yRange=(-1.2, 1.2), padding=0)
+        self.setRange(xRange=(-1.42, 1.42), yRange=(-1.42, 1.42), padding=0)
         self.disableAutoRange()
         self.setMouseEnabled(x=False, y=False)
         self.setMenuEnabled(False)
@@ -315,7 +352,8 @@ class AttitudePanel(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
         layout = QtWidgets.QVBoxLayout(self)
-        graph = pg.PlotWidget(background="w")
+        graph = pg.GraphicsLayoutWidget()
+        graph.setBackground("w")
         content = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
         self.model = AttitudeModel()
         self.attitude_snapshots = []
@@ -337,17 +375,20 @@ class AttitudePanel(QtWidgets.QWidget):
         layout.addWidget(self.replay_controls)
         self.status = QtWidgets.QLabel("Waiting for attitude")
         layout.insertWidget(0, self.status)
-        self.plot = graph.getPlotItem()
-        self.replay_marker = pg.InfiniteLine(angle=90, pen=pg.mkPen("#555555", width=1))
-        self.replay_marker.hide()
-        self.plot.addItem(self.replay_marker, ignoreBounds=True)
-        self.plot.setLabel("left", "Angle (°)")
-        self.plot.showGrid(x=True, y=True, alpha=0.2)
-        self.plot.addLegend()
-        self.curves = [
-            self.plot.plot(name=axis, pen=pg.mkPen(color, width=AXIS_LINE_WIDTH), connect="finite")
-            for axis, color in zip(("Roll", "Pitch", "Yaw"), AXIS_COLORS)
-        ]
+        self.plots, self.curves, self.replay_markers = [], [], []
+        for row, (axis, color) in enumerate(zip(("Roll", "Pitch", "Yaw"), AXIS_COLORS)):
+            plot = graph.addPlot(row=row, col=0)
+            plot.setLabel("left", f"{axis} (°)")
+            plot.getAxis("left").setWidth(62)
+            plot.getAxis("bottom").setStyle(showValues=row == 2)
+            plot.showGrid(x=True, y=True, alpha=0.2)
+            self.curves.append(
+                plot.plot(pen=pg.mkPen(color, width=AXIS_LINE_WIDTH), connect="finite")
+            )
+            self.replay_markers.append(add_replay_marker(plot))
+            self.plots.append(plot)
+        self.plots[-1].setLabel("bottom", "Elapsed time (s)")
+        self.time_axis = TimeAxisGroup(self.plots)
 
     def set_saved_snapshots(self, snapshots):
         self.attitude_snapshots = snapshots
@@ -357,7 +398,8 @@ class AttitudePanel(QtWidgets.QWidget):
             self.replay_slider.setValue(last)
         self.replay_slider.setEnabled(len(snapshots) > 1)
         self.replay_controls.setVisible(bool(snapshots))
-        self.replay_marker.setVisible(bool(snapshots))
+        for marker in self.replay_markers:
+            marker.setVisible(bool(snapshots))
         if snapshots:
             self.show_saved_snapshot(last)
         else:
@@ -368,7 +410,8 @@ class AttitudePanel(QtWidgets.QWidget):
             return
         seconds, q = self.attitude_snapshots[index]
         self.show_quaternion(q)
-        self.replay_marker.setValue(seconds)
+        for marker in self.replay_markers:
+            marker.setValue(seconds)
         self.replay_position.setText(f"{seconds:.2f}s · {index + 1}/{len(self.attitude_snapshots)}")
 
     def show_quaternion(self, q):
@@ -393,12 +436,7 @@ class AttitudePanel(QtWidgets.QWidget):
         data = np.asarray(state.attitude_points, dtype=float)
         for axis, curve in enumerate(self.curves, 1):
             update_curve(curve, data, axis)
-        self.plot.setLabel("bottom", "Elapsed time", units="s")
-        if saved:
-            self.plot.enableAutoRange()
-        else:
-            end = max(10, data[-1, 0]) if data.size else 10
-            self.plot.setXRange(end - 10, end, padding=0)
+        self.time_axis.show_bounds(time_bounds(data), follow=not saved)
 
 
 class AttitudeControlPanel(QtWidgets.QWidget):
@@ -495,9 +533,6 @@ class ControlResponsePanel(QtWidgets.QWidget):
         self.fit_button.setToolTip("Fit the available time range and reset all Y axes")
         self.fit_button.clicked.connect(self.fit_data)
         controls.addWidget(self.fit_button)
-        self.export_button = QtWidgets.QPushButton("Export plot…")
-        self.export_button.setEnabled(False)
-        controls.addWidget(self.export_button)
         self.follow_time = QtWidgets.QCheckBox("Follow live")
         self.follow_time.setChecked(True)
         self.follow_time.setToolTip("Follow the latest 10 seconds or pause the displayed traces")
@@ -512,79 +547,81 @@ class ControlResponsePanel(QtWidgets.QWidget):
         self.data_bounds = None
         self.live = True
         self.live_segment = None
-        self.displayed_segment = None
 
         axes = ("Roll", "Pitch", "Yaw")
         colors = (*AXIS_COLORS, "#8f50aa")
+        target_pen = pg.mkPen("#D95319", width=AXIS_LINE_WIDTH)
+        measured_pen = pg.mkPen("#0072BD", width=AXIS_LINE_WIDTH)
+        request_pen = pg.mkPen("#7E2F8E", width=AXIS_LINE_WIDTH, style=QtCore.Qt.PenStyle.DashLine)
         for axis, title in enumerate(axes[:2]):
             self.add_plot(
                 0,
                 axis,
                 f"{title} angle",
                 "°",
+                legend=axis == 0,
                 attitude=(
-                    ("Target", 1 + 2 * axis, colors[axis]),
-                    ("Estimated", 2 + 2 * axis, "#333333"),
+                    ("Target", 1 + 2 * axis, target_pen, "right"),
+                    ("Estimated", 2 + 2 * axis, measured_pen, None),
                 ),
             )
 
-        self.add_plot(
-            0,
-            2,
-            "Tilt error",
-            "2 × quaternion vector",
-            attitude=(("X", 5, colors[0]), ("Y", 6, colors[1])),
-        )
         for axis, title in enumerate(axes):
             self.add_plot(
                 1,
                 axis,
                 f"{title} rate",
                 "rad/s",
-                rate=(("Setpoint", 1 + axis, colors[axis]), ("Gyro", 4 + axis, "#333333")),
-                attitude=(("Outer request", 7 + axis, "#8f50aa"),) if axis < 2 else (),
-            )
-
-        for column, (title, traces) in enumerate(
-            (
-                ("PID output", [(name, 7 + i, colors[i]) for i, name in enumerate(axes)]),
-                ("Motor thrust command", [(f"M{i + 1}", 10 + i, colors[i]) for i in range(4)]),
-                (
-                    "Allocation residual",
-                    [(name, 14 + i, colors[i]) for i, name in enumerate(axes)],
+                legend=axis == 0,
+                rate=(
+                    ("Setpoint", 1 + axis, target_pen, "right"),
+                    ("Gyro", 4 + axis, measured_pen, None),
                 ),
+                attitude=(("Outer request", 7 + axis, request_pen, "right"),) if axis < 2 else (),
             )
-        ):
-            self.add_plot(2, column, title, "normalized", rate=traces)
 
-        export_menu = QtWidgets.QMenu(self.export_button)
-        export_menu.addAction("All plots")
-        export_menu.addSeparator()
-        for index, plot in enumerate(self.plots):
-            export_menu.addAction(plot.titleLabel.text).setData(index)
-        export_menu.triggered.connect(self.export_selection)
-        self.export_button.setMenu(export_menu)
+        mixer = self.add_plot(
+            0,
+            2,
+            "Motor thrust command",
+            "normalized",
+            rate=[(f"M{i + 1}", 10 + i, color, None) for i, color in enumerate(colors)],
+        )
+        self.throttle_curve = add_throttle_curve(mixer)
 
+        self.time_axis_label = self.graph.addLabel(
+            f"{self.time_label} (s)", row=2, col=0, colspan=3, color="#333333"
+        )
         self.time_axis = TimeAxisGroup(self.plots)
         for view in self.time_axis.views:
             view.sigXRangeChanged.connect(self.pause_following)
         self.graph.scene().sigMouseMoved.connect(self.move_cursor)
 
-    def add_plot(self, row, column, title, unit, *, rate=(), attitude=()):
+    def add_plot(self, row, column, title, unit, *, rate=(), attitude=(), legend=True):
         plot = self.graph.addPlot(
             row=row, col=column, title=title, viewBox=ControlResponseViewBox()
         )
         plot.getAxis("left").setToolTip("Scroll to zoom Y · drag to pan Y")
         plot.setLabel("left", unit)
         plot.getAxis("left").enableAutoSIPrefix(False)
-        if row == 2:
-            plot.setLabel("bottom", "Control MCU time", units="s")
+        bottom = plot.getAxis("bottom")
+        bottom.enableAutoSIPrefix(False)
+        bottom.setStyle(showValues=row == 1)
         plot.showGrid(x=True, y=True, alpha=0.2)
-        plot.addLegend()
+        if legend:
+            plot.addLegend(
+                offset=(6, 6),
+                colCount=2,
+                brush=pg.mkBrush(255, 255, 255, 220),
+                labelTextColor="#333333",
+            )
         for curves, traces in ((self.rate_curves, rate), (self.attitude_curves, attitude)):
-            for name, index, color in traces:
+            for name, index, pen, step_mode in traces:
                 curve = plot.plot(
-                    name=name, pen=pg.mkPen(color, width=AXIS_LINE_WIDTH), connect="finite"
+                    name=name,
+                    pen=pg.mkPen(pen, width=AXIS_LINE_WIDTH),
+                    connect="finite",
+                    stepMode=step_mode,
                 )
                 curves.append((curve, index))
         marker = pg.InfiniteLine(angle=90, pen=pg.mkPen("#656b73", width=1))
@@ -592,6 +629,7 @@ class ControlResponsePanel(QtWidgets.QWidget):
         plot.addItem(marker, ignoreBounds=True)
         self.plots.append(plot)
         self.markers.append(marker)
+        return plot
 
     def pause_following(self, *_):
         if self.live and not self.time_axis.syncing:
@@ -605,65 +643,6 @@ class ControlResponsePanel(QtWidgets.QWidget):
         if self.live:
             self.follow_time.setChecked(False)
         self.time_axis.show_bounds(self.data_bounds, follow=False)
-
-    def plot_image(self, plot=None):
-        """Render the current graph before opening the file dialog."""
-        item = self.graph.ci if plot is None else plot
-        source = item.sceneBoundingRect()
-        title = "Control Response" if plot is None else plot.titleLabel.text
-        first, last = self.time_axis.views[0].viewRange()[0]
-        segment = f"Segment {self.displayed_segment}  ·  "
-        context = f"{segment}{self.time_label} {first:.3f} to {last:.3f} s"
-
-        scale = 3
-        margin = 12
-        image = QtGui.QImage(
-            scale * math.ceil(source.width() + 2 * margin),
-            scale * math.ceil(source.height() + 2 * margin),
-            QtGui.QImage.Format.Format_RGB32,
-        )
-        image.fill(QtGui.QColor("white"))
-        painter = QtGui.QPainter(image)
-        try:
-            painter.scale(scale, scale)
-            painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
-            target = QtCore.QRectF(margin, margin, source.width(), source.height())
-            painter.setClipRect(target)
-            self.graph.scene().render(painter, target, source)
-        finally:
-            painter.end()
-        image.setText("Title", title)
-        image.setText("Description", context)
-        return image
-
-    def export_selection(self, action):
-        if self.data_bounds is None:
-            return
-        index = action.data()
-        image = self.plot_image(self.plots[index] if index is not None else None)
-        title = image.text("Title").lower().replace(" ", "-")
-        name = f"segment-{self.displayed_segment}-{title}.png"
-        dialog = QtWidgets.QFileDialog(self, "Export plot")
-        dialog.setAcceptMode(QtWidgets.QFileDialog.AcceptMode.AcceptSave)
-        dialog.setNameFilter("PNG (*.png)")
-        dialog.setDefaultSuffix("png")
-        dialog.selectFile(name)
-        accepted = dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted
-        path = dialog.selectedFiles()[0] if accepted else None
-        dialog.deleteLater()
-        if not path:
-            return
-        output = QtCore.QSaveFile(path)
-        if not output.open(QtCore.QIODevice.OpenModeFlag.WriteOnly):
-            error = output.errorString()
-        elif not image.save(output, "PNG"):
-            output.cancelWriting()
-            error = "Could not encode the PNG image."
-        elif output.commit():
-            return
-        else:
-            error = output.errorString()
-        QtWidgets.QMessageBox.warning(self, "Export failed", error)
 
     def clear_cursor(self):
         for marker in self.markers:
@@ -685,14 +664,13 @@ class ControlResponsePanel(QtWidgets.QWidget):
                     break
         self.clear_cursor()
 
-    def update_response(self, state, now=None, *, saved_segment=None):
+    def update_response(self, state, now=None, *, throttle=()):
         config = getattr(state, "config", None) or {}
         simulation = config.get("source") == "mujoco"
         time_label = "Simulation time" if simulation else "MCU time"
         if time_label != self.time_label:
             self.time_label = time_label
-            for plot in self.plots:
-                plot.setLabel("bottom", time_label, units="s")
+            self.time_axis_label.setText(f"{time_label} (s)")
         was_live = self.live
         self.live = now is not None
         self.follow_time.setVisible(self.live)
@@ -703,12 +681,12 @@ class ControlResponsePanel(QtWidgets.QWidget):
         if not self.live or self.follow_time.isChecked():
             rate = np.asarray(state.rate_points, dtype=float)
             attitude = np.asarray(state.attitude_control_points, dtype=float)
+            throttle = np.asarray(throttle, dtype=float)
             for curves, data in ((self.rate_curves, rate), (self.attitude_curves, attitude)):
                 for curve, column in curves:
                     update_curve(curve, data, column)
-            self.data_bounds = time_bounds(rate, attitude)
-            self.displayed_segment = state.segment if self.live else saved_segment
-            self.export_button.setEnabled(self.data_bounds is not None)
+            update_curve(self.throttle_curve, throttle, 1)
+            self.data_bounds = time_bounds(rate, attitude, throttle)
             self.time_axis.show_bounds(self.data_bounds, follow=self.live)
         cursor = self.markers[0]
         if (
@@ -745,276 +723,150 @@ class ControlResponsePanel(QtWidgets.QWidget):
         self.status.setText(f"Attitude control · {attitude_status}    Rate · {rate_status}{paused}")
 
 
-# Nominal channel endpoints used by firmware/drone/App/Inc/app_command.h.
-RC_MIN, RC_CENTER, RC_MAX = 172, 992, 1811
-RC_SCALE_LABEL = f"CH1–CH4 scale {RC_MIN}–{RC_MAX} · center {RC_CENTER} · raw values"
-
-
-def stick_position(raw):
-    value = min(RC_MAX, max(RC_MIN, raw))
-    span = RC_CENTER - RC_MIN if value < RC_CENTER else RC_MAX - RC_CENTER
-    return 0.5 + 0.5 * (value - RC_CENTER) / span
-
-
-class ChannelStick(QtWidgets.QWidget):
-    """Read-only XY display of two raw channels."""
-
-    def __init__(self, horizontal, vertical, horizontal_name, vertical_name):
-        super().__init__()
-        self.horizontal, self.vertical = horizontal, vertical
-        self.horizontal_name, self.vertical_name = horizontal_name, vertical_name
-        self.values = None
-        self.active = False
-        self.setMinimumSize(150, 160)
-        self.setSizePolicy(
-            QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding
-        )
-
-    def set_channels(self, values, active):
-        self.values, self.active = values, active
-        self.update()
-
-    def paintEvent(self, event):
-        painter = QtGui.QPainter(self)
-        painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
-        palette = self.palette()
-        color = palette.color(QtGui.QPalette.ColorRole.Text)
-        if not self.active:
-            color.setAlpha(100)
-        painter.setPen(QtGui.QPen(color, 1))
-        side = max(1, min(self.width() - 28, self.height() - 60))
-        box = QtCore.QRectF((self.width() - side) / 2, 12, side, side)
-        painter.drawRect(box)
-        painter.drawLine(
-            QtCore.QPointF(box.center().x(), box.top()),
-            QtCore.QPointF(box.center().x(), box.bottom()),
-        )
-        painter.drawLine(
-            QtCore.QPointF(box.left(), box.center().y()),
-            QtCore.QPointF(box.right(), box.center().y()),
-        )
-        label = (
-            f"{self.horizontal_name} CH{self.horizontal} ↔ / "
-            f"{self.vertical_name} CH{self.vertical} ↕"
-        )
-        if self.values is not None:
-            x, y = self.values
-            point = QtCore.QPointF(
-                box.left() + stick_position(x) * side,
-                box.bottom() - stick_position(y) * side,
-            )
-            painter.setBrush(color)
-            painter.drawEllipse(point, 6, 6)
-            label += f"\n{x} / {y}"
-        else:
-            label += "\n— / —"
-        painter.drawText(
-            QtCore.QRectF(0, box.bottom() + 6, self.width(), 42),
-            QtCore.Qt.AlignmentFlag.AlignCenter,
-            label,
-        )
-
-
 class ReceiverPanel(QtWidgets.QWidget):
-    SWITCH_COLORS = {
-        "—": "#edf0f4",
-        "LOW": "#e2e8f0",
-        "MIDDLE": "#cde5fc",
-        "HIGH": "#cdeed9",
-    }
+    SWITCH_NAMES = ("SA", "SB", "SC", "SD")
+    SWITCH_OFFSETS = (9, 6, 3, 0)
+    SWITCH_COLORS = ("#246bc1", "#c35a16", "#218739", "#7e2f8e")
+
+    @staticmethod
+    def switch_levels(sample):
+        if isinstance(sample, RcCompact):
+            flags = sample.flags
+            return (2 * bool(flags & 2), 2 * bool(flags & 4), (flags >> 3) & 3, (flags >> 5) & 3)
+        low = (RC_MIN + RC_CENTER) // 2
+        high = (RC_CENTER + RC_MAX + 1) // 2
+        # Legacy records carry the raw CH5/CH7/CH6/CH8 switch inputs.
+        return tuple(
+            int(raw > low) + int(raw >= high)
+            for raw in (sample[8], sample[10], sample[9], sample[11])
+        )
 
     def __init__(self):
         super().__init__()
         layout = QtWidgets.QVBoxLayout(self)
         self.rc_status = QtWidgets.QLabel("RC: waiting for data")
         layout.addWidget(self.rc_status)
-        self.switches = QtWidgets.QWidget()
-        self.switch_layout = QtWidgets.QGridLayout(self.switches)
-        self.switch_layout.setContentsMargins(0, 0, 0, 0)
-        self.switch_layout.setHorizontalSpacing(12)
-        self.switch_layout.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
-        self.switch_columns = 0
-        self.switch_boxes, self.switch_values = [], []
-        for name, description in (
-            ("SA", "CH5 · Arm request"),
-            ("SB", "CH7 · Calibration request"),
-            ("SC", "CH6 · Mode switch"),
-            ("SD", "CH8 · Telemetry"),
-        ):
-            box = QtWidgets.QWidget()
-            box.setToolTip(description)
-            box_layout = QtWidgets.QHBoxLayout(box)
-            box_layout.setContentsMargins(0, 0, 0, 0)
-            box_layout.addWidget(QtWidgets.QLabel(name))
-            value = QtWidgets.QLabel()
-            value.setAccessibleName(f"{name} · {description}")
-            value.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-            font = value.font()
-            font.setBold(True)
-            value.setFont(font)
-            width = max(
-                value.fontMetrics().horizontalAdvance(state) for state in self.SWITCH_COLORS
-            )
-            value.setMinimumWidth(width + 12)
-            box_layout.addWidget(value)
-            self.switch_boxes.append(box)
-            self.switch_values.append(value)
-        self.switches.hide()
-        layout.addWidget(self.switches)
         body = QtWidgets.QHBoxLayout()
         layout.addLayout(body, 1)
-        self.stick_group = QtWidgets.QWidget()
-        stick_layout = QtWidgets.QHBoxLayout(self.stick_group)
-        stick_layout.setContentsMargins(0, 0, 0, 0)
-        # Jumper T20 DA-Drone channel mapping: firmware/Jumper-T20/README.md.
-        self.sticks = [
-            ChannelStick(4, 3, "Yaw", "Throttle"),
-            ChannelStick(1, 2, "Roll", "Pitch"),
-        ]
-        for stick in self.sticks:
-            stick_layout.addWidget(stick)
-        body.addWidget(self.stick_group, 1)
-        self.bar_group = QtWidgets.QWidget()
-        grid = self.bar_layout = QtWidgets.QGridLayout(self.bar_group)
-        grid.setContentsMargins(0, 0, 0, 0)
-        body.addWidget(self.bar_group, 1)
-        self.rc_bars, self.channel_labels = [], []
-        for i in range(16):
-            bar = QtWidgets.QProgressBar()
-            minimum, maximum = (RC_MIN, RC_MAX) if i < 4 else (0, 2047)
-            bar.setRange(minimum, maximum)
-            bar.setFormat("—")
-            label = QtWidgets.QLabel(f"CH{i + 1}")
-            grid.addWidget(label, i % 8, (i // 8) * 2)
-            grid.addWidget(bar, i % 8, (i // 8) * 2 + 1)
-            self.channel_labels.append(label)
-            self.rc_bars.append(bar)
-        self.rc_snapshots = []
-        self.replay_controls = QtWidgets.QWidget()
-        replay_layout = QtWidgets.QHBoxLayout(self.replay_controls)
-        replay_layout.setContentsMargins(0, 0, 0, 0)
-        self.replay_slider = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
-        self.replay_slider.setAccessibleName("Saved receiver snapshot")
-        self.replay_slider.valueChanged.connect(self.show_saved_snapshot)
-        self.replay_position = QtWidgets.QLabel()
-        replay_layout.addWidget(self.replay_slider, 1)
-        replay_layout.addWidget(self.replay_position)
-        self.replay_controls.hide()
-        layout.addWidget(self.replay_controls)
-        self.details = QtWidgets.QLabel(RC_SCALE_LABEL)
-        self.details.setWordWrap(True)
-        self.details.setSizePolicy(
-            QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred
+        self.graph = pg.GraphicsLayoutWidget()
+        self.graph.setBackground("w")
+        body.addWidget(self.graph, 1)
+        sticks = self.graph.addPlot(row=0, col=0)
+        self.throttle_plot = self.graph.addPlot(row=1, col=0, title="CH3 · Throttle")
+        switches = self.graph.addPlot(row=2, col=0)
+        switches.setMinimumHeight(120)
+        switches.setMaximumHeight(155)
+        self.plots = [sticks, self.throttle_plot, switches]
+        for plot in self.plots:
+            plot.getAxis("left").setWidth(96)
+            plot.getAxis("bottom").enableAutoSIPrefix(False)
+            plot.getAxis("bottom").setStyle(showValues=plot is switches)
+            plot.showGrid(x=True, y=plot is not switches, alpha=0.2)
+        for plot in (sticks, self.throttle_plot):
+            plot.setLabel("left", "Raw CRSF")
+            plot.getAxis("left").enableAutoSIPrefix(False)
+            plot.setYRange(0, 2047, padding=0)
+        sticks.addLegend(
+            offset=(6, 6),
+            colCount=3,
+            brush=pg.mkBrush(255, 255, 255, 220),
+            labelTextColor="#333333",
         )
-        layout.addWidget(self.details)
-        self.channel_count = 16
-        self.wide = None
-        self.update_responsive()
+        stick_names = ("CH1 · Roll", "CH2 · Pitch", "CH4 · Yaw")
+        self.curves = [
+            self.plot_step(sticks, color, name) for name, color in zip(stick_names, AXIS_COLORS)
+        ]
+        self.curves.insert(2, self.plot_step(self.throttle_plot, "#303030"))
 
-    def set_saved_snapshots(self, snapshots):
-        self.rc_snapshots = snapshots
-        self.replay_slider.blockSignals(True)
-        self.replay_slider.setRange(0, max(0, len(snapshots) - 1))
-        self.replay_slider.setValue(max(0, len(snapshots) - 1))
-        self.replay_slider.setEnabled(len(snapshots) > 1)
-        self.replay_slider.blockSignals(False)
-        self.replay_controls.setVisible(bool(snapshots))
-        if snapshots:
-            self.show_saved_snapshot(self.replay_slider.value())
-        else:
-            self.replay_position.clear()
+        switches.setYRange(-0.5, 11.5, padding=0)
+        switches.getViewBox().setMouseEnabled(y=False)
+        switch_axis = switches.getAxis("left")
+        switch_axis.setToolTip(
+            "SA · Arm request / SB · Calibration / SC · Flight mode / SD · Telemetry"
+        )
+        switch_axis.setTicks(
+            [[(offset + 1, name) for name, offset in zip(self.SWITCH_NAMES, self.SWITCH_OFFSETS)]]
+        )
+        for level in (2.5, 5.5, 8.5):
+            separator = pg.InfiniteLine(pos=level, angle=0, pen=pg.mkPen("#d6dce4"))
+            switches.addItem(separator, ignoreBounds=True)
+        self.switch_curves = [self.plot_step(switches, color) for color in self.SWITCH_COLORS]
+        switches.setLabel("bottom", "Elapsed time (s)")
+        self.time_axis = TimeAxisGroup(self.plots)
+        self.last_history_snapshot = None
 
-    def show_saved_snapshot(self, index):
-        if not self.rc_snapshots:
+        self.bar_group = QtWidgets.QWidget()
+        grid = QtWidgets.QGridLayout(self.bar_group)
+        grid.setContentsMargins(0, 0, 0, 0)
+        body.addWidget(self.bar_group)
+        self.bar_group.hide()
+        self.rc_bars = []
+        for index in range(12):
+            bar = QtWidgets.QProgressBar()
+            bar.setRange(0, 2047)
+            bar.setFormat("—")
+            col, row = divmod(index, 6)
+            grid.addWidget(QtWidgets.QLabel(f"CH{index + 5}"), row, col * 2)
+            grid.addWidget(bar, row, col * 2 + 1)
+            self.rc_bars.append(bar)
+
+    @staticmethod
+    def plot_step(plot, color, name=None):
+        return plot.plot(
+            name=name,
+            pen=pg.mkPen(color, width=AXIS_LINE_WIDTH),
+            connect="finite",
+            stepMode="right",
+        )
+
+    def update_history(self, snapshots, *, saved=False):
+        latest = snapshots[-1] if snapshots else None
+        if not saved and latest is self.last_history_snapshot:
             return
-        seconds, sample = self.rc_snapshots[index]
-        self.update_sample(sample, 0, True, saved=True)
-        self.replay_position.setText(f"{seconds:.2f}s · {index + 1}/{len(self.rc_snapshots)}")
-
-    def update_responsive(self):
-        switch_columns = 4 if self.width() >= 480 else 2
-        if switch_columns != self.switch_columns:
-            self.switch_columns = switch_columns
-            for index, box in enumerate(self.switch_boxes):
-                row, column = divmod(index, switch_columns)
-                self.switch_layout.addWidget(box, row, column)
-
-        wide = self.width() >= 850 and self.height() >= 280
-        self.stick_group.setVisible(wide)
-        if wide != self.wide:
-            self.wide = wide
-            start, rows = (4, 6) if wide else (0, 8)
-            for index in range(start, 16):
-                row, col = (index - start) % rows, ((index - start) // rows) * 2
-                self.bar_layout.addWidget(self.channel_labels[index], row, col)
-                self.bar_layout.addWidget(self.rc_bars[index], row, col + 1)
-        self.bar_group.setVisible(not wide or self.channel_count > 4)
-        for index, (label, bar) in enumerate(zip(self.channel_labels, self.rc_bars)):
-            visible = index < self.channel_count and (index >= 4 or not wide)
-            label.setVisible(visible)
-            bar.setVisible(visible)
-        self.details.setVisible(self.width() >= 600 and self.height() >= 300)
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self.update_responsive()
+        self.last_history_snapshot = latest
+        points = []
+        previous_seq = None
+        gap = (np.nan,) * 8
+        for seconds, sample in snapshots:
+            seq = sample[0]
+            compact = isinstance(sample, RcCompact)
+            connected = sample.flags & 1 if compact else sample[3]
+            if previous_seq is not None and (seq - previous_seq) % 2**32 > 1:
+                points.append((seconds, *gap))
+            channels = sample[3:7] if compact else sample[4:8]
+            if connected:
+                levels = self.switch_levels(sample)
+                traces = tuple(offset + level for offset, level in zip(self.SWITCH_OFFSETS, levels))
+                points.append((seconds, *channels, *traces))
+            else:
+                points.append((seconds, *gap))
+            previous_seq = seq
+        data = np.asarray(points, dtype=float)
+        for column, curve in enumerate((*self.curves, *self.switch_curves), 1):
+            update_curve(curve, data, column)
+        self.time_axis.show_bounds(time_bounds(data), follow=not saved, fit_y=False)
 
     def update_sample(self, sample, age, data_connected, saved=False):
         if sample is None:
             self.rc_status.setText(
                 "No saved RC in this segment" if saved else "RC: waiting for data"
             )
-            self.details.setText(RC_SCALE_LABEL)
-            self.switches.hide()
-            for bar in self.rc_bars:
-                bar.reset()
-                bar.setFormat("—")
-                bar.setEnabled(False)
-            for stick in self.sticks:
-                stick.set_channels(None, False)
+            self.bar_group.hide()
             return
         live = age < 0.5 and data_connected
         compact = isinstance(sample, RcCompact)
         if compact:
-            flags = sample.flags
-            connected = bool(flags & 1)
-            channels = sample[3:-1]
-            states = ("—",) * 4
-            if live and connected:
-                positions = ("LOW", "MIDDLE", "HIGH")
-                states = (
-                    "HIGH" if flags & 2 else "LOW",
-                    "HIGH" if flags & 4 else "LOW",
-                    positions[(flags >> 3) & 3],
-                    positions[(flags >> 5) & 3],
-                )
-            for label, state in zip(self.switch_values, states):
-                if label.text() != state:
-                    label.setText(state)
-                    label.setStyleSheet(
-                        f"background-color: {self.SWITCH_COLORS[state]}; color: #152238;"
-                        " border-radius: 4px; padding: 2px 6px;"
-                    )
+            connected = bool(sample.flags & 1)
         else:
-            _, _, _, connected, *channels = sample
-        self.switches.setVisible(compact)
-        if len(channels) != self.channel_count:
-            self.channel_count = len(channels)
-            self.update_responsive()
-        self.switches.setEnabled(live and bool(connected))
+            connected = bool(sample[3])
+        self.bar_group.setVisible(not compact)
         state = ("connected" if connected else "disconnected") if live else "telemetry stale"
         self.rc_status.setText(f"Saved RC: {state}" if saved else f"RC: {state}")
-        freshness = "saved" if saved else f"age {age:.1f}s"
-        self.details.setText(f"{RC_SCALE_LABEL} · {freshness}")
-        for bar, value in zip(self.rc_bars, channels):
-            bar.setValue(min(bar.maximum(), max(bar.minimum(), value)))
-            bar.setFormat(str(value))
-            bar.setEnabled(live and bool(connected))
-        for stick in self.sticks:
-            stick.set_channels(
-                (channels[stick.horizontal - 1], channels[stick.vertical - 1]),
-                live and bool(connected),
-            )
+        if not compact:
+            for bar, value in zip(self.rc_bars, sample[8:]):
+                bar.setValue(value)
+                bar.setFormat(str(value))
+                bar.setEnabled(live and connected)
 
 
 class StatsLabel(QtWidgets.QLabel):

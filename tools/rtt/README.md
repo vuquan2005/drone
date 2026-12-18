@@ -129,37 +129,55 @@ trong **Recording options → Save folder**, mặc định là
 `experiments/raw/telemetry`.
 
 Viewer hiển thị log có filter, IMU, receiver và rate/mixer. IMU hiển thị
-m/s² và rad/s trong hệ thân FRD. Với firmware mới, receiver hiển thị bốn
-trục CH1–CH4 trên thang danh định 172–1811, với tâm hình cần gạt ở 992.
-Nhãn hiển thị giá trị raw CRSF cùng trạng thái cần gạt SA/SB/SC/SD.
-Bản ghi RC cũ vẫn hiển thị đủ CH1–CH16. `connected` phản ánh tuổi frame RC
+m/s² và rad/s trong hệ thân FRD. Tab **Receiver · RC** gộp roll, pitch và
+yaw trên một đồ thị raw CRSF, với mức ga ở đồ thị bên dưới. SA–SD dùng
+chung một đồ thị, mỗi công tắc có một hàng và một màu riêng. Nét bậc
+thang biểu diễn trạng thái LOW/MIDDLE/HIGH. Viewer lấy
+trạng thái từ cờ của bản ghi compact hoặc suy ra từ kênh raw của bản ghi
+RC cũ, đồng thời hiển thị các giá trị CH5–CH16 cho bản ghi cũ. Các đường
+dùng chung thời gian kể từ mẫu RC đầu phiên và ngắt khi thiếu snapshot
+hoặc mất kết nối RC. `connected` phản ánh tuổi frame RC
 hợp lệ, còn `telemetry stale`
-chỉ báo snapshot cũ hoặc TCP DATA ngắt. Tab **Rate · FRD** nhận snapshot
-20 Hz, không phải mọi bước PID. Tab **Attitude** hiển thị mô hình quadrotor với ba trục thân và đồ thị roll, pitch
-và yaw tương đối từ quaternion Mahony (tối đa 20 Hz). Bản ghi
+chỉ báo snapshot cũ hoặc TCP DATA ngắt. Chế độ **Rate · FRD** trong
+**Control Response** nhận snapshot 20 Hz, không phải mọi bước PID. Tab
+**Attitude** hiển thị mô hình quadrotor với ba trục thân và ba đồ thị riêng
+cho roll, pitch và yaw tương đối từ quaternion Mahony (tối đa 20 Hz).
+Ba đồ thị Attitude dùng chung trục thời gian và đánh dấu cùng mẫu khi
+kéo thanh xem lại. Bản ghi
 `attitude_*.csv` lưu quaternion gốc để xem lại. **Diagnostics** hiển thị counter host, MCU
 và lỗi ghi; tốc độ nhận host không phải phép đo chính xác tần số lấy mẫu.
 
-Tab **Attitude Control** hiển thị góc đặt và góc ước lượng roll/pitch, sai số
-nghiêng X/Y trong hệ thân và tốc độ góc lệnh trước giới hạn rate. Với SC
+Trong **Control Response**, chọn **Attitude Control** để xem góc đặt và
+góc ước lượng roll/pitch, sai số nghiêng X/Y trong hệ thân và tốc độ góc
+lệnh trước giới hạn rate. Với SC
 MIDDLE/HIGH, firmware thử gửi một bản tin cho mỗi lần tính vòng attitude
 (danh định 100 Hz). Đồ thị dùng thời gian MCU, ngắt nét khi thiếu số thứ tự
 hoặc khoảng cách giữa hai bản tin vượt 50 ms. Bản ghi `attitude_control_*.csv` hỗ trợ xem
 lại trong viewer.
 
-Tab **Control Response** đặt góc đặt và góc ước lượng, sai số nghiêng,
-tốc độ góc yêu cầu từ vòng ngoài, setpoint và gyro của vòng rate, đầu ra
-PID, lệnh lực đẩy M1–M4 và phần dư phân bổ trên cùng trục thời gian MCU.
+Chế độ **Overview** trong **Control Response** đặt góc đặt và góc ước
+lượng roll/pitch, tốc độ góc yêu cầu từ vòng ngoài, setpoint và gyro của
+vòng rate, cùng lệnh lực
+đẩy M1–M4 và mức ga trên một trục thời gian. Xem sai số nghiêng trong
+**Attitude Control**, đầu ra PID và phần dư phân bổ trong **Rate · FRD**.
+Nhãn thời gian nằm dưới hàng cuối. Các ô góc roll/pitch dùng chung chú
+giải, và các ô tốc độ góc cũng dùng chung chú giải. Tín hiệu đặt và tốc
+độ góc yêu cầu được vẽ theo bậc thang, dừng nét ở khoảng thiếu dữ liệu.
 Di chuột trên một đồ thị để đánh dấu cùng thời điểm trên toàn bộ tab.
 Cuộn hoặc kéo trong vùng đồ thị để chỉnh trục thời gian của cả tab. Thao
 tác trực tiếp trên trục tung chỉ chỉnh trục đó. **Fit data** đưa các trục
 về khung dữ liệu đang hiển thị. Khi xem live, chỉnh trục thời gian sẽ giữ
 nguyên dữ liệu trên màn hình để xem kỹ. Bật **Follow live** để trở lại 10
 giây gần nhất. Trạng thái ở đầu tab báo riêng khi một trong hai luồng
-thiếu dữ liệu hoặc đã cũ. Chọn **Export plot…** để lưu cả tab hoặc một đồ
-thị thành PNG ở kích thước gấp ba lần khung hiển thị. Ảnh giữ khung X/Y,
-chú giải và dấu con trỏ đang hiện. Số segment và khoảng thời gian MCU
-được lưu trong metadata PNG.
+thiếu dữ liệu hoặc đã cũ. Để tạo PDF từ dữ liệu đã ghi, dùng
+[CLI vẽ một phiên](../README.md#vẽ-một-phiên-dữ-liệu) và chọn segment,
+khoảng thời gian cùng nhóm tín hiệu cần vẽ.
+
+Các ô **Mixer thrust** và **Motor thrust command** vẽ **Throttle input**
+bằng nét đứt trên cùng thang 0–1 với M1–M4. Với STM32, mức ga là vị trí
+CH3 quy đổi từ 172–1811 và căn theo đồng hồ MCU. Với MuJoCo, viewer dùng
+cột `throttle` của phiên đã ghi. Đường ga ngắt khi mất kết nối RC, thiếu
+snapshot RC hoặc phiên MuJoCo ghi sự kiện dừng.
 
 Mở **Recording options**, chọn thư mục và **Start recording**; có thể bật
 **Save raw hex**. Hoặc chạy:

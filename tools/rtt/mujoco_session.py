@@ -69,13 +69,21 @@ def read_mujoco_session(path):
                 last_time[segment] = stamp
                 if segment not in segments:
                     state = TelemetryState()
-                    state.rc_snapshots = []
+                    state.simulation_throttle_points = []
                     state.series.points = deque()
                     state.rate_points = deque()
                     state.attitude_control_points = deque()
                     state.config = {"source": "mujoco", "attitude_feedback": bool(tilt_columns)}
                     segments[segment] = state
                 state = segments[segment]
+                if row.get("throttle"):
+                    throttle = float(row["throttle"])
+                    if not 0 <= throttle <= 1:
+                        raise ValueError("throttle must be in [0, 1]")
+                    sample_time = int(row["pid_sample_us"] or stamp) / 1e6
+                    state.simulation_throttle_points.append((sample_time, throttle))
+                elif "throttle" in row and row["event"]:
+                    state.simulation_throttle_points.append((stamp / 1e6, math.nan))
                 if imu_columns and any(row[name] for name in IMU_FIELDS):
                     state.series.points.append((stamp / 1e6, *_values(row, IMU_FIELDS)))
                     state.series.received += 1

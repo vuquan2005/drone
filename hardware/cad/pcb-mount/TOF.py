@@ -1,6 +1,7 @@
 """TOF sensor mount for the F450 bottom plate. Dimensions are in millimetres."""
 
 import argparse
+from math import radians, tan
 from pathlib import Path
 
 from build123d import (
@@ -43,16 +44,30 @@ PCB_SIDE_CLEARANCE = 0.15
 PCB_THICKNESS_CLEARANCE = 0.15
 PCB_SEAT_Y = HALF_LENGTH + 2.9  # Keeps the board at the established optical height.
 PCB_REAR_CLEARANCE = 1.5
+# The six through-holes face the insertion mouth (+Z in tray coordinates).
+HEADER_PIN_COUNT = 6
+HEADER_PITCH = 2.54
+HEADER_EDGE_SETBACK = 1.5  # Approximate distance from the PCB edge to the hole centres.
+WIRE_CLEARANCE = 1.5  # Beyond the outer pin centres and toward the PCB centre.
 SENSOR_HEIGHT = 1.0
 SENSOR_WIDTH = 4.4
+SENSOR_DEPTH = 2.4
+SENSOR_OFFSET_Z = -1.6  # From the PCB centre toward the edge opposite the header.
 OPTIC_LOCAL_Y = PCB_SEAT_Y + PCB_THICKNESS + SENSOR_HEIGHT
 OPTICAL_PANEL_THICKNESS = 1.2
 COMPONENT_CHANNEL_WIDTH = PCB_BODY_WIDTH + 1.0
 INSERTION_COMPONENT_CLEARANCE = 0.25
 OPTICAL_PANEL_INSIDE_Y = OPTIC_LOCAL_Y + INSERTION_COMPONENT_CLEARANCE
 OPTICAL_PANEL_OUTSIDE_Y = OPTICAL_PANEL_INSIDE_Y + OPTICAL_PANEL_THICKNESS
-OPTICAL_OPENING_WIDTH = 9.0
-OPTICAL_OPENING_DEPTH = 6.0
+# VL53L0X datasheet DS11555 specifies a full system field of view of 25 degrees.
+# Project from the entire package face to cover the emitter and receiver.
+OPTICAL_FOV_DEG = 25.0
+OPTICAL_EDGE_CLEARANCE = 1.0  # Per side, for placement and print variation.
+OPTICAL_OPENING_MARGIN = OPTICAL_EDGE_CLEARANCE + (OPTICAL_PANEL_OUTSIDE_Y - OPTIC_LOCAL_Y) * tan(
+    radians(OPTICAL_FOV_DEG / 2)
+)
+OPTICAL_OPENING_WIDTH = SENSOR_WIDTH + 2 * OPTICAL_OPENING_MARGIN
+OPTICAL_OPENING_DEPTH = SENSOR_DEPTH + 2 * OPTICAL_OPENING_MARGIN
 HOUSING_WIDTH = ARM_OUTSIDE_WIDTH
 HOUSING_DEPTH = PCB_DEPTH + 2 * (PCB_SIDE_CLEARANCE + WALL)
 SHROUD_WALL = 1.3
@@ -111,7 +126,7 @@ def build_yoke() -> Part:
 
 
 def build_tray(yoke: Part) -> Part:
-    """Cut the same slot and component channels through the mouth and the yoke."""
+    """Cut the board slot, component channels, wire exit and optical window."""
     slot_width = PCB_WIDTH + 2 * PCB_SIDE_CLEARANCE
     slot_depth = PCB_DEPTH + 2 * PCB_SIDE_CLEARANCE
     tray_center_z = PART_HEIGHT / 2
@@ -124,6 +139,10 @@ def build_tray(yoke: Part) -> Part:
     board_slot_height = seat_top - retainer_y
     channel_height = OPTICAL_PANEL_INSIDE_Y - seat_top
     outer_height = OPTICAL_PANEL_OUTSIDE_Y - HALF_LENGTH
+    header_z = tray_center_z + PCB_DEPTH / 2 - HEADER_EDGE_SETBACK
+    wire_start_z = header_z - WIRE_CLEARANCE
+    wire_end_z = tray_center_z + HOUSING_DEPTH / 2
+    wire_width = (HEADER_PIN_COUNT - 1) * HEADER_PITCH + 2 * WIRE_CLEARANCE
 
     tray = yoke + Pos(0, HALF_LENGTH + outer_height / 2, tray_center_z) * Box(
         HOUSING_WIDTH, outer_height, HOUSING_DEPTH
@@ -134,12 +153,17 @@ def build_tray(yoke: Part) -> Part:
     tray -= Pos(0, rear_channel_bottom + rear_channel_height / 2, cut_center_z) * Box(
         COMPONENT_CHANNEL_WIDTH, rear_channel_height, cut_depth
     )
+    # The rear of the board faces up after assembly. Open the roof above the
+    # header all the way to the mouth so soldered wires can slide in with the PCB.
+    tray -= Pos(0, (HALF_LENGTH + retainer_y) / 2, (wire_start_z + wire_end_z) / 2) * Box(
+        wire_width, retainer_y - HALF_LENGTH, wire_end_z - wire_start_z
+    )
     tray -= Pos(0, seat_top + channel_height / 2, cut_center_z) * Box(
         COMPONENT_CHANNEL_WIDTH, channel_height, cut_depth
     )
-    tray -= Pos(0, OPTICAL_PANEL_INSIDE_Y + OPTICAL_PANEL_THICKNESS / 2, tray_center_z) * Box(
-        OPTICAL_OPENING_WIDTH, OPTICAL_PANEL_THICKNESS, OPTICAL_OPENING_DEPTH
-    )
+    tray -= Pos(
+        0, OPTICAL_PANEL_INSIDE_Y + OPTICAL_PANEL_THICKNESS / 2, tray_center_z + SENSOR_OFFSET_Z
+    ) * Box(OPTICAL_OPENING_WIDTH, OPTICAL_PANEL_THICKNESS, OPTICAL_OPENING_DEPTH)
     return tray
 
 
@@ -195,11 +219,12 @@ def tray_preview(mount: Part) -> tuple:
 
     # VL53L0X package envelope. The optic faces away from the PCB and tray floor.
     chip_base_y = PCB_SEAT_Y + PCB_THICKNESS
-    sensor = Pos(0, chip_base_y + SENSOR_HEIGHT / 2, center_z) * Box(
-        SENSOR_WIDTH, SENSOR_HEIGHT, 2.4
+    sensor_z = center_z + SENSOR_OFFSET_Z
+    sensor = Pos(0, chip_base_y + SENSOR_HEIGHT / 2, sensor_z) * Box(
+        SENSOR_WIDTH, SENSOR_HEIGHT, SENSOR_DEPTH
     )
     sensor.label = "VL53L0X optical face (reference)"
-    axis = Edge.make_line((0, OPTIC_LOCAL_Y, center_z), (0, OPTIC_LOCAL_Y + 25, center_z))
+    axis = Edge.make_line((0, OPTIC_LOCAL_Y, sensor_z), (0, OPTIC_LOCAL_Y + 25, sensor_z))
     axis.label = "Downward ranging axis"
 
     position = tray_position()

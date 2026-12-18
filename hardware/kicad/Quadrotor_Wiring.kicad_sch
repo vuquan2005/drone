@@ -2930,6 +2930,193 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "DA_Drone:ToF_GY530"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at 0 19.05 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+				)
+			)
+			(property "Value" "Module ToF GY530"
+				(at 0 15.24 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 2 2)
+					)
+				)
+			)
+			(property "Footprint" "DA_Drone:GY530_Module_1x06_P2.54mm"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "GY530 time-of-flight distance sensor module, I2C, 6 pins."
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "ToF_GY530_0_1"
+				(rectangle
+					(start -15.24 12.7)
+					(end 15.24 -12.7)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "ToF_GY530_1_1"
+				(pin power_in line
+					(at -20.32 8.89 0)
+					(length 5.08)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at -20.32 6.35 0)
+					(length 5.08)
+					(name "GND"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -20.32 1.27 0)
+					(length 5.08)
+					(name "SCL"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at -20.32 -1.27 0)
+					(length 5.08)
+					(name "SDA"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+				)
+				(pin open_collector line
+					(at -20.32 -6.35 0)
+					(length 5.08)
+					(name "GPIO1"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -20.32 -8.89 0)
+					(length 5.08)
+					(name "XSHUT"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.016 1.016)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:C"
 			(pin_numbers
 				(hide yes)
@@ -3887,6 +4074,10 @@
 		(uuid "2965197e-2fe7-5f89-9cc6-17dc378bfdce")
 	)
 	(no_connect
+		(at 181.61 209.55)
+		(uuid "2a454374-23ee-49bc-8b70-901e46df3134")
+	)
+	(no_connect
 		(at 129.54 58.42)
 		(uuid "2aee8753-ecc7-5bb2-b4b8-ab3569a9a81e")
 	)
@@ -3975,10 +4166,6 @@
 		(uuid "69838453-f0b2-51b3-aeeb-52a73d478829")
 	)
 	(no_connect
-		(at 55.88 111.76)
-		(uuid "69edce70-12dd-57ca-9aee-0a9c4c4fe79a")
-	)
-	(no_connect
 		(at 129.54 111.76)
 		(uuid "6a24c8fc-d00d-52fd-8419-355549db9001")
 	)
@@ -3999,10 +4186,6 @@
 		(uuid "7761684b-c58c-5948-ba79-caa70bf94353")
 	)
 	(no_connect
-		(at 55.88 114.3)
-		(uuid "7b4a0bab-7881-5ade-83c8-e978b20a785f")
-	)
-	(no_connect
 		(at 129.54 104.14)
 		(uuid "7dc7ec90-3f73-5b31-b3af-79eb9fc99c43")
 	)
@@ -4013,6 +4196,10 @@
 	(no_connect
 		(at 129.54 134.62)
 		(uuid "811b6f64-48e2-579b-8175-f00856e25208")
+	)
+	(no_connect
+		(at 181.61 212.09)
+		(uuid "86f658e4-94e0-4593-80a9-58c76cbbf1e3")
 	)
 	(no_connect
 		(at 129.54 96.52)
@@ -4164,36 +4351,6 @@
 	)
 	(wire
 		(pts
-			(xy 358.14 220.98) (xy 365.76 220.98)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6eaa55a8-cd0d-4755-a3a8-aff1d15b1697")
-	)
-	(wire
-		(pts
-			(xy 365.76 220.98) (xy 365.76 224.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "91ad84c5-3534-4db4-b860-e7154cbc4c9e")
-	)
-	(wire
-		(pts
-			(xy 365.76 232.41) (xy 365.76 236.22)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8e9257b6-273e-479b-84ba-f1c5d4e3aad1")
-	)
-	(wire
-		(pts
 			(xy 363.22 128.27) (xy 345.44 128.27)
 		)
 		(stroke
@@ -4244,6 +4401,16 @@
 	)
 	(wire
 		(pts
+			(xy 181.61 201.93) (xy 176.53 201.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "19939b28-b921-46d1-9226-d415109a8045")
+	)
+	(wire
+		(pts
 			(xy 147.32 229.87) (xy 147.32 233.68)
 		)
 		(stroke
@@ -4264,6 +4431,16 @@
 	)
 	(wire
 		(pts
+			(xy 181.61 204.47) (xy 176.53 204.47)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "20754ff9-962b-46d2-b0dd-26d21a4d7028")
+	)
+	(wire
+		(pts
 			(xy 147.32 241.3) (xy 147.32 243.84)
 		)
 		(stroke
@@ -4281,6 +4458,16 @@
 			(type default)
 		)
 		(uuid "24d3842f-905c-4920-a69c-731328609998")
+	)
+	(wire
+		(pts
+			(xy 181.61 196.85) (xy 180.34 196.85)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "25d2e43a-23d3-4bb5-ac94-a45258ed529f")
 	)
 	(wire
 		(pts
@@ -4564,6 +4751,16 @@
 	)
 	(wire
 		(pts
+			(xy 358.14 220.98) (xy 365.76 220.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6eaa55a8-cd0d-4755-a3a8-aff1d15b1697")
+	)
+	(wire
+		(pts
 			(xy 278.13 104.14) (xy 287.02 104.14)
 		)
 		(stroke
@@ -4654,6 +4851,16 @@
 	)
 	(wire
 		(pts
+			(xy 365.76 232.41) (xy 365.76 236.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8e9257b6-273e-479b-84ba-f1c5d4e3aad1")
+	)
+	(wire
+		(pts
 			(xy 181.61 71.12) (xy 176.53 71.12)
 		)
 		(stroke
@@ -4664,6 +4871,16 @@
 	)
 	(wire
 		(pts
+			(xy 365.76 220.98) (xy 365.76 224.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "91ad84c5-3534-4db4-b860-e7154cbc4c9e")
+	)
+	(wire
+		(pts
 			(xy 55.88 53.34) (xy 49.53 53.34)
 		)
 		(stroke
@@ -4671,6 +4888,16 @@
 			(type default)
 		)
 		(uuid "9287ab1c-c435-4fb6-93a0-cac4654add80")
+	)
+	(wire
+		(pts
+			(xy 181.61 194.31) (xy 176.53 194.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "953d4d31-bcfb-4b3a-bbb4-3163956cbe7a")
 	)
 	(wire
 		(pts
@@ -4844,6 +5071,16 @@
 	)
 	(wire
 		(pts
+			(xy 55.88 111.76) (xy 49.53 111.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c31aec34-2471-40af-977b-998ac501c087")
+	)
+	(wire
+		(pts
 			(xy 345.44 123.19) (xy 327.66 123.19)
 		)
 		(stroke
@@ -4921,6 +5158,16 @@
 			(type default)
 		)
 		(uuid "dba8e0a0-5b6a-43ac-b20e-344b0ce41a03")
+	)
+	(wire
+		(pts
+			(xy 55.88 114.3) (xy 49.53 114.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dbb45b1e-d16a-44dc-b885-539a24aec6cf")
 	)
 	(wire
 		(pts
@@ -5062,16 +5309,6 @@
 		)
 		(uuid "fe563d56-3ca6-4f7d-836d-f7cbd7e50017")
 	)
-	(label "STM32_TX_ELRS_RX"
-		(at 49.53 48.26 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "0960a46b-24e4-4cd9-967a-61ff7bca3319")
-	)
 	(label "+5V"
 		(at 358.14 220.98 0)
 		(effects
@@ -5081,6 +5318,16 @@
 			(justify left bottom)
 		)
 		(uuid "08200fcc-566e-48aa-a45a-5c4a65a51e0b")
+	)
+	(label "STM32_TX_ELRS_RX"
+		(at 49.53 48.26 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "0960a46b-24e4-4cd9-967a-61ff7bca3319")
 	)
 	(label "VBAT_LIPO"
 		(at 66.04 219.71 0)
@@ -5132,7 +5379,7 @@
 		)
 		(uuid "360e7efd-d0ba-4784-8708-581cf9765fd1")
 	)
-	(label "ESC4_PWM"
+	(label "ESC3_PWM"
 		(at 49.53 101.6 180)
 		(effects
 			(font
@@ -5141,6 +5388,16 @@
 			(justify right bottom)
 		)
 		(uuid "36608b28-7a07-4d17-b2eb-23ff07a8743c")
+	)
+	(label "I2C2_SDA"
+		(at 49.53 114.3 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "3d04255b-5786-4315-a742-c157a0aa9ac9")
 	)
 	(label "VBAT_LIPO"
 		(at 281.94 120.65 180)
@@ -5182,7 +5439,7 @@
 		)
 		(uuid "4a9edeb3-f493-49e0-8019-9c42bbb35d4f")
 	)
-	(label "ESC1_PWM"
+	(label "ESC2_PWM"
 		(at 49.53 109.22 180)
 		(effects
 			(font
@@ -5202,6 +5459,16 @@
 		)
 		(uuid "528646ec-cfd3-423b-a781-553bfdbeb014")
 	)
+	(label "I2C2_SDA"
+		(at 176.53 204.47 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "6635f2b9-e1c6-4473-86fb-8a9786323769")
+	)
 	(label "INDICATOR_LED"
 		(at 147.32 218.44 0)
 		(effects
@@ -5212,7 +5479,7 @@
 		)
 		(uuid "6799cd09-2d24-4438-9146-57d72e5639b8")
 	)
-	(label "ESC3_PWM"
+	(label "ESC4_PWM"
 		(at 49.53 104.14 180)
 		(effects
 			(font
@@ -5302,6 +5569,16 @@
 		)
 		(uuid "96d410db-23b9-4c07-a6c8-094e9aa0efe5")
 	)
+	(label "I2C2_SCL"
+		(at 176.53 201.93 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "97829e9f-b372-4fb3-87d2-40a673a050e1")
+	)
 	(label "+5V"
 		(at 180.34 142.24 180)
 		(effects
@@ -5311,6 +5588,26 @@
 			(justify right bottom)
 		)
 		(uuid "9bc18f91-85ec-4e02-a0bb-c168ff8b335b")
+	)
+	(label "I2C2_SCL"
+		(at 49.53 111.76 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "a07d0c1a-a3f9-4048-bbcd-b1e353348aea")
+	)
+	(label "+3V3"
+		(at 176.53 194.31 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "a80d781d-8aa5-498d-9ea4-e7b72945c031")
 	)
 	(label "VBAT_SENSE"
 		(at 41.91 86.36 0)
@@ -5352,7 +5649,7 @@
 		)
 		(uuid "c4b8110a-f253-430c-b514-c79d55374867")
 	)
-	(label "ESC2_PWM"
+	(label "ESC1_PWM"
 		(at 49.53 106.68 180)
 		(effects
 			(font
@@ -5453,7 +5750,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "021a815c-8ca4-4075-a90e-d13cfc23b71f")
-		(property "Reference" "U6"
+		(property "Reference" "U7"
 			(at 307.34 175.26 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5533,7 +5830,98 @@
 		(instances
 			(project "Quadrotor_Wiring"
 				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
-					(reference "U6")
+					(reference "U7")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "DA_Drone:ToF_GY530")
+		(at 201.93 203.2 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "0230f33b-7c30-4921-87b5-fc13f8d2edd0")
+		(property "Reference" "U3"
+			(at 201.93 184.15 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.5 1.5)
+				)
+			)
+		)
+		(property "Value" "Module ToF GY530"
+			(at 201.93 187.96 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 2 2)
+				)
+			)
+		)
+		(property "Footprint" "DA_Drone:GY530_Module_1x06_P2.54mm"
+			(at 201.93 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 201.93 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "GY530 time-of-flight distance sensor module, I2C, 6 pins."
+			(at 201.93 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "b55057c6-521a-4e21-a359-9d121763d62b")
+		)
+		(pin "2"
+			(uuid "a4aa0a87-c69f-4033-81cc-2fd839db9c98")
+		)
+		(pin "3"
+			(uuid "0b46f81d-382e-49b2-8ef8-dda92c3c320b")
+		)
+		(pin "4"
+			(uuid "78fff8b6-ef62-41d7-b064-22627cb4c4eb")
+		)
+		(pin "5"
+			(uuid "d3dab5d1-0e65-4031-8ab1-71dee0c4d11f")
+		)
+		(pin "6"
+			(uuid "fc9507dd-b04c-4580-9d4c-9bb9c09a1e10")
+		)
+		(instances
+			(project "Quadrotor_Wiring"
+				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
+					(reference "U3")
 					(unit 1)
 				)
 			)
@@ -5725,6 +6113,85 @@
 			(project "Quadrotor_Wiring"
 				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
 					(reference "M2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Polarized")
+		(at 365.76 228.6 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1bca486d-a500-4f4d-8ad6-711b903fb0c4")
+		(property "Reference" "C2"
+			(at 369.57 227.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "47 µF / 50 V"
+			(at 369.57 229.87 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm"
+			(at 365.76 228.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 365.76 228.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 365.76 228.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "72aeee6c-5b99-455c-80cb-72c5ca248212")
+		)
+		(pin "2"
+			(uuid "acc3f915-9ca1-437e-8708-d729d9a1b521")
+		)
+		(instances
+			(project "Quadrotor_Wiring"
+				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
+					(reference "C2")
 					(unit 1)
 				)
 			)
@@ -6208,6 +6675,80 @@
 		)
 	)
 	(symbol
+		(lib_id "power:GND")
+		(at 180.34 196.85 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3f0eeb87-cbf1-44e0-9bc2-268d60e13101")
+		(property "Reference" "#PWR17"
+			(at 180.34 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 180.34 200.66 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 180.34 196.85 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 180.34 196.85 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 180.34 196.85 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "14dab19a-6971-4f93-928f-3bf8aed26bbf")
+		)
+		(instances
+			(project "Quadrotor_Wiring"
+				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
+					(reference "#PWR17")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "DA_Drone:BLDC_ESC")
 		(at 307.34 49.53 0)
 		(unit 1)
@@ -6218,7 +6759,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "408091bd-6d95-480b-8419-e4330cbfe4f4")
-		(property "Reference" "U3"
+		(property "Reference" "U4"
 			(at 307.34 49.53 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6298,7 +6839,7 @@
 		(instances
 			(project "Quadrotor_Wiring"
 				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
-					(reference "U3")
+					(reference "U4")
 					(unit 1)
 				)
 			)
@@ -6616,7 +7157,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "6dd08b50-0b64-4da1-a89e-4feb1dbb8bda")
-		(property "Reference" "U5"
+		(property "Reference" "U6"
 			(at 307.34 133.35 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6696,7 +7237,7 @@
 		(instances
 			(project "Quadrotor_Wiring"
 				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
-					(reference "U5")
+					(reference "U6")
 					(unit 1)
 				)
 			)
@@ -7881,6 +8422,80 @@
 	)
 	(symbol
 		(lib_id "power:GND")
+		(at 365.76 236.22 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "c37eee24-6921-444f-8cfb-9ebce83e1561")
+		(property "Reference" "#PWR16"
+			(at 365.76 242.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 365.76 240.03 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 365.76 236.22 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 365.76 236.22 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 365.76 236.22 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "343b3cea-c713-41c2-a98c-738b6667b2f7")
+		)
+		(instances
+			(project "Quadrotor_Wiring"
+				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
+					(reference "#PWR16")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
 		(at 180.34 147.32 0)
 		(unit 1)
 		(body_style 1)
@@ -8022,159 +8637,6 @@
 			(project "Quadrotor_Wiring"
 				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
 					(reference "#PWR10")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C_Polarized")
-		(at 365.76 228.6 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "1bca486d-a500-4f4d-8ad6-711b903fb0c4")
-		(property "Reference" "C2"
-			(at 369.57 227.33 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "47 µF / 50 V"
-			(at 369.57 229.87 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm"
-			(at 365.76 228.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 365.76 228.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 365.76 228.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "72aeee6c-5b99-455c-80cb-72c5ca248212")
-		)
-		(pin "2"
-			(uuid "acc3f915-9ca1-437e-8708-d729d9a1b521")
-		)
-		(instances
-			(project "Quadrotor_Wiring"
-				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
-					(reference "C2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 365.76 236.22 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "c37eee24-6921-444f-8cfb-9ebce83e1561")
-		(property "Reference" "#PWR16"
-			(at 365.76 242.57 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 365.76 240.03 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 365.76 236.22 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 365.76 236.22 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 365.76 236.22 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "343b3cea-c713-41c2-a98c-738b6667b2f7")
-		)
-		(instances
-			(project "Quadrotor_Wiring"
-				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
-					(reference "#PWR16")
 					(unit 1)
 				)
 			)
@@ -8513,7 +8975,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "e42e561d-c3ec-4519-90fd-9f3311b0ae31")
-		(property "Reference" "U4"
+		(property "Reference" "U5"
 			(at 307.34 92.71 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8593,7 +9055,7 @@
 		(instances
 			(project "Quadrotor_Wiring"
 				(path "/7d74e32f-d235-515c-b45d-40f9d7ead055"
-					(reference "U4")
+					(reference "U5")
 					(unit 1)
 				)
 			)

@@ -8,7 +8,39 @@ static void near(float a, float b) {
     assert(fabsf(a - b) < 1e-5f);
 }
 
+static void test_allocation_quantization(void) {
+    const float lsb = 1.0f / NORM_Q15_ONE;
+    const rate_axis_config_t cfg[3] = {
+        {0, 1, 0, 0.2f, 1, 0},
+        {0, 1, 0, 0.2f, 1, 0},
+        {0, 1, 0, 0.2f, 1, 0},
+    };
+    for (int sign = -1; sign <= 1; sign += 2) {
+        rate_controller_t state = {0};
+        float target[3] = {sign, sign, sign};
+        float gyro[3] = {0}, out[3];
+        float residual[3] = {sign * lsb, sign * lsb, sign * lsb};
+        assert(rate_controller_step(&state, cfg, target, gyro, 0.01f, residual,
+                                    out));
+        for (unsigned i = 0; i < 3; ++i) {
+            near(state.integral[i], sign * 0.01f);
+            residual[i] = sign * 2 * lsb;
+        }
+        assert(rate_controller_step(&state, cfg, target, gyro, 0.01f, residual,
+                                    out));
+        for (unsigned i = 0; i < 3; ++i) {
+            near(state.integral[i], sign * 0.01f);
+            target[i] = -sign;
+        }
+        assert(rate_controller_step(&state, cfg, target, gyro, 0.01f, residual,
+                                    out));
+        for (unsigned i = 0; i < 3; ++i)
+            near(state.integral[i], 0.0f);
+    }
+}
+
 int main(void) {
+    test_allocation_quantization();
     rate_controller_t state = {0};
     rate_axis_config_t cfg[3];
     for (unsigned i = 0; i < 3; ++i)

@@ -1,4 +1,5 @@
 #include "rate_controller.h"
+#include "normalized.h"
 #include <math.h>
 #include <stddef.h>
 
@@ -31,6 +32,7 @@ bool rate_controller_step(rate_controller_t *state,
     }
     rate_controller_t next = *state;
     float commands[RATE_AXIS_COUNT];
+    const float residual_epsilon = 1.0f / NORM_Q15_ONE;
     for (unsigned i = 0; i < RATE_AXIS_COUNT; ++i) {
         const rate_axis_config_t *c = &config[i];
         if (!isfinite(c->kp) || c->kp < 0.0f || !isfinite(c->ki) ||
@@ -56,9 +58,9 @@ bool rate_controller_step(rate_controller_t *state,
         float integral = limit(old_i + increment, c->integral_limit);
         const float pd = c->kp * error - c->kd * derivative;
         const float candidate = pd + integral;
-        /* Reject only the increment that pushes further into saturation. */
-        if ((allocation_residual[i] > 0.0f && increment > 0.0f) ||
-            (allocation_residual[i] < 0.0f && increment < 0.0f) ||
+        /* One Q15 LSB can arise from mixer truncation without saturation. */
+        if ((allocation_residual[i] > residual_epsilon && increment > 0.0f) ||
+            (allocation_residual[i] < -residual_epsilon && increment < 0.0f) ||
             (candidate > c->output_limit && increment > 0.0f) ||
             (candidate < -c->output_limit && increment < 0.0f)) {
             integral = old_i;

@@ -3,7 +3,32 @@
 #include <math.h>
 #include <stdlib.h>
 
+static void test_mixer_quantization_feedback(void) {
+    flight_rate_t state = {0};
+    flight_rate_config_t config = {.period_us = 1000};
+    for (unsigned i = 0; i < RATE_AXIS_COUNT; ++i) {
+        config.axis[i] = (rate_axis_config_t){0, 0.03125f, 0, 0.5f, 1, 0};
+        config.max_rate_radps[i] = 2;
+    }
+    const float gyro[3] = {0};
+    for (unsigned axis = 0; axis < RATE_AXIS_COUNT; ++axis) {
+        float target[3] = {0};
+        target[axis] = 1.0f;
+        assert(flight_rate_configure(&state, &config));
+        assert(!flight_rate_step(&state, 0.5f, target, gyro, 0));
+        assert(flight_rate_step(&state, 0.5f, target, gyro, 1000));
+        assert(state.residual[axis] == 1.0f / NORM_Q15_ONE);
+        assert(state.mixer.roll_pitch_scale == NORM_Q15_ONE);
+        assert(state.mixer.yaw_scale == NORM_Q15_ONE);
+        const float integral = state.controller.integral[axis];
+        assert(integral > 0.0f);
+        assert(flight_rate_step(&state, 0.5f, target, gyro, 2000));
+        assert(state.controller.integral[axis] == 2.0f * integral);
+    }
+}
+
 int main(void) {
+    test_mixer_quantization_feedback();
     app_rate_t state = {0};
     app_rate_config_t config = {.period_us = 1000};
     for (unsigned i = 0; i < 3; ++i) {

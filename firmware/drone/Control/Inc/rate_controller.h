@@ -32,8 +32,9 @@ void rate_controller_reset(rate_controller_t *state);
  * dt_s is actual elapsed sample time in seconds, in (0,0.02]. Caller must
  * reset on disarm, sensor errors or a sampling gap; no scheduling is provided.
  * allocation_residual is previous mixer requested-minus-achieved, converted
- * from Q15 to float; supply zero on the first step. It inhibits integration
- * further into allocator saturation. Local output saturation also inhibits I.
+ * from Q15 to float; supply zero on the first step. Residual magnitudes above
+ * one Q15 LSB inhibit integration further into allocator saturation. Local
+ * output saturation also inhibits I.
  * D uses a backward-Euler low-pass and has no first-sample kick.
  * All pointers must be non-NULL and distinct; config and inputs are consumed
  * synchronously. State must have been reset and remain unmodified by caller.

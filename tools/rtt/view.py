@@ -10,6 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from PySide6 import QtCore, QtWidgets
+import pyqtgraph as pg
 
 from panels import (
     ImuPanel,
@@ -139,6 +140,9 @@ class Viewer(QtWidgets.QMainWindow):
         self.config_panel = QtWidgets.QPlainTextEdit("Waiting for the board configuration.")
         self.config_panel.setReadOnly(True)
         tabs.addTab(self.config_panel, "Configuration")
+        # PyQtGraph adds its Export action at the scene level.
+        for graph in tabs.findChildren(pg.GraphicsView):
+            graph.scene().contextMenu.clear()
         splitter.addWidget(tabs)
         self.log_panel = LogPanel()
         splitter.addWidget(self.log_panel)
@@ -235,9 +239,7 @@ class Viewer(QtWidgets.QMainWindow):
         self.rate_panel.update_points(state.rate_points, follow=False)
         self.attitude_panel.update_attitude(state)
         self.attitude_control_panel.update_control(state)
-        self.control_response_panel.update_response(
-            state, saved_segment=self.segment_box.currentData()
-        )
+        self.control_response_panel.update_response(state)
         self.receiver_panel.update_sample(state.latest_rc, 0, True, saved=True)
         self.receiver_panel.set_saved_snapshots(state.rc_snapshots)
         self.mcu_stats.update_sample(state.latest_stats, 0)

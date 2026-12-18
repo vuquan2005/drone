@@ -153,10 +153,9 @@ tác trực tiếp trên trục tung chỉ chỉnh trục đó. **Fit data** đ�
 về khung dữ liệu đang hiển thị. Khi xem live, chỉnh trục thời gian sẽ giữ
 nguyên dữ liệu trên màn hình để xem kỹ. Bật **Follow live** để trở lại 10
 giây gần nhất. Trạng thái ở đầu tab báo riêng khi một trong hai luồng
-thiếu dữ liệu hoặc đã cũ. Chọn **Export plot…** để lưu cả tab hoặc một đồ
-thị thành PNG ở kích thước gấp ba lần khung hiển thị. Ảnh giữ khung X/Y,
-chú giải và dấu con trỏ đang hiện. Số segment và khoảng thời gian MCU
-được lưu trong metadata PNG.
+thiếu dữ liệu hoặc đã cũ. Để tạo PDF từ dữ liệu đã ghi, dùng
+[CLI vẽ một phiên](../README.md#vẽ-một-phiên-dữ-liệu) và chọn segment,
+khoảng thời gian cùng nhóm tín hiệu cần vẽ.
 
 Mở **Recording options**, chọn thư mục và **Start recording**; có thể bật
 **Save raw hex**. Hoặc chạy:

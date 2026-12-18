@@ -5,16 +5,15 @@ import math
 import os
 from pathlib import Path
 import sys
-import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rtt"))
 HAS_GUI = all(importlib.util.find_spec(name) for name in ("PySide6", "pyqtgraph"))
 if HAS_GUI:
-    from PySide6 import QtCore, QtGui, QtWidgets
+    from PySide6 import QtCore, QtWidgets
+    import pyqtgraph as pg
     from view import Viewer
 
 
@@ -132,47 +131,18 @@ class ViewerTests(unittest.TestCase):
         self.assertEqual(panel.data_bounds, (21, 26))
         self.assertTrue(all(plot.viewRange()[0] == [16, 26] for plot in panel.plots))
 
-    def test_control_response_exports_current_view_to_png(self):
-        from panels import ControlResponsePanel
-
+    def test_viewer_plot_menus_omit_export(self):
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
-        panel = ControlResponsePanel()
-        self.addCleanup(panel.close)
-        panel.resize(1000, 700)
-        panel.show()
-        self.assertFalse(panel.export_button.isEnabled())
-        state = SimpleNamespace(
-            rate_points=[(1, *range(1, 17)), (12, *range(2, 18))],
-            attitude_control_points=[],
-            rate_received_at=20,
-            attitude_control_received_at=None,
-        )
-        panel.update_response(state, saved_segment=7)
-        app.processEvents()
-        self.assertTrue(panel.export_button.isEnabled())
-        plot = panel.plots[3]
-        plot.setXRange(2, 5, padding=0)
-        plot.setYRange(-2, 8, padding=0)
-        frame = plot.viewRange()
-        actions = panel.export_button.menu().actions()
+        viewer = Viewer(SimpleNamespace(host="127.0.0.1", log_port=9090, data_port=9091))
+        self.addCleanup(app.processEvents)
+        self.addCleanup(viewer.close)
+        viewer.pause_streams()
 
-        sizes = []
-        with tempfile.TemporaryDirectory() as directory:
-            for action in (actions[0], next(a for a in actions if a.text() == "Roll rate")):
-                path = str(Path(directory) / f"{action.text()}.png")
-                with (
-                    patch.object(QtWidgets.QFileDialog, "exec", return_value=1),
-                    patch.object(QtWidgets.QFileDialog, "selectedFiles", return_value=[path]),
-                ):
-                    action.trigger()
-                image = QtGui.QImage(path)
-                self.assertFalse(image.isNull())
-                self.assertEqual(
-                    image.text("Description"), "Segment 7  ·  MCU time 2.000 to 5.000 s"
-                )
-                sizes.append(image.width())
-        self.assertGreater(sizes[0], sizes[1])
-        self.assertEqual(plot.viewRange(), frame)
+        graphs = viewer.tabs.findChildren(pg.GraphicsView)
+        self.assertTrue(graphs)
+        for graph in graphs:
+            self.assertEqual(graph.scene().contextMenu, [])
+        self.assertTrue(viewer.control_response_panel.plots[0].getViewBox().menuEnabled())
 
     def test_rate_units(self):
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

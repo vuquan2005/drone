@@ -51,6 +51,20 @@
       "dependsOrder": "sequence",
       "dependsOn": ["firmware: build Debug", "telemetry: view"],
       "problemMatcher": []
+    },
+    {
+      "label": "OCP Viewer: Run active file",
+      "type": "process",
+      "command": "uv",
+      "args": ["run", "--locked", "--group", "cad", "python", "${file}", "--show"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
     }
   ]
 }

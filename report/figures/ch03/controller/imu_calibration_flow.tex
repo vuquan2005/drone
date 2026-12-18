@@ -8,7 +8,7 @@
 	\node[terminal] (start) {Bắt đầu hiệu chuẩn IMU};
 	\node[process, below=of start] (pwm) {Giữ đầu ra PWM tắt};
 	\node[decision, below=of pwm] (still) {Đứng yên đủ $3\,\mathrm{s}$?};
-	\node[process, below=of still] (gyro) {Tính độ lệch gyro};
+	\node[process, below=of still] (gyro) {Tính sai lệch điểm không của con quay};
 	\node[decision, below=of gyro] (pose) {Tư thế mới ổn định đủ $1\,\mathrm{s}$?};
 	\node[process, below=of pose] (capture) {Ghi trung bình mẫu gia tốc};
 	\node[decision, below=of capture] (complete) {Đủ sáu tư thế?};

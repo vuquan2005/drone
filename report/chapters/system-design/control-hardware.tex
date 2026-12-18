@@ -4,7 +4,7 @@
 
 \subsection{Vi điều khiển STM32F103VET6}
 
-Bo mạch phát triển STM32F103VET6 DevKit được sử dụng làm bộ xử lý chính. Vi điều khiển có giao tiếp ngoại vi nối tiếp (SPI), bus nối tiếp liên mạch tích hợp (I\textsuperscript{2}C), bộ thu phát nối tiếp đồng bộ hoặc bất đồng bộ (USART) và bộ định thời hỗ trợ phát PWM. Bo phát triển đưa các chân nguồn và tín hiệu ra hàng chân cắm, thuận tiện khi lắp mẫu thử.
+Bo mạch phát triển STM32F103VET6 DevKit được sử dụng làm bộ xử lý chính. Vi điều khiển có giao tiếp ngoại vi nối tiếp (SPI), bus nối tiếp giữa các vi mạch (I\textsuperscript{2}C), bộ thu phát nối tiếp đồng bộ hoặc bất đồng bộ (USART) và bộ định thời hỗ trợ phát PWM. Bo phát triển đưa các chân nguồn và tín hiệu ra hàng chân cắm, thuận tiện khi lắp mẫu thử.
 
 \begin{figure}[H]
 	\centering
@@ -25,11 +25,11 @@ Bo mạch phát triển STM32F103VET6 DevKit được sử dụng làm bộ xử
 		Bộ nhớ SRAM & 64 KiB \\
 		Điện áp cấp cho IC & 2,0--3,6 V \\
 		Giao tiếp nối tiếp & SPI, I\textsuperscript{2}C, USART \\
-		Ngoại vi hỗ trợ điều khiển & Bộ định thời, PWM, truy cập bộ nhớ trực tiếp (DMA) \\
+		Ngoại vi hỗ trợ điều khiển & Bộ định thời, PWM, DMA \\
 	\end{thesistable}
 \end{table}
 
-Ngoài bộ nhớ flash tích hợp trong vi điều khiển, DevKit có chip flash W25Q128FV dung lượng 16 MiB, giao tiếp qua SPI2, cùng khe cắm thẻ microSD. Bộ nhớ flash trong vi điều khiển chứa chương trình điều khiển, chip flash ngoài và thẻ microSD có thể hỗ trợ lưu trữ dữ liệu.
+Ngoài bộ nhớ flash tích hợp trong vi điều khiển, DevKit có chip flash W25Q128FV dung lượng 16 MiB, giao tiếp qua SPI2, cùng khe cắm thẻ microSD. Bộ nhớ flash trong vi điều khiển chứa firmware, chip flash ngoài và thẻ microSD có thể hỗ trợ lưu trữ dữ liệu.
 
 \clearpage
 \subsection{Cảm biến quán tính BMI160}
@@ -64,7 +64,7 @@ Module BMI160 trong \fref{fig:control-bmi160} đưa các chân nguồn và tín 
 \clearpage
 \subsection{Tay điều khiển Jumper T20 V2}
 
-Tay điều khiển Jumper T20 V2 tạo lệnh điều khiển thông qua hai cần điều khiển và các công tắc chức năng. Trong đề tài, thiết bị được ghép với bộ thu ELRS 2,4 GHz để truyền lệnh của người vận hành đến quadrotor. Tay điều khiển sử dụng bộ pin riêng, độc lập với pin cấp nguồn cho hệ thống bay.
+Tay điều khiển Jumper T20 V2 chuyển vị trí của hai cần điều khiển và các công tắc chức năng thành tín hiệu vô tuyến. Trong đề tài, thiết bị được ghép với bộ thu ELRS 2,4 GHz để truyền tín hiệu điều khiển đến quadrotor. Tay điều khiển sử dụng bộ pin riêng, độc lập với pin cấp nguồn cho hệ thống bay.
 
 \begin{figure}[H]
 	\centering
@@ -90,7 +90,7 @@ Tay điều khiển Jumper T20 V2 tạo lệnh điều khiển thông qua hai c�
 \clearpage
 \subsection{Bộ thu ExpressLRS 2,4 GHz}
 
-Bộ thu nhận lệnh vô tuyến từ tay điều khiển Jumper T20 V2 và chuyển dữ liệu kênh đến STM32. Phương án sử dụng bộ thu ELRS ở băng tần 2,4 GHz, dạng Nano để bố trí trong vùng trung tâm khung. Bộ thu dùng giao tiếp nối tiếp bất đồng bộ (UART), trao đổi dữ liệu với bộ điều khiển theo giao thức Crossfire (CRSF)~\cite{expresslrsReceiverWiring}.
+Bộ thu nhận tín hiệu vô tuyến từ tay điều khiển Jumper T20 V2 và chuyển dữ liệu kênh đến STM32. Phương án sử dụng bộ thu ELRS ở băng tần 2,4 GHz, dạng Nano để bố trí trong vùng trung tâm khung. Bộ thu dùng giao tiếp nối tiếp bất đồng bộ (UART), trao đổi dữ liệu với bộ điều khiển theo giao thức Crossfire (CRSF)~\cite{expresslrsReceiverWiring}.
 
 \begin{figure}[H]
 	\centering

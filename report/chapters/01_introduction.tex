@@ -25,7 +25,7 @@ Cũng trong năm 2004, Bouabdallah, Noth và Siegwart khảo sát điều khiể
 
 Các nghiên cứu về sau mở rộng sang chuyển động có góc nghiêng lớn và bám quỹ đạo. Năm 2010, Lee, Leok và McClamroch đề xuất điều khiển hình học sử dụng ma trận quay để biểu diễn tư thế, tránh điểm kỳ dị của biểu diễn góc Euler. Các tính chất của hệ kín được phân tích và minh họa bằng mô phỏng~\cite{lee2010geometric}. Năm 2011, Mellinger và Kumar kết hợp sinh quỹ đạo tối ưu với điều khiển phi tuyến, đồng thời kiểm chứng khả năng bám quỹ đạo ba chiều bằng thực nghiệm~\cite{mellinger2011minimum}. Những công trình này xét miền chuyển động rộng hơn bài toán cân bằng quanh tư thế nằm ngang.
 
-Ở Việt Nam, Hoàng Văn Huy công bố nghiên cứu năm 2024 về mô hình quadrotor có xét cơ cấu chấp hành là động cơ điện một chiều với bộ điều khiển thích nghi. Hệ thống được kiểm chứng bằng mô phỏng trên MATLAB/Simulink~\cite{huy2024simulation}. Nội dung có liên quan đến đề tài là việc đưa đặc tính cơ cấu chấp hành vào quá trình phân tích, thay vì xem lực đẩy thay đổi tức thời theo lệnh điều khiển.
+Ở Việt Nam, Hoàng Văn Huy công bố nghiên cứu năm 2024 về mô hình quadrotor có xét cơ cấu chấp hành là động cơ điện một chiều với bộ điều khiển thích nghi. Hệ thống được kiểm chứng bằng mô phỏng trên MATLAB/Simulink~\cite{huy2024simulation}. Nội dung có liên quan đến đề tài là việc đưa đặc tính cơ cấu chấp hành vào quá trình phân tích, thay vì xem lực đẩy thay đổi tức thời theo tín hiệu điều khiển.
 
 \clubpenalty=10000
 Từ các hướng nghiên cứu đã khảo sát, đề tài tập trung vào bài toán cân bằng gần tư thế nằm ngang. Mô hình giản lược trong miền làm việc này giúp làm rõ quan hệ từ mômen đến vận tốc góc và góc nghiêng. Vấn đề cần giải quyết là phối hợp mô hình, ước lượng tư thế và tác động của bốn động cơ trong cùng một hệ thống điều khiển.
@@ -35,13 +35,13 @@ Từ các hướng nghiên cứu đã khảo sát, đề tài tập trung vào b
 
 Khi quadrotor bị nghiêng, bộ điều khiển phải tạo mômen phù hợp với sai lệch góc và vận tốc quay để đưa thân về tư thế mong muốn. Để xác định tác động này, cần mô tả được quan hệ giữa lực đẩy từng rôto, mômen tác dụng và chuyển động quay của thân máy bay. Phân bố khối lượng và mômen quán tính ảnh hưởng đến đáp ứng của từng trục. Các chuyển động quay còn liên kết với nhau. Vì vậy, việc sử dụng mô hình giản lược phải đi kèm giả thiết về tư thế và vận tốc góc.
 
-Thông tin phản hồi cũng ảnh hưởng trực tiếp đến kết quả điều khiển. Con quay hồi chuyển đo vận tốc góc, nhưng sai lệch điểm không của cảm biến gây trôi góc khi tích phân. Gia tốc kế hỗ trợ xác định phương trọng lực khi gia tốc chuyển động nhỏ, song chịu ảnh hưởng của rung động và chuyển động tịnh tiến. Bài toán đặt ra là kết hợp các tín hiệu đo để ước lượng tư thế, đồng thời hạn chế nhiễu và độ trễ phản hồi.
+Thông tin phản hồi cũng ảnh hưởng trực tiếp đến kết quả điều khiển. Con quay hồi chuyển (gyro) đo vận tốc góc, nhưng sai lệch điểm không (bias) của cảm biến gây trôi góc khi tích phân. Gia tốc kế hỗ trợ xác định phương trọng lực khi gia tốc chuyển động nhỏ, song chịu ảnh hưởng của rung động và chuyển động tịnh tiến. Bài toán đặt ra là kết hợp các tín hiệu đo để ước lượng tư thế, đồng thời hạn chế nhiễu và độ trễ phản hồi.
 
-Mômen yêu cầu còn phải nằm trong khả năng thực hiện của hệ động lực. Lực đẩy có giới hạn và phụ thuộc vào đặc tính động cơ, cánh quạt, bộ điều khiển tốc độ động cơ (ESC) và nguồn điện. Khi lệnh vượt giới hạn, mômen tạo ra có thể khác giá trị mà bộ điều khiển yêu cầu. Đối với bộ điều khiển số, chu kỳ lấy mẫu và thời gian tính toán cũng phải phù hợp với tốc độ biến thiên của chuyển động.
+Mômen yêu cầu còn phải nằm trong khả năng thực hiện của hệ động lực. Lực đẩy có giới hạn và phụ thuộc vào đặc tính động cơ, cánh quạt, bộ điều khiển tốc độ động cơ (ESC) và nguồn điện. Khi lực đẩy yêu cầu vượt giới hạn, mômen tạo ra có thể khác giá trị mà bộ điều khiển yêu cầu. Đối với bộ điều khiển số, chu kỳ lấy mẫu và thời gian tính toán cũng phải phù hợp với tốc độ biến thiên của chuyển động.
 
-Mục tiêu tổng quát của đề tài là nghiên cứu, thiết kế bộ điều khiển cân bằng quadrotor theo hướng ổn định góc lăn (roll) và góc chúc ngóc (pitch) gần tư thế nằm ngang. Bộ điều khiển hướng đến giảm sai lệch giữa góc mong muốn và góc phản hồi, hạn chế dao động và tạo tác động đưa thân máy bay trở lại tư thế mong muốn sau nhiễu trong miền khảo sát.
+Mục tiêu tổng quát của đề tài là nghiên cứu, thiết kế bộ điều khiển cân bằng quadrotor theo hướng ổn định góc roll và pitch gần tư thế nằm ngang. Bộ điều khiển hướng đến giảm sai lệch giữa góc mong muốn và góc phản hồi, hạn chế dao động và tạo tác động đưa thân máy bay trở lại tư thế mong muốn sau nhiễu trong miền khảo sát.
 
-Các nhiệm vụ chuyên môn gồm thiết lập mô hình động lực học quay, nghiên cứu phương pháp ước lượng tư thế từ cảm biến quán tính, xây dựng luật điều khiển và phân bổ tác động cho bốn động cơ. Cấu trúc điều khiển được khảo sát là điều khiển xếp tầng, trong đó vòng ngoài xử lý sai lệch góc, còn vòng trong xử lý sai lệch vận tốc góc. Chất lượng đáp ứng được đánh giá qua mức độ bám lệnh, dao động và khả năng giữ tư thế.
+Các nhiệm vụ chuyên môn gồm thiết lập mô hình động lực học quay, nghiên cứu phương pháp ước lượng tư thế từ dữ liệu cảm biến quán tính và thiết kế bộ điều khiển để hiệu chỉnh lực đẩy của bốn động cơ. Chất lượng đáp ứng được đánh giá qua khả năng bám góc đặt, mức dao động và khả năng giữ tư thế.
 
 \section{Khảo sát và lựa chọn cấu hình quadrotor}
 \label{sec:introduction-configuration}
@@ -52,7 +52,7 @@ Các nhiệm vụ chuyên môn gồm thiết lập mô hình động lực học
 \begingroup
 \setlength{\intextsep}{4pt plus 1pt minus 1pt}
 
-Cách bố trí bốn rôto quyết định cánh tay đòn của lực đẩy khi tạo mômen lăn (roll) quanh trục dọc và mômen chúc ngóc (pitch) quanh trục ngang. Phần khảo sát xét bốn cấu hình Quad X, Quad +, Quad H và Quad V. Trong các hình nhìn từ trên xuống, mỗi vòng tròn đánh dấu một cụm động cơ--cánh quạt, còn hai mũi tên xuất phát từ gốc biểu diễn các trục thân theo quy ước Trước--Phải--Xuống (FRD). Chiều dương của $x$ hướng về phía trước và của $y$ hướng sang phải.
+Cách bố trí bốn rôto quyết định cánh tay đòn của lực đẩy khi tạo mômen roll quanh trục dọc và mômen pitch quanh trục ngang. Phần khảo sát xét bốn cấu hình Quad X, Quad +, Quad H và Quad V. Trong các hình nhìn từ trên xuống, mỗi vòng tròn đánh dấu một cụm động cơ--cánh quạt, còn hai mũi tên xuất phát từ gốc biểu diễn các trục thân theo quy ước Trước--Phải--Xuống (FRD). Chiều dương của $x$ hướng về phía trước và của $y$ hướng sang phải.
 
 \input{figures/ch01/quadrotor_frames}
 
@@ -71,7 +71,7 @@ Cách bố trí bốn rôto quyết định cánh tay đòn của lực đẩy k
 
 Ưu điểm của Quad X là cả bốn rôto cùng tham gia tạo mômen hiệu chỉnh cho từng trục roll và pitch. Khi bốn động cơ nằm ở các đỉnh của hình vuông có tâm trùng với trọng tâm, các cánh tay đòn có cùng độ lớn trên hai trục, giúp đơn giản hóa việc xác định hệ số phân bổ lực đẩy.
 
-Nhược điểm là khi hiệu chỉnh đồng thời roll và pitch, lệnh có thể cộng dồn trên cùng một động cơ và làm lực đẩy sớm chạm giới hạn.
+Nhược điểm là khi hiệu chỉnh đồng thời roll và pitch, các thành phần hiệu chỉnh có thể cộng dồn trên cùng một động cơ và làm lực đẩy sớm chạm giới hạn.
 
 \newpage
 \begin{samepage}
@@ -136,14 +136,14 @@ Nhược điểm là rôto trước có cánh tay đòn đối với trục roll
 
 	Về phân bổ lực đẩy, Quad + có ưu điểm là mỗi trục dùng một cặp rôto riêng. Quad H dạng chữ nhật có cánh tay đòn khác nhau giữa hai trục, còn Quad V có cánh tay đòn tạo mômen roll khác nhau giữa cặp rôto trước và cặp rôto sau. Quad X huy động cả bốn rôto để tạo mômen trên từng trục. Khi các rôto nằm ở bốn đỉnh của hình vuông có tâm trùng với trọng tâm, các cánh tay đòn có cùng độ lớn, giúp đơn giản hóa việc phân bổ lực đẩy.
 
-	Ở Quad X, lệnh hiệu chỉnh đồng thời roll và pitch có thể cộng dồn và làm lực đẩy của một rôto chạm giới hạn. Xét khả năng huy động rôto trên từng trục và cách phân bổ lực đẩy, Quad X phù hợp hơn với mục tiêu khảo sát cân bằng quanh tư thế nằm ngang của đề tài.
+	Ở Quad X, các thành phần hiệu chỉnh roll và pitch có thể cộng dồn và làm lực đẩy của một rôto chạm giới hạn. Xét khả năng huy động rôto trên từng trục và cách phân bổ lực đẩy, Quad X phù hợp hơn với mục tiêu khảo sát cân bằng quanh tư thế nằm ngang của đề tài.
 	\par
 \end{samepage}
 
 \section{Đối tượng và phạm vi nghiên cứu}
 \label{sec:introduction-scope}
 
-Đối tượng nghiên cứu là hệ thống điều khiển cân bằng quadrotor, gồm chuyển động quay của thân máy bay, các cụm động cơ--cánh quạt, bộ điều khiển tốc độ động cơ (ESC), đơn vị đo lường quán tính (IMU) và vi điều khiển. Nội dung tập trung vào chuỗi quan hệ từ tín hiệu cảm biến đến tư thế ước lượng, từ sai lệch tư thế đến mômen yêu cầu và từ mômen yêu cầu đến lệnh động cơ.
+Đối tượng nghiên cứu là hệ thống điều khiển cân bằng quadrotor, gồm chuyển động quay của thân máy bay, các cụm động cơ--cánh quạt, bộ điều khiển tốc độ động cơ (ESC), bộ đo quán tính (IMU) và vi điều khiển. Nội dung tập trung vào chuỗi quan hệ từ tín hiệu cảm biến đến tư thế ước lượng, từ sai lệch tư thế đến mômen yêu cầu và từ mômen yêu cầu đến tín hiệu điều khiển động cơ.
 
 Trong phạm vi lý thuyết đang khảo sát, cân bằng được hiểu là ổn định roll và pitch quanh tư thế nằm ngang. Mô hình xem thân máy bay là vật rắn và dùng xấp xỉ góc nhỏ, vận tốc góc nhỏ khi phân tích đáp ứng quanh tư thế nằm ngang. Cấu hình chữ X, hệ trục và thứ tự rôto xác định dấu lực và mômen.
 
@@ -158,10 +158,10 @@ Phạm vi thực hiện gồm mô hình hóa chuyển động quay, thiết kế
 
 Mô hình động lực học được thiết lập theo phương pháp Newton--Euler, với hệ tọa độ, chiều dương và đơn vị thống nhất. Từ phương trình quay tổng quát, mô hình được giản lược quanh tư thế nằm ngang để phân tích quan hệ giữa mômen, vận tốc góc và góc nghiêng.
 
-Đối với đo lường, hướng nghiên cứu là hiệu chỉnh sai lệch điểm không, quy đổi dữ liệu về hệ trục thân và xác định góc nghiêng, vận tốc góc từ cảm biến quán tính. Đối với điều khiển, phương án khảo sát gồm bộ điều khiển tỉ lệ ở vòng tư thế và PID ở vòng vận tốc góc. Luật điều khiển được biểu diễn ở dạng rời rạc để phân tích ảnh hưởng của chu kỳ lấy mẫu, lọc thành phần vi phân và giới hạn tích phân. Khâu phân bổ chuyển tổng lực đẩy và mômen yêu cầu thành lực đẩy từng rôto, sau đó liên hệ với tín hiệu gửi đến ESC.
+Dữ liệu cảm biến quán tính được hiệu chuẩn và quy về hệ trục thân để xác định góc nghiêng và vận tốc góc. Mô hình động lực học và các đại lượng phản hồi là cơ sở để thiết kế bộ điều khiển số cho quadrotor.
 
-Chương trình điều khiển thực hiện việc thu nhận dữ liệu, ước lượng tư thế, tính toán điều khiển và cập nhật lệnh động cơ theo chu kỳ. Việc kiểm chứng từng khối tập trung vào chiều trục cảm biến, dấu phản hồi, chiều mômen và thời gian thực hiện. Các điều kiện này giúp phân biệt sai lệch do quy ước hoặc kết nối với sai lệch do hệ số điều khiển.
+Phần mềm nhúng (firmware) thu nhận dữ liệu, ước lượng tư thế, tính toán điều khiển và cập nhật tín hiệu điều khiển động cơ theo chu kỳ. Việc kiểm chứng từng khối tập trung vào chiều trục cảm biến, dấu phản hồi, chiều mômen và thời gian thực hiện. Các điều kiện này giúp phân biệt sai lệch do quy ước hoặc kết nối với sai lệch do hệ số điều khiển.
 
-Các lượt mô phỏng, thử trên bộ gá và bay cung cấp dữ liệu góc đặt, góc ước lượng, vận tốc góc và lệnh động cơ. Sai số hoặc độ lệch so với lệnh đặt được tổng hợp bằng căn bậc hai của trung bình bình phương sai số (RMSE).
+Các lượt mô phỏng, thử trên bộ gá và bay cung cấp dữ liệu góc đặt, góc ước lượng, vận tốc góc và tín hiệu điều khiển động cơ. Sai số hoặc độ lệch so với giá trị đặt tương ứng được tổng hợp bằng căn bậc hai của trung bình bình phương sai số (RMSE).
 \par
 \endgroup

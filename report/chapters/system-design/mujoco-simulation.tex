@@ -2,9 +2,9 @@
 \section{Xây dựng môi trường mô phỏng quadrotor trên MuJoCo}
 \label{sec:design-mujoco}
 
-Môi trường MuJoCo cho phép khảo sát đáp ứng roll và pitch của quadrotor trong giai đoạn thiết kế. Mô phỏng sử dụng chung mã nguồn điều khiển với firmware. Có thể chạy lại cùng một kịch bản lệnh và xuất dữ liệu đáp ứng dưới dạng CSV để so sánh giữa các lần chạy.
+Môi trường MuJoCo cho phép khảo sát đáp ứng roll và pitch của quadrotor trong giai đoạn thiết kế. Mô phỏng sử dụng chung mã nguồn điều khiển với firmware. Có thể chạy lại cùng một chuỗi giá trị đặt và xuất dữ liệu đáp ứng ra tệp CSV để so sánh giữa các lần chạy.
 
-Mô hình được khai báo bằng MJCF (MuJoCo XML Format), gồm thân cứng chuyển động tự do, bốn điểm đặt lực của rôto và một mặt sàn. Hình học hiển thị của khung lấy từ mô hình CAD. Thân, tay đòn, chân và vùng quét của cánh được xấp xỉ bằng các hình đơn giản để tính tiếp xúc. Khối lượng, trọng tâm và mômen quán tính được khai báo trong file cấu hình.
+Mô hình được khai báo bằng MJCF, định dạng XML của MuJoCo, gồm thân cứng chuyển động tự do, bốn điểm đặt lực của rôto và một mặt sàn. Hình học hiển thị của khung lấy từ mô hình CAD. Thân, tay đòn, chân và vùng quét của cánh được xấp xỉ bằng các hình đơn giản để tính tiếp xúc. Khối lượng, trọng tâm và mômen quán tính được khai báo trong file cấu hình.
 
 \begin{figure}[H]
 	\centering

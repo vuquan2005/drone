@@ -9,7 +9,7 @@ report/
 ├── main.tex          # Điều phối thứ tự các phần của báo cáo
 ├── metadata.tex      # Thông tin đề tài, giảng viên và sinh viên
 ├── frontmatter/      # Bìa, mở đầu, cảm ơn và các danh mục
-├── chapters/         # Năm chương theo số thứ tự, kèm các mục con của Chương 2 và 3
+├── chapters/         # Các chương nội dung chính
 ├── appendices/       # Phụ lục
 ├── figures/          # Hình và sơ đồ theo chương, phụ lục và bìa
 ├── bibliography/     # Tài liệu được trích dẫn trong báo cáo
@@ -28,15 +28,15 @@ report/
 ## Văn phong và mức độ chi tiết
 
 - Trong báo cáo, hạn chế lặp “nhóm”, “chúng tôi”, “chúng em” ở các phần kỹ thuật. Ưu tiên đặt hệ thống, phép thử, đại lượng hoặc kết quả làm chủ ngữ để câu đi thẳng vào nội dung. Có thể tự xưng trong Lời cảm ơn hoặc khi cần nêu rõ vai trò của nhóm.
-- Giải thích thuật ngữ và chữ viết tắt khi xuất hiện lần đầu. Khi giới thiệu công thức hoặc chỉ số, nêu ý nghĩa của đại lượng, ký hiệu, đơn vị và quy ước cần để đọc kết quả.
+- Các chỉ số hoặc đại lượng,... lần đầu xuất hiện cần nêu ý nghĩa của đại lượng, ký hiệu, đơn vị và quy ước cần để đọc kết quả.
 - Khi chỉnh văn phong hoặc dịch, giữ nguyên ý kỹ thuật, số liệu, công thức và trích dẫn. Nếu thiếu số liệu hoặc nguồn để hỗ trợ kết luận, chỉ rõ chỗ cần bổ sung khi bàn giao cho người dùng thay vì đưa vào nội dung báo cáo.
-- Không dùng đoạn văn liên kết để giải thích, hạn chế nhắc đến các phần khác của báo cáo.
+  -Không viết đoạn chỉ để dẫn hoặc chuyển ý. Hạn chế nhắc đến các phần khác của báo cáo.
 - Dùng bảng cho thông số và so sánh, hình tikz cho cấu tạo và sơ đồ.
-- Không đưa lịch sử trao đổi, phương án đã bỏ, lời nhắc cho người viết hoặc hướng dẫn thao tác vào phần nội dung chính.
+- Không đưa lịch sử trao đổi, lời nhắc cho người viết hoặc hướng dẫn thao tác vào phần nội dung chính.
 - Tránh giọng ghi chú kỹ thuật: không liên tục viết “cần kiểm tra”, “chưa xác nhận”, “không được xem là…”. Nêu giới hạn có ảnh hưởng đến kết luận một lần, tại đúng chỗ.
 - Không đưa tên tệp, tên hàm, tên biến nội bộ, đoạn trích mã nguồn hoặc lệnh chạy firmware và mô phỏng vào nội dung chính. Trình bày chức năng, luồng xử lý, thuật toán và các thông số ảnh hưởng đến kết quả bằng sơ đồ, công thức, mã giả hoặc bảng tùy nội dung.
 - Không trích dẫn các file README, CHANGELOG, hướng dẫn sử dụng hoặc tài liệu nội bộ của dự án. Chỉ trích dẫn các nguồn công khai, có thể truy cập và kiểm chứng.
-- Không sử dụng dấu ';'. chỉ dùng dấu '.' và dấu ','
+  -Trong văn xuôi, không dùng dấu chấm phẩy. Tách thành câu riêng hoặc dùng dấu phẩy.
 - Dùng -- và - đúng cách, không dùng bừa bãi.
 
 ## Bảng thông số và hình minh họa
@@ -73,21 +73,3 @@ report/
 - Giữ trình tự nghiên cứu, thiết kế, chế tạo và đánh giá. Khi giới thiệu đề tài hoặc dẫn sang phần sau, nêu mục tiêu, chức năng và phạm vi. Trình bày lựa chọn, thông số thiết kế và kết quả tại mục có đủ căn cứ để giải thích chúng. Chẳng hạn, Chương 1 có thể nêu chức năng của khối đo và điều khiển, còn mã linh kiện xuất hiện ở mục tính chọn trong Chương 3. Chương 2 giải thích nguyên lý điều khiển, còn chu kỳ lấy mẫu của hệ thống được trình bày cùng thiết kế ở Chương 3. Nếu đã khảo sát và có căn cứ ngay trong Chương 1, có thể chốt cấu hình quadrotor tại mục đó.
 - Trong Chương 3, giải thích các lựa chọn chính theo mạch yêu cầu, căn cứ tính chọn và quyết định thiết kế.
 - Phân biệt thông số từ datasheet, giá trị tính toán và số đo thực nghiệm. Trong Chương 4, trình bày điều kiện thử, quan sát và số đo trước khi đưa ra nhận định. Khi so sánh kết quả, ghi rõ mốc so sánh và chỉ số. Giới hạn kết luận theo điều kiện đã kiểm chứng, chẳng hạn điều kiện thử trên gimbal. Dùng dữ liệu bay để hỗ trợ nhận định về bay.
-
-## Kiểm tra trước khi bàn giao
-
-- Với thay đổi nội dung LaTeX, bảng, hình hoặc định dạng, biên dịch từ thư mục `report/` bằng `latexmk main.tex`.
-- Nếu cần chạy trực tiếp để chẩn đoán, dùng XeLaTeX và BibTeX theo cấu hình trong `latexmkrc`; chạy đủ lượt để ổn định tham chiếu và mục lục.
-- Kiểm tra PDF bằng hình ảnh ở các trang bị ảnh hưởng và trang liền kề. Đặc biệt xem kích thước ảnh, chú thích, bảng, ngắt trang, khoảng trắng và chữ tràn.
-- Không chỉ dựa vào việc biên dịch thành công. Không để tham chiếu hoặc trích dẫn chưa xác định trong phần vừa sửa.
-- Bản PDF sinh tại `build/main.pdf`; giữ file build trong thư mục đang được Git bỏ qua.
-- Nếu bản Markdown đối chiếu vẫn còn trong workspace và thuộc phạm vi công việc, đồng bộ với nội dung báo cáo. Không tự tạo lại file người dùng đã xóa.
-- Trước khi commit, xem `git status` và `git diff` để rà thay đổi chưa stage. Sau khi stage, xem `git diff --cached` và chạy `git diff --cached --check`. Chỉ đưa vào commit các thay đổi thuộc phạm vi công việc.
-
-## Biên dịch
-
-Từ thư mục gốc dự án:
-
-```sh
-make report
-```

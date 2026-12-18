@@ -21,16 +21,16 @@ STM32CubeMX được dùng để cấu hình xung nhịp và ngoại vi. Firmwar
 
 Bộ lọc bù cập nhật tư thế sau mỗi bốn khoảng mẫu IMU và vòng tư thế dùng mỗi hai lần cập nhật ước lượng. Với vòng vận tốc góc, ngưỡng $2\,\mathrm{ms}$ xác định khoảng chờ tối thiểu. Thời điểm chạy còn phụ thuộc vào việc có mẫu IMU mới hay không.
 
-Vòng vận tốc góc lấy hiệu hai dấu thời gian đọc mẫu để xác định bước tính $\Delta t_k$ theo giây cho nhánh I và D. Nhánh D dùng sai phân của vận tốc góc đo và bộ lọc bậc nhất rời rạc hóa bằng Euler lùi. Trạng thái vòng vận tốc góc được đặt lại nếu khoảng thời gian đưa vào khối tính toán bằng không hoặc vượt $20\,\mathrm{ms}$.
+Vòng vận tốc góc lấy hiệu hai dấu thời gian đọc mẫu để xác định bước tính $\Delta t_k$ theo giây cho nhánh I và bộ lọc nhánh D. Trạng thái vòng vận tốc góc được đặt lại nếu khoảng thời gian đưa vào khối tính toán bằng không hoặc vượt $20\,\mathrm{ms}$.
 
-Firmware đổi lệnh chuẩn hóa của mỗi rôto trong đoạn $[0,1]$ sang độ rộng xung từ $1000$ đến $2000\,\mu\mathrm{s}$. TIM4 áp dụng đồng thời giá trị mới cho bốn kênh PWM.
+Firmware đổi tín hiệu điều khiển chuẩn hóa của mỗi rôto trong đoạn $[0,1]$ sang độ rộng xung từ $1000$ đến $2000\,\mu\mathrm{s}$. TIM4 áp dụng đồng thời giá trị mới cho bốn kênh PWM.
 
 \subsection{Gỡ lỗi, thu thập và xuất dữ liệu}
 
-Khi thử trên bàn, máy tính kết nối với STM32 qua bộ gỡ lỗi ST-LINK và giao diện gỡ lỗi nối tiếp (SWD). OpenOCD dùng cơ chế truyền dữ liệu thời gian thực (RTT) của SEGGER để đọc dữ liệu từ bộ nhớ truy cập ngẫu nhiên (RAM) của vi điều khiển và chuyển đến công cụ hiển thị. RTT dùng hai kênh riêng cho thông báo chẩn đoán và dữ liệu dạng nhị phân. Cả hai cấu hình biên dịch Debug và Release đều bật RTT. Cấu hình Debug xuất các dữ liệu gỡ lỗi để theo dõi trạng thái và sự kiện, còn Release sẽ tắt các thông tin gỡ lỗi này.
+Khi thử trên bàn, máy tính kết nối với STM32 qua bộ gỡ lỗi ST-LINK và giao diện gỡ lỗi SWD. OpenOCD dùng cơ chế truyền dữ liệu thời gian thực (RTT) của SEGGER để đọc dữ liệu từ RAM của vi điều khiển và chuyển đến công cụ hiển thị. RTT dùng hai kênh riêng cho thông báo chẩn đoán và dữ liệu dạng nhị phân. Cả hai cấu hình biên dịch Debug và Release đều bật RTT. Cấu hình Debug xuất các dữ liệu gỡ lỗi để theo dõi trạng thái và sự kiện, còn Release sẽ tắt các thông tin gỡ lỗi này.
 
-Công cụ trên máy tính có thể hiển thị và lưu dữ liệu trực tiếp khi bo đang kết nối. Để thu dữ liệu trong lúc quadrotor vận hành độc lập, người vận hành bật chế độ ghi vào bộ nhớ Flash ngoài. Bản ghi gồm các tín hiệu phục vụ phân tích như lệnh vô tuyến, tư thế ước lượng, vận tốc góc và lệnh từng rôto. Đồng thời, firmware gửi trạng thái vận hành, tư thế và điện áp pin qua CRSF để người vận hành theo dõi trên tay điều khiển.
+Công cụ trên máy tính có thể hiển thị và lưu dữ liệu trực tiếp khi bo đang kết nối. Để thu dữ liệu trong lúc quadrotor vận hành độc lập, người vận hành bật chế độ ghi vào bộ nhớ Flash ngoài. Bản ghi gồm các tín hiệu phục vụ phân tích như tín hiệu từ tay điều khiển, tư thế ước lượng, vận tốc góc và tín hiệu điều khiển từng rôto. Đồng thời, firmware gửi trạng thái vận hành, tư thế và điện áp pin qua CRSF để người vận hành theo dõi trên tay điều khiển.
 
 Firmware đóng các mẫu IMU thô liên tiếp thành gói dữ liệu. Các gói IMU và bản ghi của các tín hiệu khác được lưu tạm trong RAM rồi gom thành từng trang để ghi xuống Flash. Firmware ghi trang khi trang đầy, khi bản ghi tiếp theo không vừa, khi hết thời gian chờ hoặc khi kết thúc phiên ghi.
 
-Công cụ xuất dữ liệu bay qua RTT cho phép xuất riêng từng phiên hoặc sao lưu toàn bộ bộ nhớ Flash. Khi xuất từng phiên, công cụ lưu bản nhị phân gốc cùng dữ liệu đã giải mã ở dạng bảng phân cách bằng dấu phẩy (CSV) cùng thông tin phiên. Với bản sao toàn bộ Flash, công cụ kiểm tra số trang và mã kiểm tra tính toàn vẹn dữ liệu trước khi lưu dữ liệu hoàn chỉnh. Dấu thời gian của vi điều khiển được dùng để ghép lệnh với phản hồi.
+Công cụ xuất dữ liệu bay qua RTT cho phép xuất riêng từng phiên hoặc sao lưu toàn bộ bộ nhớ Flash. Khi xuất từng phiên, công cụ lưu bản nhị phân gốc cùng dữ liệu đã giải mã trong tệp CSV cùng thông tin phiên. Với bản sao toàn bộ Flash, công cụ kiểm tra số trang và mã kiểm tra tính toàn vẹn dữ liệu trước khi lưu dữ liệu hoàn chỉnh. Dấu thời gian của vi điều khiển được dùng để đồng bộ giá trị đặt với tín hiệu phản hồi.

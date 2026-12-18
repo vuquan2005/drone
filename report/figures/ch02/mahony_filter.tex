@@ -7,11 +7,14 @@
 	sgn/.style={font=\scriptsize},
 	]
 	\node[block] (error) {$w_a(\mathbf v_a\times\hat{\mathbf v}_a)$};
-	\node[block, right=14mm of error] (correction) {$k_P\mathbf e-\hat{\mathbf b}_r$};
-	\node[sum, above=14mm of correction] (sum) {};
+	\node[block, right=20mm of error] (proportional) {$k_P$};
+	\node[block, below=10mm of proportional] (bias) {$-k_I\displaystyle\int (\cdot)\,\mathrm{d}t$};
+	\node[sum, right=18mm of proportional] (correction) {};
+	\node[sum, above=12mm of correction] (sum) {};
 	\node[block, right=18mm of sum] (quaternion) {Cập nhật\\quaternion};
 	\coordinate (attitude-branch) at ([xshift=10mm]quaternion.east);
-	\node[block, below=38mm of attitude-branch] (prediction) {$\hat R^{\mathsf T}\mathbf e_3$};
+	\node[block, below=57mm of attitude-branch] (prediction) {$\hat R^{\mathsf T}\mathbf e_3$};
+	\coordinate (error-branch) at ([xshift=8mm]error.east);
 	\coordinate (accel-input) at ([xshift=-14mm]error.west);
 	\coordinate (gyro-input) at (accel-input |- sum.west);
 
@@ -21,10 +24,17 @@
 	-- node[above] {$\hat{\mathbf q}$} ++(14mm,0);
 
 	\draw[vsig] (accel-input) -- node[above] {$\mathbf v_a$} (error.west);
-	\draw[vsig] (error.east) -- node[above] {$\mathbf e$} (correction.west);
+	\draw[vsig] (error.east) -- node[above] {$\mathbf e$} (error-branch) -- (proportional.west);
+	\draw[vsig] (error-branch) |- (bias.west);
+	\node[branch] at (error-branch) {};
+	\draw[vsig] (proportional.east) -- (correction.west);
+	\draw[vsig] (bias.east) -- node[above] {$\hat{\mathbf b}_r$}
+	(correction.south |- bias.east) -- (correction.south);
 	\draw[vsig] (correction.north) -- (sum.south);
-	\node[sgn] at ([xshift=1.5mm]sum.west) {$+$};
-	\node[sgn] at ([yshift=1.5mm]sum.south) {$+$};
+	\node[sgn, above left, inner sep=2pt] at (correction.west) {$+$};
+	\node[sgn, below right, inner sep=2pt] at (correction.south) {$-$};
+	\node[sgn, above left, inner sep=2pt] at (sum.west) {$+$};
+	\node[sgn, below right, inner sep=2pt] at (sum.south) {$+$};
 
 	\draw[vsig] (attitude-branch) -- (prediction.north);
 	\node[branch] at (attitude-branch) {};

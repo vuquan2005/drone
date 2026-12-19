@@ -166,7 +166,8 @@ app_telemetry_write_battery(const app_battery_sample_t *sample) {
         'D', 'R', 'T', '!', 1U, 13U, BATTERY_PAYLOAD_BYTES, 0U};
     put_u32(frame + 8U, sample->sample_ms);
     put_u16(frame + 12U, sample->average_mv);
-    put_u32(frame + 14U, app_crc32(frame, 14U));
+    if (dest.rtt == BSP_RTT_OK)
+        put_u32(frame + 14U, app_crc32(frame, 14U));
     return publish(dest, frame, sizeof(frame));
 }
 
@@ -228,7 +229,8 @@ static void flush_imu_batch(void) {
         memcpy(frame, header, sizeof(header));
         put_u16(frame + 6U, (uint16_t)(crc_offset - 8U));
         frame[19U] = imu_batch.count;
-        put_u32(frame + crc_offset, app_crc32(frame, crc_offset));
+        if (dest.rtt == BSP_RTT_OK)
+            put_u32(frame + crc_offset, app_crc32(frame, crc_offset));
         result = publish(dest, frame, frame_bytes);
     }
     if (result == BSP_RTT_FULL) {
@@ -369,7 +371,8 @@ app_telemetry_write_receiver(const app_receiver_sample_t *sample,
         put_u16(frame + 20U + 2U * i, sample->channels[i]);
     }
     frame[28U] = flags;
-    put_u32(frame + 29U, app_crc32(frame, 29U));
+    if (dest.rtt == BSP_RTT_OK)
+        put_u32(frame + 29U, app_crc32(frame, 29U));
     return publish(dest, frame, sizeof(frame));
 }
 
@@ -400,7 +403,8 @@ void app_telemetry_flush_rate(void) {
     if (dest.rtt == BSP_RTT_OK || dest.flash) {
         uint8_t *frame = rate_batch.frame;
         put_u16(frame + 6U, (uint16_t)(size - 12U));
-        put_u32(frame + size - 4U, app_crc32(frame, size - 4U));
+        if (dest.rtt == BSP_RTT_OK)
+            put_u32(frame + size - 4U, app_crc32(frame, size - 4U));
         (void)publish(dest, frame, size);
     }
     rate_batch.count = 0U;
@@ -528,12 +532,9 @@ bsp_rtt_result_t app_telemetry_write_attitude_control(
     }
 #if DRONE_FLASH_RECORD
     if (flash_tilt) {
-        /* Type 15 ends after tilt error. Enqueue copies the frame before
-         * RTT reuses the CRC position for the two rate requests. */
+        /* Type 15 ends after tilt error; enqueue copies only its payload. */
         frame[5] = 15U;
         put_u16(frame + 6U, ATTITUDE_CONTROL_FLASH_BYTES - 12U);
-        const size_t end = ATTITUDE_CONTROL_FLASH_BYTES - 4U;
-        put_u32(frame + end, app_crc32(frame, end));
         app_flash_recorder_enqueue(frame, ATTITUDE_CONTROL_FLASH_BYTES);
         if (dest.rtt != BSP_RTT_OK)
             return dest.rtt;
@@ -545,6 +546,7 @@ bsp_rtt_result_t app_telemetry_write_attitude_control(
         put_float(fields + 32U + 4U * i,
                   sample->valid ? sample->rate_radps[i] : 0.0f);
     const size_t crc_offset = frame_bytes - 4U;
-    put_u32(frame + crc_offset, app_crc32(frame, crc_offset));
+    if (dest.rtt == BSP_RTT_OK)
+        put_u32(frame + crc_offset, app_crc32(frame, crc_offset));
     return publish(dest, frame, frame_bytes);
 }

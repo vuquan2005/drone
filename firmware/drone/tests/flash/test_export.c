@@ -111,17 +111,25 @@ static void put_u32(uint8_t *bytes, uint32_t value) {
 static void make_session_page(void) {
     const bool end = read_index == 12U;
     const unsigned payload_size = end ? 12U : 0U;
-    memset(page, 0, 24U + payload_size);
+    const bool v2 = read_index != 16U;
+    const unsigned header = v2 ? 20U : 24U;
+    memset(page, 0, header + payload_size);
     memcpy(page, "DRJ!", 4);
-    page[4] = 1U;
+    page[4] = v2 ? 2U : 1U;
     page[5] = end ? APP_FLASH_JOURNAL_END : APP_FLASH_JOURNAL_BEGIN;
     page[6] = (uint8_t)payload_size;
-    put_u32(page + 8, read_index);
-    put_u32(page + 12, read_index == 16U ? 16U : 10U);
+    if (v2) {
+        page[7] = 0xFFU;
+        page[8] = (uint8_t)read_index;
+        page[10] = 10U;
+    } else {
+        put_u32(page + 8, read_index);
+        put_u32(page + 12, 16U);
+    }
     if (end)
-        put_u32(page + 24, APP_FLASH_JOURNAL_STOPPED);
-    put_u32(page + 20,
-            app_crc32_extend(app_crc32(page, 20), page + 24, payload_size));
+        put_u32(page + header, APP_FLASH_JOURNAL_STOPPED);
+    put_u32(page + header - 4, app_crc32_extend(app_crc32(page, header - 4),
+                                                page + header, payload_size));
 }
 
 bsp_flash_result_t bsp_flash_poll(void) {

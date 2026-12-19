@@ -19,12 +19,8 @@ static uint32_t index_pending;
 static uint32_t now_ms;
 static uint32_t programs;
 static bsp_flash_result_t next_error;
-static const uint8_t imu_frame[44] = {
-    'D', 'R', 'T',         '!',         1,           4,
-    32,  0,   [40] = 0x4d, [41] = 0xaa, [42] = 0x39, [43] = 0x7b};
-static const uint8_t large_frame[232] = {
-    'D', 'R',          'T',          '!',          1,           9, 220,
-    0,   [228] = 0xb1, [229] = 0x99, [230] = 0x8c, [231] = 0x5a};
+static const uint8_t imu_frame[44] = {4, 42};
+static const uint8_t large_frame[236] = {9, 234};
 
 bsp_flash_result_t bsp_flash_probe_start(uint32_t *id) {
     assert(operation == IDLE);
@@ -150,27 +146,31 @@ static void test_append_and_flush(void) {
     assert(!app_flash_journal_append(imu_frame, sizeof(imu_frame), 100));
     until(APP_FLASH_JOURNAL_OPEN);
     assert(decode(0, APP_FLASH_JOURNAL_BEGIN).uptime_ms == 100);
-    const uint8_t expected_begin[] = {
-        0x44, 0x52, 0x4a, 0x21, 1,   1, 0, 0, 0,    0,    0,    0,
-        0,    0,    0,    0,    100, 0, 0, 0, 0x6a, 0x67, 0xe4, 0xFC,
-    };
-    assert(memcmp(storage[0], expected_begin, sizeof(expected_begin)) == 0);
+    assert(storage[0][4] == 2U && storage[0][7] == 0xFFU);
 
-    for (unsigned i = 0; i < 5; ++i) {
+    for (unsigned i = 0; i < 6; ++i) {
         assert(app_flash_journal_append(imu_frame, sizeof(imu_frame), 110 + i));
     }
-    assert(!app_flash_journal_append(imu_frame, sizeof(imu_frame), 115));
     assert(state() == APP_FLASH_JOURNAL_WRITING);
     until(APP_FLASH_JOURNAL_OPEN);
     const app_flash_journal_page_t data = decode(1, APP_FLASH_JOURNAL_DATA);
-    assert(data.payload_size == 5 * sizeof(imu_frame) && data.uptime_ms == 110);
+    assert(data.payload_size == 236 && data.uptime_ms == 110 &&
+           data.first_record == 0 && data.version == 2);
     for (unsigned i = 0; i < 5; ++i) {
         const size_t offset =
             APP_FLASH_JOURNAL_HEADER_BYTES + i * sizeof(imu_frame);
         assert(memcmp(storage[1] + offset, imu_frame, sizeof(imu_frame)) == 0);
     }
-    assert(storage[1][BSP_FLASH_PAGE_BYTES - 1] == 0xFF);
+    assert(memcmp(storage[1] + 240, imu_frame, 16) == 0);
     assert(!app_flash_journal_append(imu_frame, sizeof(imu_frame) - 1, 115));
+
+    /* Flush the continuation; the next record starts at offset 28. */
+    now_ms = 215;
+    process();
+    until(APP_FLASH_JOURNAL_OPEN);
+    assert(decode(2, APP_FLASH_JOURNAL_DATA).first_record == 0xFFU);
+    assert(decode(2, APP_FLASH_JOURNAL_DATA).payload_size == 28U);
+    assert(memcmp(storage[2] + 20, imu_frame + 16, 28) == 0);
 
     now_ms = UINT32_MAX - 40;
     assert(app_flash_journal_append(imu_frame, sizeof(imu_frame), now_ms));
@@ -184,15 +184,69 @@ static void test_append_and_flush(void) {
     assert(app_flash_journal_close(now_ms));
     assert(!app_flash_journal_close(now_ms));
     until(APP_FLASH_JOURNAL_READY);
-    const app_flash_journal_page_t end = decode(3, APP_FLASH_JOURNAL_END);
-    assert(end.uptime_ms == now_ms && end.written_frames == 6);
+    const app_flash_journal_page_t end = decode(4, APP_FLASH_JOURNAL_END);
+    assert(end.uptime_ms == now_ms && end.written_frames == 7);
     assert(end.dropped_frames == 1 &&
            end.end_reason == APP_FLASH_JOURNAL_STOPPED);
 
     reboot();
     until(APP_FLASH_JOURNAL_READY);
     const app_flash_journal_status_t status = app_flash_journal_status();
-    assert(status.next_page == 4 && status.interrupted_sessions == 0);
+    assert(status.next_page == 5 && status.interrupted_sessions == 0);
+}
+
+static void test_split_header_and_close(void) {
+    clean_chip();
+    reboot();
+    until(APP_FLASH_JOURNAL_READY);
+    const uint8_t first[235] = {9, 233};
+    const uint8_t battery[] = {13, 6, 100, 0, 0, 0, 0xb8, 0x30};
+    assert(app_flash_journal_begin(100));
+    until(APP_FLASH_JOURNAL_OPEN);
+    assert(app_flash_journal_append(first, sizeof(first), 110));
+    assert(app_flash_journal_append(battery, sizeof(battery), 120));
+    assert(state() == APP_FLASH_JOURNAL_WRITING);
+    /* Close while the first page containing the split record is pending. */
+    assert(app_flash_journal_close(130));
+    until(APP_FLASH_JOURNAL_READY);
+    assert(decode(3, APP_FLASH_JOURNAL_END).written_frames == 2);
+    FILE *fixture = fopen(JOURNAL_V2_FIXTURE, "r");
+    assert(fixture);
+    unsigned byte;
+    for (unsigned page = 0; page < 4U; ++page) {
+        for (unsigned offset = 0; offset < BSP_FLASH_PAGE_BYTES; ++offset) {
+            assert(fscanf(fixture, "%2x", &byte) == 1);
+            assert(byte == storage[page][offset]);
+        }
+    }
+    assert(fscanf(fixture, "%x", &byte) == EOF);
+    fclose(fixture);
+}
+
+static void test_reset_between_record_pages(void) {
+    clean_chip();
+    reboot();
+    until(APP_FLASH_JOURNAL_READY);
+    const uint8_t first[235] = {9, 233};
+    assert(app_flash_journal_begin(now_ms));
+    until(APP_FLASH_JOURNAL_OPEN);
+    assert(app_flash_journal_append(first, sizeof(first), now_ms));
+    assert(app_flash_journal_append(imu_frame, sizeof(imu_frame), now_ms));
+    until(APP_FLASH_JOURNAL_OPEN);
+    assert(decode(1, APP_FLASH_JOURNAL_DATA).payload_size == 236U);
+    /* Only the first DATA page is durable; the continuation is in RAM. */
+    reboot();
+    until(APP_FLASH_JOURNAL_READY);
+    assert(app_flash_journal_status().next_page == 2U);
+    assert(app_flash_journal_status().interrupted_sessions == 1U);
+    assert(app_flash_journal_begin(now_ms));
+    until(APP_FLASH_JOURNAL_OPEN);
+    assert(decode(2, APP_FLASH_JOURNAL_BEGIN).session_id == 2U);
+    assert(app_flash_journal_append(imu_frame, sizeof(imu_frame), now_ms));
+    assert(app_flash_journal_close(now_ms));
+    until(APP_FLASH_JOURNAL_READY);
+    assert(decode(3, APP_FLASH_JOURNAL_DATA).first_record == 0U);
+    assert(decode(4, APP_FLASH_JOURNAL_END).written_frames == 1U);
 }
 
 static void cut_power(size_t programmed_bytes) {
@@ -242,7 +296,7 @@ static void test_recovery(void) {
     assert(app_flash_journal_status().interrupted_sessions == 2);
     assert(storage[0][0] == 0 && storage[3][120] == 0);
 
-    storage[5][20] ^= 1U; /* BEGIN damaged, its DATA must count as orphaned. */
+    storage[5][16] ^= 1U; /* BEGIN damaged, its DATA must count as orphaned. */
     reboot();
     until(APP_FLASH_JOURNAL_READY);
     assert(app_flash_journal_status().ignored_pages == 7);
@@ -350,7 +404,7 @@ static void test_checkpoint_rotation(void) {
 static void seed_legacy_tail(void) {
     const uint32_t index = PAGE_COUNT - 5U;
     uint8_t *page = storage[index];
-    memset(page, 0, APP_FLASH_JOURNAL_HEADER_BYTES);
+    memset(page, 0, APP_FLASH_JOURNAL_V1_HEADER_BYTES);
     memcpy(page, "DRJ!", 4);
     page[4] = 1U;
     page[5] = APP_FLASH_JOURNAL_BEGIN;
@@ -468,9 +522,24 @@ static void queue_samples(uint32_t first, uint32_t count) {
     }
 }
 
-static const uint8_t *data_payload(uint32_t index, uint16_t size) {
-    assert(decode(index, APP_FLASH_JOURNAL_DATA).payload_size == size);
-    return storage[index] + APP_FLASH_JOURNAL_HEADER_BYTES;
+/* Reconstruct the byte stream independently of the recorder. */
+static uint8_t stream[4096];
+static uint32_t read_stream(uint32_t begin, size_t expected) {
+    size_t used = 0;
+    uint32_t index = begin + 1U;
+    while (storage[index][5] == APP_FLASH_JOURNAL_DATA) {
+        const app_flash_journal_page_t page =
+            decode(index, APP_FLASH_JOURNAL_DATA);
+        assert(page.version == 2U &&
+               used + page.payload_size <= sizeof(stream));
+        memcpy(stream + used, storage[index] + APP_FLASH_JOURNAL_HEADER_BYTES,
+               page.payload_size);
+        used += page.payload_size;
+        ++index;
+    }
+    assert(used == expected);
+    (void)decode(index, APP_FLASH_JOURNAL_END);
+    return index;
 }
 
 static void test_recorder_fifo_and_sinks(void) {
@@ -502,36 +571,37 @@ static void test_recorder_fifo_and_sinks(void) {
     assert(!app_flash_recorder_prepare(141U));
     recorder_until(APP_FLASH_JOURNAL_READY);
 
-    const uint8_t *config = data_payload(1, APP_TELEMETRY_CONFIG_BYTES);
-    assert(config[5] == 10U && config[8] == 0U &&
-           config[13] == APP_CONFIG_FLIGHT);
-    const uint8_t *first = data_payload(2, 141);
-    assert(first[5] == 9U && first[8] == 1U && first[19] == 8U);
-#if DRONE_RTT
-    assert(memcmp(first, first_frame, sizeof(first_frame)) == 0);
-#endif
-    for (uint32_t i = 1; i < 12; ++i) {
-        const uint8_t *batch = data_payload(i + 2, 141);
-        assert(batch[5] == 9U && batch[8] == 1U + i * 8U && batch[19] == 8U);
+    const uint32_t end_index = read_stream(0, 222 + 13 * 131);
+    assert(stream[0] == 10U && stream[2] == 0U &&
+           stream[7] == APP_CONFIG_FLIGHT);
+    for (unsigned i = 0; i < 13; ++i) {
+        const uint8_t *batch = stream + 222 + i * 131;
+        assert(batch[0] == 9U && batch[2] == 1U + i * 8U && batch[13] == 8U);
     }
-    const app_flash_journal_page_t end = decode(14, APP_FLASH_JOURNAL_END);
-    assert(end.written_frames == 13 && end.dropped_frames == 2);
+#if DRONE_RTT
+    assert(memcmp(stream + 224, first_frame + 8, 129) == 0);
+#endif
+    const app_flash_journal_page_t end =
+        decode(end_index, APP_FLASH_JOURNAL_END);
+    assert(end.written_frames == 14 && end.dropped_frames == 1);
     assert(end.uptime_ms == 141 && end.end_reason == APP_FLASH_JOURNAL_STOPPED);
 
     /* A partial RTT-only batch predates the next session. */
     queue_samples(113, 2);
     recorder_until(APP_FLASH_JOURNAL_OPEN);
-    assert(decode(15, APP_FLASH_JOURNAL_BEGIN).session_id == 15);
+    const uint32_t next = end_index + 1;
+    assert(decode(next, APP_FLASH_JOURNAL_BEGIN).session_id == next);
     queue_samples(115, 3);
     app_telemetry_flush_recording_imu();
     now_ms = 150U;
     app_flash_recorder_update(true, false, now_ms);
     queue_samples(118, 1);
     recorder_until(APP_FLASH_JOURNAL_READY);
-    assert(data_payload(16, APP_TELEMETRY_CONFIG_BYTES)[5] == 10U);
-    const uint8_t *last = data_payload(17, 66);
-    assert(last[5] == 9U && last[8] == 115U && last[19] == 3U);
-    assert(decode(18, APP_FLASH_JOURNAL_END).written_frames == 2);
+    const uint32_t last_end = read_stream(next, 222 + 56);
+    assert(stream[0] == 10U);
+    const uint8_t *last = stream + 222;
+    assert(last[0] == 9U && last[2] == 115U && last[13] == 3U);
+    assert(decode(last_end, APP_FLASH_JOURNAL_END).written_frames == 2);
 }
 
 static void test_rate_batch(void) {
@@ -574,22 +644,27 @@ static void test_rate_batch(void) {
     assert(rtt_writes == writes + 1U);
     rtt_full = false;
 #endif
-    const uint8_t *frame = data_payload(2, 228);
+    const uint32_t end = read_stream(0, 222 + 218 + 62 + 114);
+    const uint8_t *frame = stream + 222;
+    assert(frame[0] == 14U && frame[1] == 216U);
 #if DRONE_RTT
-    assert(memcmp(live, frame, sizeof(live)) == 0);
+    assert(memcmp(live + 8, frame + 2, 216) == 0);
 #endif
     FILE *fixture = fopen(RATE_BATCH_FIXTURE, "r");
     assert(fixture);
     unsigned byte;
-    for (unsigned i = 0; i < 228; ++i)
-        assert(fscanf(fixture, "%2x", &byte) == 1 && byte == frame[i]);
+    for (unsigned i = 0; i < 228; ++i) {
+        assert(fscanf(fixture, "%2x", &byte) == 1);
+        if (i >= 8 && i < 224)
+            assert(byte == frame[i - 6]);
+    }
     assert(fscanf(fixture, "%x", &byte) == EOF);
     fclose(fixture);
-    const uint8_t *tail = data_payload(3, 72 + 124);
-    assert(tail[5] == 14 && tail[6] == 60 && tail[8] == 4);
-    tail += 72;
-    assert(tail[5] == 14 && tail[6] == 112 && tail[8] == 5);
-    assert(decode(4, APP_FLASH_JOURNAL_END).written_frames == 4);
+    const uint8_t *tail = frame + 218;
+    assert(tail[0] == 14 && tail[1] == 60 && tail[2] == 4);
+    tail += 62;
+    assert(tail[0] == 14 && tail[1] == 112 && tail[2] == 5);
+    assert(decode(end, APP_FLASH_JOURNAL_END).written_frames == 4);
 }
 
 static void test_attitude_sinks(void) {
@@ -620,17 +695,16 @@ static void test_attitude_sinks(void) {
 #endif
     app_flash_recorder_update(true, false, now_ms);
     recorder_until(APP_FLASH_JOURNAL_READY);
-    const uint8_t *frame = data_payload(2, 54 + 141 + 33);
-    assert(frame[5] == 15U && frame[6] == 42U);
-    assert(frame[54 + 5] == 9U && frame[54 + 141 + 5] == 8U);
-    assert(data_payload(3, 68)[5] == 7U);
-    uint32_t crc = app_crc32(frame, 50U);
-    assert(memcmp(frame + 50U, &crc, 4U) == 0);
+    const uint32_t end = read_stream(0, 222 + 44 + 131 + 23 + 58);
+    const uint8_t *frame = stream + 222;
+    assert(frame[0] == 15U && frame[1] == 42U);
+    assert(frame[44] == 9U && frame[44 + 131] == 8U);
+    assert(frame[44 + 131 + 23] == 7U);
 #if DRONE_RTT
-    assert(memcmp(frame + 8, live + 8, 42) == 0);
+    assert(memcmp(frame + 2, live + 8, 42) == 0);
     assert(memcmp(live + 50, sample.rate_radps, 8) == 0);
 #endif
-    assert(decode(4, APP_FLASH_JOURNAL_END).written_frames == 5U);
+    assert(decode(end, APP_FLASH_JOURNAL_END).written_frames == 5U);
 }
 
 static void test_battery_flash_cadence(void) {
@@ -649,15 +723,16 @@ static void test_battery_flash_cadence(void) {
     now_ms = start_ms + 410U;
     app_flash_recorder_update(true, false, now_ms);
     recorder_until(APP_FLASH_JOURNAL_READY);
-    assert(data_payload(1, APP_TELEMETRY_CONFIG_BYTES)[5] == 10U);
-    const uint8_t *frames = data_payload(2, 3U * 18U);
+    const uint32_t end = read_stream(0, 222 + 3U * 8U);
+    assert(stream[0] == 10U);
+    const uint8_t *frames = stream + 222;
     for (unsigned i = 0; i < 3U; ++i) {
-        const uint8_t *frame = frames + i * 18U;
-        assert(frame[5] == 13U && frame[6] == 6U);
-        assert(frame[8] == (uint8_t)(start_ms + i * 200U));
-        assert(frame[12] == (uint8_t)12472U && frame[13] == (12472U >> 8U));
+        const uint8_t *frame = frames + i * 8U;
+        assert(frame[0] == 13U && frame[1] == 6U);
+        assert(frame[2] == (uint8_t)(start_ms + i * 200U));
+        assert(frame[6] == (uint8_t)12472U && frame[7] == (12472U >> 8U));
     }
-    assert(decode(3, APP_FLASH_JOURNAL_END).written_frames == 4U);
+    assert(decode(end, APP_FLASH_JOURNAL_END).written_frames == 4U);
 #if DRONE_RTT
     rtt_full = false;
 #endif
@@ -671,8 +746,8 @@ static void test_recorder_full(void) {
     const app_rate_t rate = {.configured = true, .valid = true, .dt_us = 2500U};
     app_telemetry_queue_rate(&rate); /* One pending Rate batch. */
     recorder_until(APP_FLASH_JOURNAL_FULL);
-    assert(data_payload(PAGE_COUNT - 3, APP_TELEMETRY_CONFIG_BYTES)[5] == 10U);
-    assert(data_payload(PAGE_COUNT - 2, 141)[8] == 1U);
+    assert(read_stream(PAGE_COUNT - 4, 222 + 131) == PAGE_COUNT - 1);
+    assert(stream[0] == 10U && stream[224] == 1U);
     const app_flash_journal_page_t end =
         decode(PAGE_COUNT - 1, APP_FLASH_JOURNAL_END);
     assert(end.written_frames == 2 && end.dropped_frames == 3);
@@ -774,6 +849,8 @@ static void test_flash_logs(void) {
 
 int main(void) {
     test_append_and_flush();
+    test_split_header_and_close();
+    test_reset_between_record_pages();
     test_recovery();
     test_empty_checkpoint();
     test_checkpoint_recovery();

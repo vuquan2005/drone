@@ -4,9 +4,15 @@
 #include "app_telemetry.h"
 #include <string.h>
 
-enum { FIFO_BYTES = 2048, ITEM_HEADER_BYTES = 1 + sizeof(uint32_t) };
+enum {
+    FIFO_BYTES = 2048,
+    ITEM_HEADER_BYTES = 1 + sizeof(uint32_t),
+    DRT_OVERHEAD = 12,
+    RECORD_OVERHEAD = 2,
+};
 
-_Static_assert(APP_TELEMETRY_CONFIG_BYTES <= APP_FLASH_JOURNAL_PAYLOAD_BYTES,
+_Static_assert(APP_TELEMETRY_CONFIG_BYTES - DRT_OVERHEAD + RECORD_OVERHEAD <=
+                   APP_FLASH_JOURNAL_PAYLOAD_BYTES,
                "CONFIG must fit in one journal page");
 _Static_assert(APP_FLASH_JOURNAL_PAYLOAD_BYTES <= UINT8_MAX,
                "FIFO frame length must fit in one byte");
@@ -93,7 +99,8 @@ bool app_flash_recorder_accepting(void) {
 }
 
 bool app_flash_recorder_prepare(size_t size) {
-    if (size == 0U || size > APP_FLASH_JOURNAL_PAYLOAD_BYTES)
+    if (size < DRT_OVERHEAD ||
+        size - DRT_OVERHEAD + RECORD_OVERHEAD > APP_FLASH_JOURNAL_PAYLOAD_BYTES)
         return false;
     if (!app_flash_recorder_accepting()) {
         if (recorder.session &&
@@ -101,7 +108,8 @@ bool app_flash_recorder_prepare(size_t size) {
             app_flash_journal_note_drops(1U);
         return false;
     }
-    if (size + ITEM_HEADER_BYTES > FIFO_BYTES - recorder.used) {
+    if (size - DRT_OVERHEAD + RECORD_OVERHEAD + ITEM_HEADER_BYTES >
+        FIFO_BYTES - recorder.used) {
         app_flash_journal_note_drops(1U);
         return false;
     }
@@ -109,10 +117,13 @@ bool app_flash_recorder_prepare(size_t size) {
 }
 
 void app_flash_recorder_enqueue(const uint8_t *frame, size_t size) {
-    const uint8_t length = (uint8_t)size;
+    const uint8_t payload_size = (uint8_t)(size - DRT_OVERHEAD);
+    const uint8_t length = payload_size + RECORD_OVERHEAD;
+    const uint8_t header[] = {frame[5], payload_size};
     fifo_write(&length, sizeof(length));
     fifo_write(&recorder.sample_ms, sizeof(recorder.sample_ms));
-    fifo_write(frame, size);
+    fifo_write(header, sizeof(header));
+    fifo_write(frame + 8U, payload_size);
     ++recorder.queued;
 }
 

@@ -76,7 +76,8 @@ Board ghi `export_end` khi đã đưa gói cuối vào bộ đệm RTT. Viewer b
 `Flash saved` khi đã nhận đủ dữ liệu, kiểm tra CRC và lưu ảnh.
 
 `flash.bin` là ảnh 16 MiB của chip, giữ cả dữ liệu cũ ở các trang journal
-không nhận diện được. `export.json` tóm tắt kết quả và `export.log` ghi
+không nhận diện được. Công cụ đọc cả journal v1 và v2 trong cùng ảnh;
+cập nhật công cụ cùng firmware ghi v2 để xuất đầy đủ CSV. `export.json` tóm tắt kết quả và `export.log` ghi
 thời điểm, số trang, lỗi CRC và kết quả từng lần đọc. Tab **Export / erase log**
 hiển thị nội dung file trong lúc chạy. Khi hoàn tất, danh sách hiển thị tổng
 số session, số session gián đoạn và trạng thái từng session. Chọn một mục rồi

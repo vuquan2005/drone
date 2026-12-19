@@ -111,7 +111,9 @@ Tăng ga trước hạn sẽ hủy đếm. Sau khi hết hạn, tay điều khi�
 
 Xem [cấu hình radio](../Jumper-T20/README.md) cho ánh xạ kênh. Trong
 FLIGHT, SC chọn bộ điều khiển, SB HIGH kích hoạt failsafe và SD MIDDLE yêu
-cầu [ghi telemetry vào SPI NOR](../../protocol/flash-journal.md).
+cầu [ghi telemetry vào SPI NOR](../../protocol/flash-journal.md). Phiên mới
+dùng journal v2, record nối tiếp qua ranh giới page. Firmware và công cụ
+xuất hỗ trợ dữ liệu journal v1 đã lưu.
 
 Với Debug và Release, đặt SD HIGH, SB LOW hoặc MIDDLE rồi reset board
 với RC hợp lệ. Tay điều khiển báo `EXPORT`. Mở công cụ bằng

@@ -4,7 +4,9 @@
 #include "bsp_flash.h"
 #include <stdbool.h>
 
-#define APP_FLASH_JOURNAL_HEADER_BYTES 24U
+#define APP_FLASH_JOURNAL_HEADER_BYTES 20U
+#define APP_FLASH_JOURNAL_V1_HEADER_BYTES 24U
+#define APP_FLASH_JOURNAL_NO_RECORD UINT8_MAX
 #define APP_FLASH_JOURNAL_PAYLOAD_BYTES                                        \
     (BSP_FLASH_PAGE_BYTES - APP_FLASH_JOURNAL_HEADER_BYTES)
 
@@ -22,6 +24,8 @@ typedef enum {
 typedef struct {
     app_flash_journal_page_type_t type;
     uint16_t payload_size;
+    uint8_t version;
+    uint8_t first_record;
     uint32_t session_id;
     uint32_t uptime_ms;
     app_flash_journal_end_reason_t end_reason;
@@ -80,14 +84,15 @@ uint8_t app_flash_journal_used_percent(void);
  * @return True if accepted. Wait for OPEN before submitting frames. */
 bool app_flash_journal_begin(uint32_t now_ms);
 
-/** @brief Copy one encoded DRT! frame into the current data page.
- * @param frame Non-NULL complete encoder output including its DRT! CRC.
- * @param size Frame size, at most APP_FLASH_JOURNAL_PAYLOAD_BYTES.
- * @param now_ms Uptime when the frame was submitted.
- * @return True if copied. False leaves the frame with the caller. If the
- * current page cannot fit it, a flush is scheduled and the caller may retry
- * when OPEN. The caller accounts for frames it chooses to discard. */
-bool app_flash_journal_append(const void *frame, size_t size, uint32_t now_ms);
+/** @brief Append one compact record (type, payload length, payload).
+ * @param record Complete record; copied before returning true.
+ * @param size Total record size, at most APP_FLASH_JOURNAL_PAYLOAD_BYTES.
+ * @param now_ms Uptime when the record was submitted.
+ * @return True if accepted, including any continuation staged for the next
+ * page. False leaves the record with the caller; retry when OPEN. The
+ * caller accounts for records it chooses to discard.
+ */
+bool app_flash_journal_append(const void *record, size_t size, uint32_t now_ms);
 
 /** @brief Account for discarded frames in this session.
  * @param count Number of dropped frames. The counter saturates at UINT32_MAX.
@@ -103,8 +108,8 @@ bool app_flash_journal_close(uint32_t now_ms);
 /** @brief Validate a page envelope and decode its metadata.
  * @param page Non-NULL buffer of BSP_FLASH_PAGE_BYTES bytes.
  * @param index Physical page index expected in its header.
- * @param out Non-NULL output, modified only on success. DATA begins at
- * APP_FLASH_JOURNAL_HEADER_BYTES and retains the original frame CRCs.
+ * @param out Non-NULL output, modified only on success. Version identifies the
+ * header size and first_record is meaningful for v2 DATA.
  * @return True for a supported page with a valid CRC and record layout. */
 bool app_flash_journal_decode(const uint8_t *page, uint32_t index,
                               app_flash_journal_page_t *out);

@@ -50,7 +50,9 @@ bool app_flash_recorder_accepting(void);
  * Foreground only. On true, immediately enqueue the complete frame. */
 bool app_flash_recorder_prepare(size_t size);
 
-/** Copy a frame after a successful prepare with the same size. No retry. */
+/** Copy the type and payload of a DRT v1 frame after successful prepare.
+ * The size includes the DRT header and CRC; the CRC bytes need not be set.
+ * No retry. */
 void app_flash_recorder_enqueue(const uint8_t *frame, size_t size);
 
 #endif

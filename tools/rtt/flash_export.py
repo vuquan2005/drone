@@ -41,12 +41,15 @@ from telemetry import TelemetryState
 FLASH_TILT_TYPE = 15
 FLASH_TILT = struct.Struct("<IIH8f")
 JOURNAL = struct.Struct("<4sBBHIIII")
+JOURNAL_V2 = struct.Struct("<4sBBBBHHII")
+NO_RECORD = 0xFF
 U32 = struct.Struct("<I")
 BEGIN, PAGE, END, ERROR, ERASE_STATUS, SESSION, BITMAP = range(1, 8)
 ERASE_STARTED, ERASE_VERIFIED, ERASE_FAILED = range(3)
 ERASE_ACK_TIMEOUT_S = 10.0
 ERASE_TIMEOUT_S = 300.0
 PAGE_BYTES, PAGE_COUNT = PAYLOAD_SIZES[PAGE], 65536
+V2_RECORD_MAX = PAGE_BYTES - JOURNAL_V2.size
 BITMAP_PAGES = PAYLOAD_SIZES[BITMAP] * 8
 REPAIR_MASK_BYTES = 32
 REPAIR_PAGES = REPAIR_MASK_BYTES * 8
@@ -279,29 +282,92 @@ def write_image(file, pages, complete):
 
 def journal_record(page, index):
     """Decode a DRJ! envelope and validate physical placement."""
-    magic, version, kind, size, physical, session, uptime, checksum = JOURNAL.unpack_from(page)
-    if magic != b"DRJ!" or version != 1 or physical != index or size > PAGE_BYTES - JOURNAL.size:
+    if len(page) != PAGE_BYTES or page[:4] != b"DRJ!":
         return None
-    payload = page[JOURNAL.size : JOURNAL.size + size]
-    if zlib.crc32(payload, zlib.crc32(page[:20])) != checksum:
+    version = page[4]
+    if version == 1:
+        header = JOURNAL
+        _, _, kind, size, physical, session, uptime, checksum = header.unpack_from(page)
+        first = NO_RECORD
+    elif version == 2:
+        header = JOURNAL_V2
+        _, _, kind, size, first, physical, session, uptime, checksum = header.unpack_from(page)
+        if first != NO_RECORD and (kind != PAGE or first >= size):
+            return None
+    else:
         return None
+    if physical != index or size > PAGE_BYTES - header.size:
+        return None
+    payload = page[header.size : header.size + size]
+    if zlib.crc32(payload, zlib.crc32(page[: header.size - 4])) != checksum:
+        return None
+    result = (version, kind, session, uptime, payload, first)
     if kind == BEGIN and size == 0 and session == index:
-        return kind, session, uptime, payload
+        return result
     if session >= index:
         return None
     if kind == END and size == 12 and U32.unpack_from(payload)[0] in (1, 2):
-        return kind, session, uptime, payload
+        return result
     if kind != PAGE or not payload:
         return None
+    if version == 2:
+        return result
     offset = 0
     while offset + DRT_HEADER.size + U32.size <= size:
         magic, _, _, length = DRT_HEADER.unpack_from(payload, offset)
         if magic != b"DRT!":
             return None
         offset += DRT_HEADER.size + length + U32.size
-    if offset == size:
-        return kind, session, uptime, payload
-    return None
+    return result if offset == size else None
+
+
+class FlashRecords:
+    """Reassemble compact v2 records, using page-local boundaries after loss."""
+
+    def __init__(self, begin_page):
+        self.last_page = begin_page
+        self.pending = b""
+        self.errors = 0
+
+    def feed(self, index, payload, first):
+        lost_pending = False
+        if index != self.last_page + 1:
+            lost_pending = bool(self.pending)
+            self.errors += lost_pending
+            self.pending = b""
+        self.last_page = index
+        boundary = len(payload) if first == NO_RECORD else first
+        if self.pending or boundary:
+            if not self.pending:
+                self.errors += not lost_pending
+            else:
+                record = self.pending + payload[:boundary]
+                size = 2 + record[1] if len(record) >= 2 else None
+                if size is not None and size > V2_RECORD_MAX:
+                    self.errors += 1
+                elif size == len(record):
+                    yield 1, record[0], record[2:]
+                elif first == NO_RECORD and (size is None or len(record) < size):
+                    self.pending = record
+                    return
+                else:
+                    self.errors += 1
+            self.pending = b""
+        offset = boundary
+        while offset < len(payload):
+            remaining = payload[offset:]
+            if len(remaining) < 2:
+                self.pending = remaining
+                break
+            size = 2 + remaining[1]
+            if size > V2_RECORD_MAX:
+                self.errors += 1
+                break
+            if len(remaining) < size:
+                self.pending = remaining
+                break
+            yield 1, remaining[0], remaining[2:size]
+            offset += size
 
 
 def expand_flash_tilt(payload, config):
@@ -324,7 +390,7 @@ def expand_flash_tilt(payload, config):
 class FlightSession:
     """One journal session, with synchronous CSV output and bounded decoder state."""
 
-    def __init__(self, root, session_id, uptime):
+    def __init__(self, root, session_id, uptime, version=1):
         self.directory = root / f"session_{session_id:05d}"
         self.directory.mkdir()
         self.files = ExitStack()
@@ -333,6 +399,8 @@ class FlightSession:
         self.decoder.new_connection()
         self.config = None
         self.rate_batched = None
+        self.version = version
+        self.records = FlashRecords(session_id) if version == 2 else None
         self.info = {
             "session_id": session_id,
             "start_uptime_ms": uptime,
@@ -341,10 +409,17 @@ class FlightSession:
             "invalid_telemetry": 0,
         }
 
-    def write_data(self, payload):
+    def write_data(self, payload, index=None, first=NO_RECORD):
         self.info["data_pages"] += 1
-        decoder = Frames()
-        for frame in decoder.feed(payload):
+        if self.records is not None:
+            self.write_frames(self.records.feed(index, payload, first))
+        else:
+            decoder = Frames()
+            self.write_frames(decoder.feed(payload))
+            self.info["invalid_telemetry"] += decoder.errors + bool(decoder.pending)
+
+    def write_frames(self, frames):
+        for frame in frames:
             if frame[:2] == (1, CONFIG_TYPE):
                 try:
                     _, self.config = decode_config_reply(frame[2])
@@ -390,7 +465,6 @@ class FlightSession:
                 writer.writerow((*columns, *RATE_INTEGRAL_FIELDS) if batched else columns)
                 self.writers[kind] = writer
             self.writers[kind].writerows((self.decoder.segment, *row) for row in rows)
-        self.info["invalid_telemetry"] += decoder.errors + bool(decoder.pending)
 
     def finish(self, end_page=None):
         self.files.close()
@@ -405,6 +479,8 @@ class FlightSession:
                 written_frames=written,
                 dropped_frames=dropped,
             )
+        if self.records is not None:
+            self.info["invalid_telemetry"] += self.records.errors + bool(self.records.pending)
         self.info["invalid_telemetry"] += self.decoder.series.invalid
         write_json(self.directory / "session.json", self.info)
         if self.config is not None:
@@ -431,17 +507,21 @@ def decode_sessions(image, root):
             record = journal_record(page, index)
             if record is None:
                 continue
-            kind, session, uptime, payload = record
+            version, kind, session, uptime, payload, first = record
             if kind == BEGIN:
                 if current:
                     current.finish()
                     interrupted += 1
-                current = FlightSession(root, session, uptime)
+                current = FlightSession(root, session, uptime, version)
                 sessions += 1
-            elif current is None or current.info["session_id"] != session:
+            elif (
+                current is None
+                or current.info["session_id"] != session
+                or current.version != version
+            ):
                 orphan_pages += 1
             elif kind == PAGE:
-                current.write_data(payload)
+                current.write_data(payload, index, first)
             else:
                 current.finish((index, uptime, payload))
                 current = None

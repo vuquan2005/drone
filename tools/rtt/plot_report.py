@@ -94,16 +94,16 @@ EXPERIMENTS = {
         17.6,
     ),
     "moving": Session(
-        "raw/export/flash_export_20261205_110908_039343/session_00000",
-        "raw.zip",
-        47,
-        57,
+        "raw/export/flash_export_20261218_191712_367053/session_32448",
+        "raw/archive/flash-export-20261218-session-32448.zip",
+        11,
+        21,
     ),
     "flight": Session(
-        "raw/export/flash_export_20261127_173403_625353/session_26001",
-        "raw/archive/raw.zip",
-        61.5,
-        71.5,
+        "raw/export/flash_export_20261218_191712_367053/session_32448",
+        "raw/archive/flash-export-20261218-session-32448.zip",
+        8.9,
+        11.9,
     ),
 }
 

@@ -186,38 +186,35 @@ Trên cả hai bộ gá quay (\fref{fig:evaluation-stand} và \fref{fig:evaluati
 	\label{fig:experiment-flight-photo}
 \end{figure}
 
-Hai lượt bay sử dụng mô hình quadrotor, mỗi lượt được đánh giá trên một đoạn $10$~s, với $t=0$ là đầu đoạn khảo sát.
+Trong cùng một lượt bay, khả năng giữ tư thế ngang được khảo sát trong $3$~s và đáp ứng khi thay đổi góc đặt trong $10$~s. Hai đoạn khảo sát có chung $0{,}9$~s giữ ngang. Trên mỗi đồ thị, $t=0$ là đầu đoạn khảo sát.
 
-Trong cả hai lượt, vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}14\,\mathrm{s}^{-1}$. Bộ lọc bù dùng $k_P=2{,}00\,\mathrm{s}^{-1}$ và hệ số tích phân bằng $0$. Giới hạn góc nghiêng đặt là $25^\circ$ ở lượt giữ ngang và $20^\circ$ ở lượt thay đổi góc đặt. Vận tốc góc đặt trên mỗi trục được giới hạn lần lượt ở $\pm2{,}00$ và $\pm1{,}134$~rad/s.
+Vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}14\,\mathrm{s}^{-1}$. Bộ lọc bù có $k_P=0{,}25\,\mathrm{s}^{-1}$ và hệ số tích phân bằng $0$. Giới hạn góc nghiêng đặt là $20^\circ$, còn vận tốc góc đặt trên mỗi trục giới hạn ở $\pm1{,}512$~rad/s.
 
-Các hệ số vòng vận tốc góc được lấy từ cấu hình ghi trong từng phiên bay (Bảng~\ref{tab:flight-rate-gains}). Cả hai lượt dùng hằng số thời gian lọc nhánh D là $8$~ms trên roll và pitch, và giới hạn độ lớn thành phần tích phân ở $0{,}10$ trên cả ba trục.
+Vòng vận tốc góc sử dụng các hệ số PID trong Bảng~\ref{tab:flight-rate-gains}. Hằng số thời gian lọc nhánh D trên roll và pitch là $10$~ms. Giới hạn độ lớn thành phần tích phân trên mỗi trục là $0{,}15$.
 
 \begin{table}[H]
 	\centering
-	\caption{Hệ số điều khiển vòng vận tốc góc trong hai lượt bay.}
+	\caption{Hệ số điều khiển vòng vận tốc góc trong thực nghiệm bay.}
 	\label{tab:flight-rate-gains}
-	\begin{thesistable}{colspec={X[1.2,l] X[0.7,c] X[c] X[c] X[c]}}
-		Lượt bay & Trục & $K_P$ (s/rad) & $K_I$ (rad$^{-1}$) & $K_D$ (s$^2$/rad) \\
-		Giữ ngang & Roll & $0{,}123$ & $0{,}485$ & $0{,}00250$ \\
-		Giữ ngang & Pitch & $0{,}124$ & $0{,}504$ & $0{,}00254$ \\
-		Giữ ngang & Yaw & $0{,}154$ & $0{,}973$ & $0$ \\
-		Thay đổi góc đặt & Roll & $0{,}09297$ & $0{,}485$ & $0{,}00250$ \\
-		Thay đổi góc đặt & Pitch & $0{,}09373$ & $0{,}504$ & $0{,}00254$ \\
-		Thay đổi góc đặt & Yaw & $0{,}155$ & $0{,}973$ & $0$ \\
+	\begin{thesistable}{colspec={X[l] X[c] X[c] X[c]}}
+		Trục & $K_P$ (s/rad) & $K_I$ (rad$^{-1}$) & $K_D$ (s$^2$/rad) \\
+		Roll & $0{,}093$ & $0{,}485$ & $0{,}00180$ \\
+		Pitch & $0{,}094$ & $0{,}504$ & $0{,}00254$ \\
+		Yaw & $0{,}1164$ & $0{,}973$ & $0$ \\
 	\end{thesistable}
 \end{table}
 
 \subsection{Bay giữ tư thế nằm ngang}
 
-\responseplot[0.79\linewidth]{flight}{experiment-flight}{Góc, vận tốc góc, đầu ra vòng vận tốc góc, tín hiệu điều khiển động cơ và mức ga trong lượt bay giữ ngang.}
+\responseplot[0.79\linewidth]{flight}{experiment-flight}{Góc, vận tốc góc, đầu ra vòng vận tốc góc, tín hiệu điều khiển động cơ và mức ga trong đoạn bay giữ ngang.}
 
-Trong lượt bay giữ ngang, góc đặt roll và pitch đều bằng $0^\circ$. Góc roll ước lượng dao động quanh $0^\circ$, với độ lệch lớn nhất khoảng $0{,}53^\circ$. Góc pitch ước lượng duy trì ở phía dương và đạt khoảng $1{,}01^\circ$ tại $t=7{,}89$~s (\fref{fig:experiment-flight}). Trong $200$ mẫu, tín hiệu điều khiển động cơ chuẩn hóa nằm trong khoảng xấp xỉ $0{,}28$ đến $0{,}67$.
+Trong đoạn bay giữ ngang, góc đặt roll và pitch đều bằng $0^\circ$. Các góc ước lượng dao động quanh giá trị đặt với độ lệch trung bình lần lượt là $-0{,}14^\circ$ và $-0{,}01^\circ$, độ lệch tuyệt đối lớn nhất là $1{,}12^\circ$ và $1{,}59^\circ$ (\fref{fig:experiment-flight}). Mức ga chuẩn hóa duy trì trong khoảng $0{,}369$ đến $0{,}383$. Trong $60$ mẫu ghi, tín hiệu điều khiển động cơ nằm trong khoảng $0{,}027$ đến $0{,}657$.
 
 \subsection{Bay khi thay đổi góc đặt}
 
-\responseplot{flight}{experiment-moving}{Góc đặt, góc ước lượng, mức ga và tín hiệu điều khiển động cơ trong lượt bay thay đổi góc đặt.}
+\responseplot{flight}{experiment-moving}{Góc đặt, góc ước lượng, mức ga và tín hiệu điều khiển động cơ trong đoạn bay thay đổi góc đặt.}
 
-Từ khoảng $5{,}04$ đến $9{,}1$~s, góc đặt roll giữ gần $-20^\circ$. Góc roll ước lượng tiến gần giá trị đặt ở khoảng $5{,}5$~s, sau đó dao động và lệch tới $23{,}7^\circ$ so với góc đặt tại $t=6{,}70$~s (\fref{fig:experiment-moving}). Trên trục pitch, độ lệch lớn nhất giữa góc ước lượng và góc đặt là $20{,}9^\circ$ tại $t=1{,}21$~s. Trong đoạn khảo sát, ít nhất một tín hiệu điều khiển động cơ đạt giới hạn dưới ($0$) hoặc giới hạn trên ($1$) ở $155$ trên $200$ mẫu ghi.
+Từ khoảng $1{,}9$ đến $5{,}9$~s, góc đặt pitch thay đổi giữa $-14{,}5^\circ$ và $15{,}5^\circ$. Góc pitch ước lượng bám theo các lần đổi chiều, với độ lệch lớn nhất $11{,}3^\circ$ tại $t=5{,}91$~s (\fref{fig:experiment-moving}). Tiếp đó, góc đặt roll thay đổi từ $0^\circ$ đến gần $-20^\circ$ ở $t=7{,}04$~s, chuyển sang phía dương và trở về $0^\circ$ cuối đoạn. Độ lệch roll lớn nhất là $14{,}1^\circ$ tại $t=8{,}27$~s. Mức ga chuẩn hóa nằm trong khoảng $0{,}37$ đến $0{,}41$. Trong $200$ mẫu ghi, ít nhất một tín hiệu điều khiển động cơ đạt giới hạn dưới ($0$) hoặc giới hạn trên ($1$) ở $18$ mẫu.
 
 \section{Đánh giá kết quả và hạn chế}
 
@@ -229,13 +226,13 @@ Từ khoảng $5{,}04$ đến $9{,}1$~s, góc đặt roll giữ gần $-20^\circ
 		Lượt thử & $\phi$ (°) & $\theta$ (°) & $p$ (rad/s) & $q$ (rad/s) & $r$ (rad/s) \\
 		Trụ đứng & $8{,}72$ & $9{,}72$ & $0{,}67$ & $0{,}86$ & $0{,}16$ \\
 		Khung vuông & $1{,}28$ & $1{,}75$ & $0{,}71$ & $0{,}65$ & $0{,}22$ \\
-		Giữ ngang (PID) & $0{,}19$ & $0{,}56$ & $0{,}23$ & $0{,}26$ & $0{,}11$ \\
-		Thay đổi góc đặt (PID) & $7{,}86$ & $5{,}79$ & $2{,}33$ & $2{,}19$ & $0{,}52$ \\
+		Giữ ngang (PID) & $0{,}50$ & $0{,}47$ & $0{,}59$ & $0{,}64$ & $0{,}39$ \\
+		Thay đổi góc đặt (PID) & $3{,}49$ & $2{,}47$ & $1{,}09$ & $0{,}87$ & $0{,}51$ \\
 	\end{thesistable}
 \end{table}
 
-Trong đoạn bay giữ ngang, góc ước lượng duy trì gần giá trị đặt, với RMSE $0{,}19^\circ$ trên roll và $0{,}56^\circ$ trên pitch (Bảng~\ref{tab:evaluation-rmse}).
+Trong đoạn bay giữ ngang, góc ước lượng duy trì gần giá trị đặt, với RMSE $0{,}50^\circ$ trên roll và $0{,}47^\circ$ trên pitch (Bảng~\ref{tab:evaluation-rmse}).
 
-Ở lượt thay đổi góc đặt, RMSE là $7{,}86^\circ$ trên roll và $5{,}79^\circ$ trên pitch. Ngoài chuỗi góc đặt, hai lượt bay còn khác nhau về hệ số $K_P$ của vòng vận tốc góc và các giới hạn áp dụng cho góc đặt và vận tốc góc đặt. Do thiếu phép đo tư thế độc lập khi bay, các giá trị RMSE góc chỉ phản ánh độ lệch giữa góc ước lượng và góc đặt.
+Trong đoạn thay đổi góc đặt, RMSE là $3{,}49^\circ$ trên roll và $2{,}47^\circ$ trên pitch. Cả hai trục đều bám theo các lần thay đổi góc đặt và trở về gần tư thế ngang cuối đoạn khảo sát. Do thiếu phép đo tư thế độc lập khi bay, các giá trị RMSE góc chỉ phản ánh độ lệch giữa góc ước lượng và góc đặt.
 
 Mô hình MuJoCo bỏ qua độ trễ động cơ và lực cản khí động. Bốn lượt mô phỏng hệ kín chưa đánh giá ảnh hưởng của nhiễu đo và rung động khi động cơ hoạt động. Các hệ số điều khiển khi bay cũng khác với cấu hình mô phỏng, nên kết quả bay chưa kiểm chứng trực tiếp cấu hình này.

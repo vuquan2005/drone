@@ -37,8 +37,11 @@ CORNER_RADIUS = 9.5
 ROOF_BEVEL = 0.45
 COVER_WIDTH = MOUNT_WIDTH + 2 * (FIT_CLEARANCE + WALL)
 COVER_LENGTH = MOUNT_LENGTH + 2 * (FIT_CLEARANCE + WALL)
-MARK_TEXT = "HaUI"
-MARK_SIZE = 10.0
+MARK_TEXT = "CODT03"
+MARK_SIZE = 6.0
+MARK_SUBTITLE = "HaUI · 2023–2026"
+MARK_SUBTITLE_SIZE = 3.2
+MARK_LEFT_X = -32.0
 MARK_DEPTH = 0.2
 
 # Corner hole locations measured from the two v2 STLs. The actual rubber
@@ -65,6 +68,9 @@ SWITCH_CENTER_Y = 9.5
 SWITCH_OPENING_WIDTH = 18.0
 SWITCH_OPENING_TOP = 21.0
 USB_CENTER_Y = -15.0
+# Reset button center estimated from the top-view assembly photo.
+RESET_CENTER = (-24.0, -25.0)
+RESET_HOLE_DIAMETER = 4.0
 ESC_X = 32.5
 ESC_ROWS = (-20.0, -37.0)
 ESC_SLOT_WIDTH = 6.0
@@ -168,6 +174,8 @@ def build_cover():
     cover -= wall_opening(
         180, MOUNT_WIDTH / 2, -SWITCH_CENTER_Y, SWITCH_OPENING_WIDTH, SWITCH_OPENING_TOP, 2
     )
+    # Recessed reset access for a narrow tool after the cover is fitted.
+    cover -= Pos(*RESET_CENTER, HEIGHT - ROOF / 2) * Cylinder(RESET_HOLE_DIAMETER / 2, ROOF + 2)
     # Two matching rounded slots sit directly above the status LEDs.
     for x, _ in LED_CENTERS:
         slot = Pos(x, LED_SLOT_Y, HEIGHT - ROOF - 1) * RectangleRounded(
@@ -176,14 +184,20 @@ def build_cover():
         cover -= extrude(slot, amount=ROOF + 2)
 
     # Engrave the outer face, leaving 0.6 mm of the roof behind the lettering.
-    mark = Pos(0, 0, HEIGHT - MARK_DEPTH) * Text(
-        MARK_TEXT,
-        font_size=MARK_SIZE,
-        font="DejaVu Sans",
-        font_style=FontStyle.BOLD,
-        align=(Align.CENTER, Align.CENTER),
-    )
-    cover -= extrude(mark, amount=MARK_DEPTH + 1)
+    for label, size, x, y, alignment in (
+        (MARK_TEXT, MARK_SIZE, MARK_LEFT_X, 18, Align.MIN),
+        (MARK_SUBTITLE, MARK_SUBTITLE_SIZE, MARK_LEFT_X, 12, Align.MIN),
+        ("↑ FRONT", 3.5, 0, 40, Align.CENTER),  # +Y toward motors M1 and M4.
+        ("RST", 3.5, RESET_CENTER[0], RESET_CENTER[1] - 5.5, Align.CENTER),
+    ):
+        mark = Pos(x, y, HEIGHT - MARK_DEPTH) * Text(
+            label,
+            font_size=size,
+            font="DejaVu Sans",
+            font_style=FontStyle.BOLD,
+            align=(alignment, Align.CENTER),
+        )
+        cover -= extrude(mark, amount=MARK_DEPTH + 1)
 
     cover.label = "Perfboard cover v2"
     return cover

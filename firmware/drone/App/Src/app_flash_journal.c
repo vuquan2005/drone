@@ -7,8 +7,8 @@ enum {
     MARKER_FIRST_PAGE =
         PAGE_COUNT - BSP_FLASH_SECTOR_BYTES / BSP_FLASH_PAGE_BYTES,
     MARKER_CRC_OFFSET = 16,
-    FORMAT_VERSION = 1,
-    CRC_OFFSET = 20,
+    FORMAT_VERSION = 2,
+    CRC_OFFSET = 16,
     END_BYTES = 12,
     POWER_UP_MS = 6,
     PROBE_RETRY_MS = 10,
@@ -49,6 +49,11 @@ static struct {
     uint32_t dropped_frames;
     uint16_t used;
     uint16_t frames;
+    uint8_t first_record;
+    uint8_t continuation_size;
+    uint8_t scan_version;
+    uint32_t continuation_ms;
+    uint8_t continuation[APP_FLASH_JOURNAL_PAYLOAD_BYTES];
     app_flash_journal_end_reason_t end_reason;
     uint8_t page[BSP_FLASH_PAGE_BYTES];
 } journal;
@@ -59,6 +64,11 @@ static uint16_t get_u16(const uint8_t *bytes) {
 
 static uint32_t get_u32(const uint8_t *bytes) {
     return (uint32_t)get_u16(bytes) | ((uint32_t)get_u16(bytes + 2) << 16U);
+}
+
+static void put_u16(uint8_t *bytes, uint16_t value) {
+    bytes[0] = (uint8_t)value;
+    bytes[1] = (uint8_t)(value >> 8U);
 }
 
 static void put_u32(uint8_t *bytes, uint32_t value) {
@@ -77,9 +87,9 @@ static uint32_t crc_update(uint32_t crc, const uint8_t *bytes, size_t size) {
     return crc;
 }
 
-static uint32_t page_crc(const uint8_t *page, uint16_t size) {
-    return crc_update(crc_update(UINT32_MAX, page, CRC_OFFSET),
-                      page + APP_FLASH_JOURNAL_HEADER_BYTES, size) ^
+static uint32_t page_crc(const uint8_t *page, uint16_t size, size_t header) {
+    return crc_update(crc_update(UINT32_MAX, page, header - 4U), page + header,
+                      size) ^
            UINT32_MAX;
 }
 
@@ -109,23 +119,45 @@ static bool valid_data(const uint8_t *data, size_t size) {
 bool app_flash_journal_decode(const uint8_t *page, uint32_t index,
                               app_flash_journal_page_t *out) {
     if (page == NULL || out == NULL || index >= PAGE_COUNT ||
-        memcmp(page, page_magic, sizeof(page_magic)) != 0 ||
-        page[4] != FORMAT_VERSION || get_u32(page + 8) != index) {
+        memcmp(page, page_magic, sizeof(page_magic)) != 0) {
         return false;
     }
 
     app_flash_journal_page_t info = {
+        .version = page[4],
         .type = (app_flash_journal_page_type_t)page[5],
-        .payload_size = get_u16(page + 6),
-        .session_id = get_u32(page + 12),
-        .uptime_ms = get_u32(page + 16),
+        .first_record = APP_FLASH_JOURNAL_NO_RECORD,
     };
-    if (info.payload_size > APP_FLASH_JOURNAL_PAYLOAD_BYTES ||
-        get_u32(page + CRC_OFFSET) != page_crc(page, info.payload_size)) {
+    size_t header;
+    if (info.version == 1U) {
+        header = APP_FLASH_JOURNAL_V1_HEADER_BYTES;
+        if (get_u32(page + 8) != index)
+            return false;
+        info.payload_size = get_u16(page + 6);
+        info.session_id = get_u32(page + 12);
+        info.uptime_ms = get_u32(page + 16);
+    } else if (info.version == FORMAT_VERSION) {
+        header = APP_FLASH_JOURNAL_HEADER_BYTES;
+        if (get_u16(page + 8) != index)
+            return false;
+        info.payload_size = page[6];
+        info.first_record = page[7];
+        info.session_id = get_u16(page + 10);
+        info.uptime_ms = get_u32(page + 12);
+        if (info.first_record != APP_FLASH_JOURNAL_NO_RECORD &&
+            (info.type != APP_FLASH_JOURNAL_DATA ||
+             info.first_record >= info.payload_size))
+            return false;
+    } else {
+        return false;
+    }
+    if (info.payload_size > BSP_FLASH_PAGE_BYTES - header ||
+        get_u32(page + header - 4U) !=
+            page_crc(page, info.payload_size, header)) {
         return false;
     }
 
-    const uint8_t *payload = page + APP_FLASH_JOURNAL_HEADER_BYTES;
+    const uint8_t *payload = page + header;
     switch (info.type) {
     case APP_FLASH_JOURNAL_BEGIN:
         if (info.session_id != index || info.payload_size != 0U) {
@@ -133,8 +165,8 @@ bool app_flash_journal_decode(const uint8_t *page, uint32_t index,
         }
         break;
     case APP_FLASH_JOURNAL_DATA:
-        if (info.session_id >= index ||
-            !valid_data(payload, info.payload_size)) {
+        if (info.session_id >= index || info.payload_size == 0U ||
+            (info.version == 1U && !valid_data(payload, info.payload_size))) {
             return false;
         }
         break;
@@ -217,7 +249,9 @@ static void scan_page(uint32_t now_ms) {
         } else if (info.type == APP_FLASH_JOURNAL_BEGIN) {
             mark_interrupted();
             journal.session_id = info.session_id;
-        } else if (info.session_id != journal.session_id) {
+            journal.scan_version = info.version;
+        } else if (info.session_id != journal.session_id ||
+                   info.version != journal.scan_version) {
             ++journal.status.ignored_pages;
         } else if (info.type == APP_FLASH_JOURNAL_END) {
             journal.session_id = UINT32_MAX;
@@ -264,11 +298,15 @@ static void seal_page(app_flash_journal_page_type_t type, uint32_t now_ms) {
     journal.page[4] = FORMAT_VERSION;
     journal.page[5] = (uint8_t)type;
     journal.page[6] = (uint8_t)journal.used;
-    journal.page[7] = (uint8_t)(journal.used >> 8U);
-    put_u32(journal.page + 8, journal.status.next_page);
-    put_u32(journal.page + 12, journal.session_id);
-    put_u32(journal.page + 16, now_ms);
-    put_u32(journal.page + CRC_OFFSET, page_crc(journal.page, journal.used));
+    journal.page[7] = type == APP_FLASH_JOURNAL_DATA
+                          ? journal.first_record
+                          : APP_FLASH_JOURNAL_NO_RECORD;
+    put_u16(journal.page + 8, (uint16_t)journal.status.next_page);
+    put_u16(journal.page + 10, (uint16_t)journal.session_id);
+    put_u32(journal.page + 12, now_ms);
+    put_u32(
+        journal.page + CRC_OFFSET,
+        page_crc(journal.page, journal.used, APP_FLASH_JOURNAL_HEADER_BYTES));
     const size_t used_bytes = APP_FLASH_JOURNAL_HEADER_BYTES + journal.used;
     memset(journal.page + used_bytes, 0xFF, sizeof(journal.page) - used_bytes);
 }
@@ -526,6 +564,22 @@ static void process_write(app_flash_journal_page_type_t type, uint32_t now_ms) {
     journal.written_frames += journal.frames;
     journal.used = 0;
     journal.frames = 0;
+    journal.first_record = APP_FLASH_JOURNAL_NO_RECORD;
+
+    if (journal.continuation_size != 0U) {
+        /* The preceding page is now durable. Finish the accepted record in
+         * the new page before allowing additional records to append. */
+        memcpy(journal.page + APP_FLASH_JOURNAL_HEADER_BYTES,
+               journal.continuation, journal.continuation_size);
+        journal.used = journal.continuation_size;
+        journal.continuation_size = 0U;
+        journal.frames = 1U;
+        journal.page_ms = journal.continuation_ms;
+        journal.status.state = journal.close_requested
+                                   ? APP_FLASH_JOURNAL_WRITING
+                                   : APP_FLASH_JOURNAL_OPEN;
+        return;
+    }
 
     if (type == APP_FLASH_JOURNAL_BEGIN) {
         APP_LOG_INFO("telemetry", "session_open id=%lu addr=0x%06lx",
@@ -627,30 +681,43 @@ bool app_flash_journal_begin(uint32_t now_ms) {
     journal.written_frames = 0;
     journal.dropped_frames = 0;
     journal.close_requested = false;
+    journal.first_record = APP_FLASH_JOURNAL_NO_RECORD;
+    journal.continuation_size = 0U;
     journal.status.state = APP_FLASH_JOURNAL_OPENING;
     return true;
 }
 
-bool app_flash_journal_append(const void *frame, size_t size, uint32_t now_ms) {
-    if (journal.status.state != APP_FLASH_JOURNAL_OPEN || frame == NULL ||
-        size == 0U || size > APP_FLASH_JOURNAL_PAYLOAD_BYTES ||
-        frame_size(frame, size) != size) {
+bool app_flash_journal_append(const void *record, size_t size,
+                              uint32_t now_ms) {
+    const uint8_t *bytes = record;
+    if (journal.status.state != APP_FLASH_JOURNAL_OPEN || bytes == NULL ||
+        size < 2U || size > APP_FLASH_JOURNAL_PAYLOAD_BYTES ||
+        size != 2U + bytes[1]) {
         return false;
     }
-    if (size > APP_FLASH_JOURNAL_PAYLOAD_BYTES - journal.used) {
+    const size_t room = APP_FLASH_JOURNAL_PAYLOAD_BYTES - journal.used;
+    if (size > room && journal.data_limit - journal.status.next_page == 2U) {
+        /* There is only this DATA page and the reserved END left. */
         journal.status.state = APP_FLASH_JOURNAL_WRITING;
         return false;
     }
-    if (journal.used == 0U) {
+    if (journal.used == 0U)
         journal.page_ms = now_ms;
+    if (journal.first_record == APP_FLASH_JOURNAL_NO_RECORD)
+        journal.first_record = (uint8_t)journal.used;
+    const size_t copied = size < room ? size : room;
+    memcpy(journal.page + APP_FLASH_JOURNAL_HEADER_BYTES + journal.used, bytes,
+           copied);
+    journal.used += (uint16_t)copied;
+    if (copied < size) {
+        journal.continuation_size = (uint8_t)(size - copied);
+        journal.continuation_ms = now_ms;
+        memcpy(journal.continuation, bytes + copied, size - copied);
+    } else {
+        ++journal.frames;
     }
-    memcpy(journal.page + APP_FLASH_JOURNAL_HEADER_BYTES + journal.used, frame,
-           size);
-    journal.used += (uint16_t)size;
-    ++journal.frames;
-    if (journal.used == APP_FLASH_JOURNAL_PAYLOAD_BYTES) {
+    if (journal.used == APP_FLASH_JOURNAL_PAYLOAD_BYTES)
         journal.status.state = APP_FLASH_JOURNAL_WRITING;
-    }
     return true;
 }
 

@@ -18,7 +18,8 @@ void app_flash_recorder_init(uint32_t now_ms);
  * Call before producing telemetry. now_ms timestamps newly queued frames. */
 void app_flash_recorder_update(bool valid, bool requested, uint32_t now_ms);
 
-/** Service one journal step and at most one queued frame. Foreground only.
+/** Service one journal step and at most three queued records, stopping when
+ * the page is ready to write. Foreground only.
  * @param now_ms MCU uptime in ms.
  * @param get_config Non-NULL provider called once when a session starts. */
 void app_flash_recorder_process(uint32_t now_ms,
@@ -50,7 +51,9 @@ bool app_flash_recorder_accepting(void);
  * Foreground only. On true, immediately enqueue the complete frame. */
 bool app_flash_recorder_prepare(size_t size);
 
-/** Copy a frame after a successful prepare with the same size. No retry. */
+/** Copy the type and payload of a DRT v1 frame after successful prepare.
+ * The size includes the DRT header and CRC; the CRC bytes need not be set.
+ * No retry. */
 void app_flash_recorder_enqueue(const uint8_t *frame, size_t size);
 
 #endif

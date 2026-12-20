@@ -32,6 +32,18 @@ def journal(kind, index, session, uptime, payload=b""):
     return (prefix + export.U32.pack(crc) + payload).ljust(export.PAGE_BYTES, b"\xff")
 
 
+def journal_v2(kind, index, session, uptime, payload=b"", first=255):
+    prefix = struct.pack(
+        "<4sBBBBHHI", b"DRJ!", 2, kind, len(payload), first, index, session, uptime
+    )
+    crc = zlib.crc32(payload, zlib.crc32(prefix))
+    return (prefix + export.U32.pack(crc) + payload).ljust(export.PAGE_BYTES, b"\xff")
+
+
+def compact(wire):
+    return bytes((wire[5], len(wire) - 12)) + wire[8:-4]
+
+
 def transfer(request, pages, invalid=0, crc_flip=0):
     yield message(export.BEGIN, request, 0, struct.pack("<II", 256, 65536))
     crc = 0
@@ -77,6 +89,80 @@ class FakeSocket:
 
 
 class TestFlashExport(unittest.TestCase):
+    def test_shared_v2_fixture(self):
+        image = bytes.fromhex((FIXTURES / "journal_v2_split.hex").read_text())
+        records = export.FlashRecords(0)
+        decoded = []
+        for index in range(4):
+            page = image[index * 256 : (index + 1) * 256]
+            version, kind, session, _, payload, first = export.journal_record(page, index)
+            self.assertEqual((version, session), (2, 0))
+            if kind == export.PAGE:
+                decoded.extend(records.feed(index, payload, first))
+            elif kind == export.END:
+                self.assertEqual(struct.unpack("<III", payload), (1, 2, 0))
+        self.assertEqual(decoded, [(1, 9, bytes(233)), (1, 13, struct.pack("<IH", 100, 12472))])
+        self.assertFalse(records.pending)
+        self.assertEqual(records.errors, 0)
+
+    def test_v2_split_header_and_payload(self):
+        rate = compact(bytes.fromhex((FIXTURES / "rate_batch_v1.hex").read_text()))
+        config = compact(bytes.fromhex((FIXTURES / "config_v2.hex").read_text()))
+        records = export.FlashRecords(0)
+        # Split even the two-byte record header.
+        self.assertEqual(list(records.feed(1, config + rate[:1], 0)), [(1, 10, config[2:])])
+        self.assertEqual(list(records.feed(2, rate[1:60], 255)), [])
+        self.assertEqual(list(records.feed(3, rate[60:], 255)), [(1, 14, rate[2:])])
+        self.assertEqual(records.errors, 0)
+        self.assertFalse(records.pending)
+
+    def test_v2_malformed_page_and_record(self):
+        payload = bytes((13, 255))
+        page = journal_v2(export.PAGE, 1, 0, 0, payload, 0)
+        corrupted = bytearray(page)
+        corrupted[20] ^= 1
+        self.assertIsNone(export.journal_record(corrupted, 1))
+        self.assertIsNone(
+            export.journal_record(journal_v2(export.PAGE, 1, 0, 0, payload, len(payload)), 1)
+        )
+        records = export.FlashRecords(0)
+        self.assertEqual(list(records.feed(1, payload, 0)), [])
+        self.assertEqual(records.errors, 1)
+        battery = compact(bytes.fromhex((FIXTURES / "battery_v1.hex").read_text()))
+        self.assertEqual(list(records.feed(2, battery, 0)), [(1, 13, battery[2:])])
+        self.assertFalse(records.pending)
+
+    def test_v2_recovery_and_mixed_versions(self):
+        config = bytes.fromhex((FIXTURES / "config_v2.hex").read_text())
+        rate = bytes.fromhex((FIXTURES / "rate_batch_v1.hex").read_text())
+        record = compact(rate)
+        pages = {
+            0: journal(export.BEGIN, 0, 0, 0),
+            1: journal(export.PAGE, 1, 0, 0, rate),
+            2: journal(export.END, 2, 0, 1, struct.pack("<III", 1, 1, 0)),
+            3: journal_v2(export.BEGIN, 3, 3, 2),
+            4: journal_v2(export.PAGE, 4, 3, 2, compact(config) + record[:1], 0),
+            6: journal_v2(export.PAGE, 6, 3, 3, record[100:] + record[:10], len(record) - 100),
+            7: journal_v2(export.PAGE, 7, 3, 4, record[10:], 255),
+            8: journal_v2(export.END, 8, 3, 5, struct.pack("<III", 1, 3, 0)),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            image = io.BytesIO()
+            export.write_image(image, pages, True)
+            image.seek(0)
+            root = Path(directory)
+            stats = export.decode_sessions(image, root)
+            self.assertEqual(stats["sessions"], 2)
+            old = root / "session_00000"
+            new = root / "session_00003"
+            self.assertEqual(
+                (old / "rate_00000.csv").read_bytes(), (new / "rate_00003.csv").read_bytes()
+            )
+            self.assertTrue((new / "config.jsonl").is_file())
+            info = json.loads((new / "session.json").read_text())
+            self.assertEqual(info["status"], "closed")
+            self.assertGreater(info["invalid_telemetry"], 0)
+
     def test_flash_tilt_restores_type12_using_session_gain(self):
         config = bytes.fromhex((FIXTURES / "config_v2.hex").read_text())
         old = bytes.fromhex((FIXTURES / "attitude_control_compact_v1.hex").read_text())

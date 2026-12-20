@@ -1,4 +1,6 @@
-# Journal telemetry SPI NOR v1
+# Journal telemetry SPI NOR
+
+## Journal v1
 
 W25Q128FV có 65.536 trang, mỗi trang 256 byte. Chỉ số trang bắt đầu từ 0
 và địa chỉ byte bằng chỉ số trang nhân 256. Journal ghi nối tiếp trên vùng
@@ -39,6 +41,45 @@ gọi giữ frame chưa được nhận để thử lại khi trạng thái tr�
 Khi SPI, timeout hoặc xác minh flash lỗi, journal báo FAULT đến lần
 khởi động lại. Các trang trước đó vẫn có thể phục hồi bằng quét.
 
+## Journal v2
+
+Page vật lý vẫn có 256 byte. Phiên mới dùng version 2, các phiên v1 cũ
+vẫn đọc được và giữ nguyên nội dung. Mỗi phiên chỉ dùng một version.
+
+| Offset | Số byte | Trường        | Giá trị                                    |
+| ------ | ------- | ------------- | ------------------------------------------ |
+| 0      | 4       | Magic         | DRJ!                                       |
+| 4      | 1       | Version       | 2                                          |
+| 5      | 1       | Kind          | 1 BEGIN, 2 DATA, 3 END                     |
+| 6      | 1       | Payload size  | 0–236 byte                                 |
+| 7      | 1       | First record  | Offset đầu record hoặc 0xFF                |
+| 8      | 2       | Physical page | Chỉ số page vật lý                         |
+| 10     | 2       | Session ID    | Chỉ số page BEGIN                          |
+| 12     | 4       | Uptime        | ms modulo 2³²                              |
+| 16     | 4       | CRC           | CRC-32/ISO-HDLC của 16 byte đầu và payload |
+| 20     | 0–236   | Payload       | Theo loại page                             |
+
+Tất cả số nguyên dùng little-endian. BEGIN và END có payload theo v1,
+First record bằng 0xFF. DATA chứa luồng record liên tục, mỗi record gồm
+type DRT v1 (uint8), độ dài payload (uint8) và payload DRT v1 tương ứng.
+Record dài tối đa 236 byte, có thể chia qua page, kể cả giữa hai byte header. First record
+chỉ offset đầu record mới đầu tiên, nhỏ hơn Payload size; nếu page chỉ
+chứa phần nối tiếp, dùng 0xFF. Padding ngoài payload là 0xFF.
+CONFIG vẫn là record đầu tiên của phiên. CRC cấp page bảo vệ cả header
+record lẫn dữ liệu; RTT tiếp tục sử dụng CRC từng frame DRT.
+
+Writer ghi đủ 236 byte khi có dữ liệu, flush page dở khi dừng hoặc sau
+100 ms. Dành page END và chỉ bắt đầu record khi còn đủ dung lượng DATA
+để ghi trọn record. END đếm record đã ghi đầy đủ và record bị bỏ.
+Record chia page chỉ tính đã ghi khi page chứa byte cuối đã được xác nhận.
+
+Decoder xác minh envelope và CRC trước khi nối dữ liệu. Khi thiếu page,
+CRC sai hoặc không cùng session/version, bỏ record dở. Bỏ phần nối tiếp
+không có đầu record và đồng bộ tại First record hợp lệ kế tiếp. Record
+dở cuối phiên tính vào invalid_telemetry. Sequence và timestamp từng
+luồng vẫn giữ nguyên. Marker DRM1 và giao thức DRE v1 dùng chung. Fixture kiểm tra header record
+bị chia qua page tại [journal_v2_split.hex](fixtures/journal_v2_split.hex).
+
 ## Ghi trong chế độ bay
 
 Firmware hỗ trợ ghi SPI flash cả khi
@@ -46,16 +87,16 @@ Firmware hỗ trợ ghi SPI flash cả khi
 khi quét và xác minh BEGIN. Rời RECORD thì ngừng nhận frame mới, xả FIFO
 RAM rồi ghi END. Khi mất RC, logger giữ yêu cầu ghi hợp lệ gần nhất.
 
-Đầu mỗi phiên, logger lưu frame cấu hình type 10 với ID yêu cầu bằng 0,
+Đầu mỗi phiên, logger lưu record cấu hình type 10 với ID yêu cầu bằng 0,
 rồi ghi IMU raw gộp, RC gọn, rate, attitude control và điện áp pin.
 Attitude control ghi [type 15](telemetry.md#attitude-control-trên-flash-v1-type-15)
 thay cho type 12. Type 7 vẫn dùng khi tuổi quaternion vượt 32.767 µs.
-Ba frame type 9 đủ tám mẫu, type 15 và type 8 chiếm 141 + 54 + 33 = 228
-byte khi ghi liền nhau, vừa một trang DATA trống. Firmware chỉ gửi bản tin
-Mahony riêng (type 6) qua RTT live.
+Các record IMU đủ tám mẫu, attitude control type 15 và RC type 8 lần lượt
+dài 131, 44 và 23 byte trong journal v2. Firmware chỉ gửi bản tin Mahony
+riêng (type 6) qua RTT live.
 VBAT dùng [DRT! type 13](telemetry.md#điện-áp-pin-rtt-v1-type-13) với timestamp
 ADC và điện áp đã lọc. Logger chọn tối đa một mẫu mỗi 200 ms (5 Hz),
-tương đương 90 B/s trước overhead trang. IMU raw
+tương đương 40 B/s trước overhead trang của v2. IMU raw
 type 9 giữ tất cả mẫu đọc thành công ở ODR 800 Hz, tối đa tám mẫu mỗi
 frame. Nhóm đang dở được tách theo ranh giới phiên để giữ mẫu đầu và cuối
 đúng phiên. RTT live tiếp tục dùng lịch phát hiện có và thống kê RTT vẫn
@@ -67,8 +108,8 @@ Firmware đóng nhóm đang dở khi reset PID, khi chênh lệch timestamp
 khác `dt_us` của mẫu mới hoặc khi dừng ghi. Trong thời gian PID chưa có
 kết quả hợp lệ, flash không ghi mẫu Rate. RTT live cũng dùng type 14 ở cùng nhịp PID.
 
-Bộ đếm trong END tính theo frame. Số frame đã ghi bao gồm frame cấu hình.
-Số frame bỏ gồm các frame không vừa FIFO và các frame còn trong FIFO hoặc
+Bộ đếm trong END tính theo record lưu trên flash. Số record đã ghi bao gồm CONFIG.
+Số record bỏ gồm các record không vừa FIFO và các record còn trong FIFO hoặc
 batch IMU và Rate khi hết chỗ ghi DATA. Dùng sequence trong type 9 và
 type 14 để đếm mẫu mất giữa các nhóm đã lưu của từng luồng.
 

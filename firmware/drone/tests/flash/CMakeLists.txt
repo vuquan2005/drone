@@ -20,7 +20,8 @@ foreach(rtt IN ITEMS 0 1)
                                                  DRONE_TELEMETRY=${rtt} DRONE_LOG_LEVEL=3)
     target_compile_definitions(
         ${TARGET}
-        PRIVATE RATE_BATCH_FIXTURE="${FIRMWARE_ROOT}/../../protocol/fixtures/rate_batch_v1.hex")
+        PRIVATE RATE_BATCH_FIXTURE="${FIRMWARE_ROOT}/../../protocol/fixtures/rate_batch_v1.hex"
+                JOURNAL_V2_FIXTURE="${FIRMWARE_ROOT}/../../protocol/fixtures/journal_v2_split.hex")
     target_compile_options(${TARGET} PRIVATE -Wall -Wextra -Werror -UNDEBUG)
     add_test(NAME ${TARGET} COMMAND ${TARGET})
 endforeach()
@@ -29,6 +30,7 @@ add_executable(flash_chip_erase_tests test_chip_erase.c ${FIRMWARE_ROOT}/BSP/Src
 target_include_directories(flash_chip_erase_tests PRIVATE mocks ${FIRMWARE_ROOT}/BSP/Inc)
 target_compile_options(flash_chip_erase_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME flash_chip_erase_tests COMMAND flash_chip_erase_tests)
+add_test(NAME flash_program_timeout_tests COMMAND flash_chip_erase_tests program-timeout)
 
 add_executable(
     flash_export_tests

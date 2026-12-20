@@ -1,7 +1,9 @@
 # Telemetry
 
 CH0 dùng log text `[ms][E/W/I/D][tag] message\n`; CH1 dùng frame binary
-đặc tả dưới đây, trừ type 15 chỉ ghi trên flash. Cách chạy viewer và ghi phiên xem [công cụ host](../tools/rtt/README.md).
+đặc tả dưới đây, trừ type 15 chỉ ghi trên flash. Journal v2 lưu type và
+payload của DRT trong record gọn theo [flash-journal.md](flash-journal.md).
+Cách chạy viewer và ghi phiên xem [công cụ host](../tools/rtt/README.md).
 
 ## Điện áp pin RTT v1, type 13
 
@@ -226,7 +228,7 @@ Viewer gửi `GET_CONFIG` trên RTT down-channel 0 qua TCP 9090. Lệnh gồm by
 ASCII `C` và một `uint32` little-endian làm ID yêu cầu. Khi đã chọn chế độ
 và khởi tạo xong, firmware thử trả lời trên CH1. Payload gồm lại ID yêu cầu
 4 byte rồi cấu hình 216 byte (v2). Khung DRT vẫn dùng phiên bản 1.
-Firmware gửi khung 232 byte qua RTT khi có yêu cầu và ghi cùng định dạng
+Firmware gửi khung 232 byte qua RTT khi có yêu cầu và ghi cùng payload
 vào đầu phiên flash với ID bằng 0. Viewer thử lại khi hết thời gian chờ và chỉ nhận bản trả lời
 có đúng ID cho segment đang kết nối.
 
@@ -438,7 +440,8 @@ chung cho encoder C và decoder Python.
 ## Attitude Control trên flash v1, type 15
 
 Payload gồm 42 byte đầu của type 12, kết thúc sau hai thành phần tilt error.
-Frame dài 54 byte kèm header và CRC riêng. RTT live vẫn gửi type 12 đầy đủ.
+Frame journal v1 dài 54 byte kèm header và CRC riêng. Record journal v2
+dài 44 byte. RTT live vẫn gửi type 12 đầy đủ.
 
 Khi bit hợp lệ bật, công cụ xuất nhân từng thành phần tilt error với
 `attitude.kp_per_s` từ CONFIG của cùng phiên và làm tròn về float32 để

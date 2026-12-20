@@ -154,6 +154,30 @@ Session 13049 trong `flash_export_20261220_000751_636703` có thời lượng
 Journal v2 đã lấp đầy page như dự kiến. Cần tăng thông lượng ghi và kiểm
 tra tiếp với tải liên tục, gồm thử nghiệm dài 120 giây và đối chiếu RTT.
 
+### Thử SPI2 18 MHz và polling BUSY 250 µs
+
+Các phiên dưới đây có cùng CONFIG IMU/PID với session 13049. Thông lượng
+trong bảng là trung bình các giây có ít nhất 300 mẫu Rate và 80 mẫu
+Attitude control. Do tải thực tế khác nhau, số này chỉ phản ánh các khoảng
+ghi quan sát được.
+
+| Session | Cấu hình ghi             | Thời lượng (s) | Page/s khi tải cao | Record bỏ |
+| ------: | ------------------------ | -------------: | -----------------: | --------: |
+|   13049 | SPI2 9 MHz               |          26,88 |              148,6 |       210 |
+|   16541 | SPI2 18 MHz              |          54,02 |              158,5 |       638 |
+|   25045 | SPI2 18 MHz, BUSY 250 µs |          20,74 |              158,9 |         0 |
+|   27970 | SPI2 18 MHz, BUSY 250 µs |          20,55 |              166,7 |         0 |
+
+Session 16541 thuộc export `flash_export_20261220_121653_465068`,
+25045 thuộc `flash_export_20261220_122743_962946`, và 27970 thuộc
+`flash_export_20261220_123757_441466`. Session 27970 vẫn dùng firmware
+polling 250 µs với một record mỗi lượt do chưa nạp bản thay đổi recorder.
+
+Tất cả các phiên trên có CRC hợp lệ, `invalid_pages = invalid_telemetry = 0`.
+Session 27970 có khoảng 10 giây tải cao liên tục, không mất mẫu theo sequence.
+Rate khi chạy liên tục đạt khoảng 397,33 Hz, IMU 794,66 Hz, P95/P99 của
+`dt_us` lần lượt là 3.461/3.772 µs.
+
 ## Các bước triển khai
 
 ### 1. Chốt giao thức và kiểm tra bằng dữ liệu cũ
@@ -197,7 +221,7 @@ tra tiếp với tải liên tục, gồm thử nghiệm dài 120 giây và đ�
 
 ### 4. Tối ưu driver nếu thông lượng vẫn thiếu
 
-- [ ] Rà soát `bsp_flash.c`, mỗi page hiện cần đọc trạng thái, kiểm tra
+- [x] Rà soát `bsp_flash.c`, mỗi page hiện cần đọc trạng thái, kiểm tra
       vùng đã xóa, ghi, chờ BUSY và đọc xác minh. Ưu tiên giảm độ trễ
       giữa các bước và các lần poll trạng thái. Thử riêng để đo tác động.
 - [ ] Nếu bỏ kiểm tra page trống hoặc đọc xác minh từng page, giới hạn

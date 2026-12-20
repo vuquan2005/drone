@@ -1,4 +1,5 @@
 #include "bsp_flash.h"
+#include "bsp_time.h"
 #include "main.h"
 #include <stdbool.h>
 #include <string.h>
@@ -21,6 +22,7 @@ enum {
     ADDRESS_HEADER_BYTES = 4,
     DMA_TIMEOUT_MS = 5,
     PROGRAM_TIMEOUT_MS = 5,
+    PROGRAM_POLL_INTERVAL_US = 250,
     ERASE_POLL_INTERVAL_MS = 50,
 };
 
@@ -56,6 +58,7 @@ static struct {
     uint32_t transfer_ms;
     uint32_t programmed_ms;
     uint32_t last_poll_ms;
+    uint32_t last_poll_us;
     uint32_t address;
     size_t size;
     void *out;
@@ -226,11 +229,16 @@ bsp_flash_result_t bsp_flash_sector_erase_start(uint32_t address) {
 }
 
 static bsp_flash_result_t wait_program(uint32_t now_ms) {
-    const uint32_t interval_ms = flash.erase ? ERASE_POLL_INTERVAL_MS : 1U;
-    if (now_ms - flash.last_poll_ms < interval_ms) {
-        return BSP_FLASH_PENDING;
+    if (flash.erase) {
+        if (now_ms - flash.last_poll_ms < ERASE_POLL_INTERVAL_MS)
+            return BSP_FLASH_PENDING;
+        flash.last_poll_ms = now_ms;
+    } else {
+        const uint32_t now_us = bsp_time_now_us();
+        if (now_us - flash.last_poll_us < PROGRAM_POLL_INTERVAL_US)
+            return BSP_FLASH_PENDING;
+        flash.last_poll_us = now_us;
     }
-    flash.last_poll_ms = now_ms;
     return start_transfer(STEP_CHECK_PROGRAM, READ_SR1, 2);
 }
 
@@ -317,6 +325,12 @@ bsp_flash_result_t bsp_flash_poll(void) {
                                                  : PAGE_PROGRAM);
     case STEP_PROGRAM:
         flash.programmed_ms = now_ms;
+        if (!flash.erase) {
+            /* Programming starts when DMA completion releases CS. Some or
+             * all of tPP may have elapsed by this foreground poll. */
+            flash.last_poll_us = bsp_time_now_us();
+            return start_transfer(STEP_CHECK_PROGRAM, READ_SR1, 2);
+        }
         flash.last_poll_ms = now_ms;
         flash.step = STEP_WAIT_PROGRAM;
         return BSP_FLASH_PENDING;
@@ -337,7 +351,7 @@ bsp_flash_result_t bsp_flash_poll(void) {
             return fail(BSP_FLASH_TIMEOUT);
         }
         flash.step = STEP_WAIT_PROGRAM;
-        return BSP_FLASH_PENDING;
+        return flash.erase ? BSP_FLASH_PENDING : wait_program(now_ms);
     case STEP_VERIFY:
         if (memcmp(payload, flash.data, flash.size) != 0) {
             return fail(BSP_FLASH_VERIFY_FAILED);

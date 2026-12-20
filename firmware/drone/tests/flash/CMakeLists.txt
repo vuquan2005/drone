@@ -30,6 +30,7 @@ add_executable(flash_chip_erase_tests test_chip_erase.c ${FIRMWARE_ROOT}/BSP/Src
 target_include_directories(flash_chip_erase_tests PRIVATE mocks ${FIRMWARE_ROOT}/BSP/Inc)
 target_compile_options(flash_chip_erase_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME flash_chip_erase_tests COMMAND flash_chip_erase_tests)
+add_test(NAME flash_program_timeout_tests COMMAND flash_chip_erase_tests program-timeout)
 
 add_executable(
     flash_export_tests

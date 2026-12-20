@@ -9,6 +9,7 @@ enum {
     ITEM_HEADER_BYTES = 1 + sizeof(uint32_t),
     DRT_OVERHEAD = 12,
     RECORD_OVERHEAD = 2,
+    MAX_RECORDS_PER_PASS = 3,
 };
 
 _Static_assert(APP_TELEMETRY_CONFIG_BYTES - DRT_OVERHEAD + RECORD_OVERHEAD <=
@@ -127,18 +128,20 @@ void app_flash_recorder_enqueue(const uint8_t *frame, size_t size) {
     ++recorder.queued;
 }
 
-static void submit_head(void) {
+static bool submit_head(void) {
     uint32_t timestamp_ms;
     uint8_t frame[APP_FLASH_JOURNAL_PAYLOAD_BYTES];
     const size_t length = recorder.bytes[recorder.tail];
     fifo_read(advance(recorder.tail, 1U), &timestamp_ms, sizeof(timestamp_ms));
     fifo_read(advance(recorder.tail, ITEM_HEADER_BYTES), frame, length);
-    if (app_flash_journal_append(frame, length, timestamp_ms)) {
-        const size_t size = ITEM_HEADER_BYTES + length;
-        recorder.tail = advance(recorder.tail, size);
-        recorder.used -= size;
-        --recorder.queued;
-    }
+    if (!app_flash_journal_append(frame, length, timestamp_ms))
+        return false;
+
+    const size_t size = ITEM_HEADER_BYTES + length;
+    recorder.tail = advance(recorder.tail, size);
+    recorder.used -= size;
+    --recorder.queued;
+    return true;
 }
 
 static void clear_session(void) {
@@ -164,8 +167,14 @@ void app_flash_recorder_process(uint32_t now_ms,
         }
         break;
     case APP_FLASH_JOURNAL_OPEN:
-        if (recorder.queued != 0U) {
-            submit_head();
+        /* Fill the page without spending an unbounded foreground interval
+         * draining a backlog. A full page starts its write this pass. */
+        for (unsigned i = 0;
+             i < MAX_RECORDS_PER_PASS && recorder.queued != 0U &&
+             app_flash_journal_status().state == APP_FLASH_JOURNAL_OPEN;
+             ++i) {
+            if (!submit_head())
+                break;
         }
         if (recorder.stopping && recorder.queued == 0U) {
             (void)app_flash_journal_close(recorder.stop_ms);

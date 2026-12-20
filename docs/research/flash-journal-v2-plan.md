@@ -161,12 +161,13 @@ trong bảng là trung bình các giây có ít nhất 300 mẫu Rate và 80 m�
 Attitude control. Do tải thực tế khác nhau, số này chỉ phản ánh các khoảng
 ghi quan sát được.
 
-| Session | Cấu hình ghi             | Thời lượng (s) | Page/s khi tải cao | Record bỏ |
-| ------: | ------------------------ | -------------: | -----------------: | --------: |
-|   13049 | SPI2 9 MHz               |          26,88 |              148,6 |       210 |
-|   16541 | SPI2 18 MHz              |          54,02 |              158,5 |       638 |
-|   25045 | SPI2 18 MHz, BUSY 250 µs |          20,74 |              158,9 |         0 |
-|   27970 | SPI2 18 MHz, BUSY 250 µs |          20,55 |              166,7 |         0 |
+| Session | Cấu hình ghi              | Thời lượng (s) | Page/s khi tải cao | Record bỏ |
+| ------: | ------------------------- | -------------: | -----------------: | --------: |
+|   13049 | SPI2 9 MHz                |          26,88 |              148,6 |       210 |
+|   16541 | SPI2 18 MHz               |          54,02 |              158,5 |       638 |
+|   25045 | SPI2 18 MHz, BUSY 250 µs  |          20,74 |              158,9 |         0 |
+|   27970 | SPI2 18 MHz, BUSY 250 µs  |          20,55 |              166,7 |         0 |
+|   31242 | Thêm tối đa 3 record/lượt |          24,74 |              166,3 |         0 |
 
 Session 16541 thuộc export `flash_export_20261220_121653_465068`,
 25045 thuộc `flash_export_20261220_122743_962946`, và 27970 thuộc
@@ -177,6 +178,13 @@ Tất cả các phiên trên có CRC hợp lệ, `invalid_pages = invalid_teleme
 Session 27970 có khoảng 10 giây tải cao liên tục, không mất mẫu theo sequence.
 Rate khi chạy liên tục đạt khoảng 397,33 Hz, IMU 794,66 Hz, P95/P99 của
 `dt_us` lần lượt là 3.461/3.772 µs.
+
+Session 31242 thuộc export `flash_export_20261220_124241_762209`, dùng
+SPI2 18 MHz, polling BUSY 250 µs và giới hạn nạp 3 record mỗi lượt
+runtime. Có khoảng 16 giây tải cao liên tục, ghi đủ 6.892 record với CRC
+hợp lệ và không mất mẫu theo sequence. Rate liên tục đạt 396,03 Hz,
+IMU đạt 793,57 Hz, P95/P99 của `dt_us` là 3.509/3.797 µs. Tiếp tục
+kiểm chứng bằng phiên tải cao dài hơn.
 
 ## Các bước triển khai
 
@@ -224,6 +232,8 @@ Rate khi chạy liên tục đạt khoảng 397,33 Hz, IMU 794,66 Hz, P95/P99 c�
 - [x] Rà soát `bsp_flash.c`, mỗi page hiện cần đọc trạng thái, kiểm tra
       vùng đã xóa, ghi, chờ BUSY và đọc xác minh. Ưu tiên giảm độ trễ
       giữa các bước và các lần poll trạng thái. Thử riêng để đo tác động.
+- [x] Nạp tối đa 3 record FIFO mỗi lượt runtime, dừng khi page đầy
+      hoặc journal từ chối record. Kiểm tra giới hạn trong test và session 31242.
 - [ ] Nếu bỏ kiểm tra page trống hoặc đọc xác minh từng page, giới hạn
       thay đổi ở vùng journal append đã được xác nhận xóa và giữ kiểm tra
       bảo vệ ghi, timeout, CRC khi đọc lại cùng các đường ghi marker/erase.

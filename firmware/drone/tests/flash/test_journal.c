@@ -542,6 +542,44 @@ static uint32_t read_stream(uint32_t begin, size_t expected) {
     return index;
 }
 
+static void test_recorder_bounded_page_fill(void) {
+    clean_chip();
+    recorder_start();
+    uint8_t battery[18] = {'D', 'R', 'T', '!', 1U, 13U, 6U, 0U};
+    for (unsigned i = 0; i < 40U; ++i) {
+        battery[8] = (uint8_t)i;
+        assert(app_flash_recorder_prepare(sizeof(battery)));
+        app_flash_recorder_enqueue(battery, sizeof(battery));
+    }
+
+    /* CONFIG (222 bytes) and two battery records fill the first page. */
+    app_flash_recorder_process(now_ms, flight_config);
+    assert(state() == APP_FLASH_JOURNAL_WRITING && operation == PROGRAMMING);
+    app_flash_recorder_process(now_ms, flight_config);
+    assert(state() == APP_FLASH_JOURNAL_OPEN && operation == IDLE);
+
+    /* Two continuation bytes are in the second page. Nine passes copy
+     * three records each, and pass ten fills the page. */
+    for (unsigned i = 0; i < 9U; ++i) {
+        app_flash_recorder_process(now_ms, flight_config);
+        assert(state() == APP_FLASH_JOURNAL_OPEN && operation == IDLE);
+    }
+    app_flash_recorder_process(now_ms, flight_config);
+    assert(state() == APP_FLASH_JOURNAL_WRITING && operation == PROGRAMMING);
+
+    app_flash_recorder_update(true, false, now_ms);
+    recorder_until(APP_FLASH_JOURNAL_READY);
+    const uint32_t end = read_stream(0, 222 + 40 * 8);
+    assert(decode(1, APP_FLASH_JOURNAL_DATA).payload_size == 236U);
+    assert(decode(2, APP_FLASH_JOURNAL_DATA).payload_size == 236U);
+    assert(decode(end, APP_FLASH_JOURNAL_END).written_frames == 41U);
+    assert(decode(end, APP_FLASH_JOURNAL_END).dropped_frames == 0U);
+    for (unsigned i = 0; i < 40U; ++i) {
+        const uint8_t *record = stream + 222 + i * 8;
+        assert(record[0] == 13U && record[1] == 6U && record[2] == i);
+    }
+}
+
 static void test_recorder_fifo_and_sinks(void) {
     clean_chip();
     recorder_start();
@@ -858,6 +896,7 @@ int main(void) {
     test_busy_after_reset();
     test_full();
     test_fault();
+    test_recorder_bounded_page_fill();
     test_recorder_fifo_and_sinks();
     test_recorder_full();
     test_battery_flash_cadence();

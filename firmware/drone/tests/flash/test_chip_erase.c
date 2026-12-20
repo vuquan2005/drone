@@ -107,14 +107,14 @@ static void test_program_poll(void) {
     begin_program();
     const unsigned before = commands;
     assert(bsp_flash_poll() == BSP_FLASH_PENDING);
-    tick_us += 249U;
+    tick_us += 499U;
     assert(bsp_flash_poll() == BSP_FLASH_PENDING && commands == before);
     ++tick_us;
     assert(bsp_flash_poll() == BSP_FLASH_PENDING && commands == before + 1U);
 
     /* If the foreground has already waited long enough, dispatch the next
      * status read as soon as the busy response is consumed. */
-    tick_us += 250U;
+    tick_us += 500U;
     sr1 = 0U;
     assert(bsp_flash_poll() == BSP_FLASH_PENDING && commands == before + 2U);
     assert(bsp_flash_poll() == BSP_FLASH_PENDING && data_reads == 2U);

@@ -68,83 +68,12 @@ Hàm $\operatorname{atan2}$ sử dụng dấu của hai đối số để xác �
 
 Trong biểu thức~\eqref{eq:background-gravity-components}, góc yaw đã bị triệt tiêu. Quay thân quanh phương trọng lực giữ nguyên hướng tham chiếu này, nên gia tốc kế chỉ ràng buộc độ nghiêng. Với IMU sáu trục, yaw được theo dõi tương đối bằng con quay và vẫn chịu trôi theo thời gian.
 
-\subsection{Hiệu chuẩn gia tốc kế theo sáu tư thế}
-\label{subsec:background-accel-calibration}
-
-Sau khi đổi đơn vị và ánh xạ về hệ thân, số đo gia tốc kế được mô tả bằng mô hình tuyến tính có độ lệch điểm không
-\begin{equation}
-	\mathbf a_m=\mathbf S_a\mathbf f_B+\mathbf b_a+\mathbf n_a.
-	\label{eq:background-accel-measurement}
-\end{equation}
-Các vectơ $\mathbf a_m$, $\mathbf b_a$ và $\mathbf n_a$ lần lượt là số đo, độ lệch điểm không và nhiễu đo, cùng tính bằng $\mathrm{m/s^2}$. Ma trận đáp ứng $\mathbf S_a$ kích thước $3\times3$ không thứ nguyên. Các phần tử đường chéo biểu diễn độ nhạy theo từng trục, còn các phần tử ngoài đường chéo biểu diễn đáp ứng chéo giữa các trục. Khi cảm biến đứng yên ở các tư thế đã biết, thành phần $\mathbf f_B$ được xác định theo công thức~\eqref{eq:background-specific-force}, tạo cơ sở để tính các hệ số hiệu chuẩn.
-
-Với mỗi trục $i\in\{x,y,z\}$, đặt quadrotor đứng yên ở hai tư thế đối diện để gia tốc riêng tham chiếu lần lượt bằng $+g\mathbf e_i$ và $-g\mathbf e_i$, trong đó $\mathbf e_i$ là vectơ đơn vị theo trục $i$ của hệ thân và $g=9{,}80665\,\mathrm{m/s^2}$. Chẳng hạn, khi quadrotor nằm ngang với trục $Z$ hướng xuống, gia tốc riêng tương ứng với tư thế $-Z$. Gọi $\bar{\mathbf a}_{i,+}$ và $\bar{\mathbf a}_{i,-}$ là các vectơ trung bình đo được, mỗi vectơ gồm đủ ba thành phần.
-
-Theo mô hình~\eqref{eq:background-accel-measurement}, khi ảnh hưởng của nhiễu sau lấy trung bình đủ nhỏ, hai số đo ở mỗi cặp tư thế thỏa mãn
-\begin{equation}
-	\bar{\mathbf a}_{i,+}\approx\mathbf b_a+g\mathbf S_a\mathbf e_i,
-	\qquad
-	\bar{\mathbf a}_{i,-}\approx\mathbf b_a-g\mathbf S_a\mathbf e_i.
-\end{equation}
-Lấy tổng hai số đo để triệt tiêu thành phần đổi dấu theo tư thế. Lấy hiệu để loại độ lệch điểm không và xác định cột thứ $i$ của ma trận đáp ứng. Từ ba cặp tư thế, các hệ số được xác định theo
-\begin{equation}
-	\widehat{\mathbf b}_a=
-	\frac{1}{3}\sum_{i\in\{x,y,z\}}
-	\frac{\bar{\mathbf a}_{i,+}+\bar{\mathbf a}_{i,-}}{2},
-	\qquad
-	\widehat{\mathbf S}_a\mathbf e_i=
-	\frac{\bar{\mathbf a}_{i,+}-\bar{\mathbf a}_{i,-}}{2g}.
-	\label{eq:background-accel-calibration-coefficients}
-\end{equation}
-Nếu ma trận đáp ứng khả nghịch, đặt $\mathbf M_a=\widehat{\mathbf S}_a^{-1}$. Gia tốc riêng sau hiệu chỉnh được tính theo
-\begin{equation}
-	\mathbf a_c[k]=\mathbf M_a\bigl(\mathbf a_m[k]-\widehat{\mathbf b}_a\bigr).
-	\label{eq:background-accel-calibration-correction}
-\end{equation}
-Vectơ $\widehat{\mathbf b}_a$ có đơn vị $\mathrm{m/s^2}$, còn $\mathbf M_a$ không thứ nguyên.
-
-\subsection{Lý do phối hợp hai nguồn đo}
-\label{subsec:background-sensor-fusion}
-
-Tích phân vận tốc góc từ con quay cho phép theo sát chuyển động trong thời gian ngắn, nhưng sai lệch còn dư của con quay tích lũy thành sai số góc. Gia tốc kế cung cấp tham chiếu phương trọng lực để hiệu chỉnh roll và pitch khi gia tốc tịnh tiến nhỏ. Khi thân tăng tốc hoặc rung, phương suy ra từ gia tốc kế có thể lệch khỏi phương trọng lực. Lọc thông thấp riêng tín hiệu con quay vẫn để lại sai lệch gần như hằng, còn lọc riêng gia tốc kế vẫn có thể giữ lại thành phần gia tốc tịnh tiến kéo dài.
-
-Vì vậy, bộ lọc bù dùng con quay để cập nhật tư thế ở mỗi mẫu và dùng hướng suy ra từ gia tốc kế để hiệu chỉnh dần khi phép đo này đủ tin cậy. Luật hiệu chỉnh theo phương trọng lực cho phép xét trực tiếp mức tác động của tín hiệu gia tốc kế lên ước lượng tư thế và độ lệch con quay~\cite{kok2017inertial}.
-
 \subsection{Ước lượng tư thế bằng bộ lọc bù phi tuyến}
 \label{subsec:background-mahony}
 
 Bộ lọc bù phi tuyến dạng tường minh~\cite{mahony2008nonlinear} duy trì một tư thế ước lượng và dùng tư thế đó để dự đoán hướng xuống trong hệ trục thân $B$. Hướng xuống suy ra từ gia tốc kế cũng được biểu diễn trong $B$ và theo cùng quy ước dấu. Nhờ đó, chênh lệch giữa hai hướng phản ánh sai lệch độ nghiêng khi gia tốc kế là tham chiếu tin cậy. Bộ lọc dùng chênh lệch này để hiệu chỉnh vận tốc góc trước khi tích phân và cập nhật ước lượng độ lệch con quay.
 
-\subsubsection{Biểu diễn tư thế bằng quaternion}
-
-Để cập nhật chuyển động quanh ba trục mà tránh điểm kỳ dị của góc Euler, dùng quaternion đơn vị $\mathbf q$, đặt thành phần vô hướng trước ba thành phần vectơ
-\begin{equation}
-	\mathbf q=\begin{bmatrix}q_0&\mathbf q_v^T\end{bmatrix}^T,
-	\qquad
-	\mathbf q_v=\begin{bmatrix}q_1&q_2&q_3\end{bmatrix}^T,
-	\qquad \|\mathbf q\|=1.
-	\label{eq:background-quaternion}
-\end{equation}
-Quaternion $\mathbf q$ biểu diễn phép quay từ $B$ sang $E$, cùng chiều với ma trận $R$. Ký hiệu in đậm phân biệt quaternion với vận tốc pitch $q$. Với phép quay góc $\gamma$ quanh trục đơn vị $\mathbf u$, các thành phần thỏa $q_0=\cos(\gamma/2)$ và $\mathbf q_v=\mathbf u\sin(\gamma/2)$. Ràng buộc $\|\mathbf q\|=1$ được duy trì trong quá trình tính.
-
-Dùng tích Hamilton để ghép các phép quay. Với $\mathbf u_q=[u_0,\mathbf u_v^{\mathsf T}]^{\mathsf T}$ và $\mathbf v_q=[v_0,\mathbf v_v^{\mathsf T}]^{\mathsf T}$, quy ước phép nhân là
-\begin{equation}
-	\mathbf u_q\otimes\mathbf v_q=
-	\begin{bmatrix}
-		u_0v_0-\mathbf u_v^T\mathbf v_v \\
-		u_0\mathbf v_v+v_0\mathbf u_v+\mathbf u_v\times\mathbf v_v
-	\end{bmatrix}.
-	\label{eq:background-hamilton-product}
-\end{equation}
-Vì vận tốc góc đang biểu diễn trong hệ thân, đạo hàm quaternion được viết
-\begin{equation}
-	\dot{\mathbf q}=\frac12\mathbf q\otimes
-	\begin{bmatrix}0\\\symbf\omega\end{bmatrix}.
-	\label{eq:background-quaternion-kinematics}
-\end{equation}
-Nhờ phép nhân quaternion, ảnh hưởng đồng thời của $p$, $q$, $r$ được đưa vào một lần cập nhật tư thế. Các góc roll và pitch sẽ được trích ra sau bước tích phân.
-
-\subsubsection{Sai lệch phương trọng lực và luật hiệu chỉnh}
+Tư thế được biểu diễn bằng quaternion đơn vị $\hat{\mathbf q}=[\hat q_0,\hat q_1,\hat q_2,\hat q_3]^{\mathsf T}$, với phần vô hướng $\hat q_0$ đứng trước. Quaternion và ma trận $\hat R$ biểu diễn phép quay ước lượng từ hệ thân $B$ sang hệ quán tính $E$.
 
 Chuẩn hóa gia tốc riêng và đổi dấu để thu được hướng xuống đo tại cảm biến. Đồng thời, dùng tư thế ước lượng $\hat R$ để dự đoán hướng xuống trong hệ thân. Khi $\|\mathbf f_B\|>0$, hai vectơ được xác định bởi
 \begin{equation}
@@ -154,17 +83,7 @@ Chuẩn hóa gia tốc riêng và đổi dấu để thu được hướng xuố
 	\qquad \mathbf e_3=\begin{bmatrix}0&0&1\end{bmatrix}^T.
 	\label{eq:background-mahony-directions}
 \end{equation}
-Vectơ $\mathbf v_a$ là hướng tham chiếu suy ra từ gia tốc kế, còn $\hat{\mathbf v}_a$ là hướng dự đoán. Cả hai có chuẩn bằng một. Từ quaternion đơn vị $\hat{\mathbf q}$, hướng dự đoán được tính trực tiếp bằng
-\begin{equation}
-	\hat{\mathbf v}_a=
-	\begin{bmatrix}
-		2(\hat q_1\hat q_3-\hat q_0\hat q_2) \\
-		2(\hat q_0\hat q_1+\hat q_2\hat q_3) \\
-		1-2(\hat q_1^2+\hat q_2^2)
-	\end{bmatrix}.
-	\label{eq:background-mahony-predicted-gravity}
-\end{equation}
-
+Vectơ $\mathbf v_a$ là hướng tham chiếu suy ra từ gia tốc kế, còn $\hat{\mathbf v}_a$ là hướng dự đoán. Cả hai có chuẩn bằng một.
 Nếu hai hướng lệch nhau một góc nhỏ, tích có hướng của chúng có độ lớn gần bằng góc lệch và có phương vuông góc với mặt phẳng chứa hai vectơ. Dùng tính chất này để tạo tín hiệu hiệu chỉnh
 \begin{equation}
 	\mathbf e=w_a\left(\mathbf v_a\times\hat{\mathbf v}_a\right),
@@ -183,7 +102,7 @@ Trọng số $w_a$ trong khoảng từ không đến một điều chỉnh mức
 	\end{aligned}
 	\label{eq:background-mahony-observer}
 \end{equation}
-Hệ số $k_P>0$ quyết định mức sửa tư thế tức thời. Hệ số $k_I\geq0$ quyết định mức cập nhật sai lệch con quay, với $k_I=0$ tương ứng giữ nguyên giá trị ước lượng phần dư. Tổng sai lệch được bù bằng $\widehat{\mathbf b}_{\omega,0}+\hat{\mathbf b}_r$. Cách tách này cho phép dùng kết quả hiệu chỉnh khi đứng yên làm giá trị ban đầu, rồi theo dõi phần thay đổi trong quá trình hoạt động.
+Tăng $k_P$ ($\mathrm{s^{-1}}$) giúp sửa góc nhanh hơn và làm ước lượng nhạy hơn với biến thiên của gia tốc kế. Hệ số $k_I$ ($\mathrm{s^{-2}}$) quyết định tốc độ cập nhật độ lệch dư $\hat{\mathbf b}_r$ (rad/s). Khi $w_a=0$, bộ lọc tiếp tục tích phân con quay và giữ giá trị độ lệch dư. Sau mỗi bước tích phân, quaternion được chuẩn hóa về chuẩn đơn vị.
 
 \begin{figure}[H]
 	\centering
@@ -192,64 +111,4 @@ Hệ số $k_P>0$ quyết định mức sửa tư thế tức thời. Hệ số 
 	\label{fig:background-mahony-filter}
 \end{figure}
 
-\subsubsection{Cập nhật rời rạc và xác định góc nghiêng}
-
-Đặt $\Delta t_k$ là khoảng thời gian giữa hai mẫu hợp lệ, tính bằng giây. Dùng Euler tiến để cập nhật từ trạng thái tại mẫu $k$, rồi chuẩn hóa quaternion trước khi chuyển sang mẫu tiếp theo
-\begin{equation}
-	\begin{aligned}
-		\hat{\mathbf b}_{r,k+1}
-		 & =\hat{\mathbf b}_{r,k}-k_I\mathbf e_k\Delta t_k,         \\
-		\mathbf q^*_{k+1}
-		 & =\hat{\mathbf q}_k+\frac{\Delta t_k}{2}\hat{\mathbf q}_k
-		\otimes\begin{bmatrix}0\\\symbf\omega_{o,k}\end{bmatrix},   \\
-		\hat{\mathbf q}_{k+1}
-		 & =\frac{\mathbf q^*_{k+1}}{\|\mathbf q^*_{k+1}\|}.
-	\end{aligned}
-	\label{eq:background-mahony-discrete}
-\end{equation}
-Bước chuẩn hóa đưa quaternion trở lại chuẩn đơn vị sau sai số tích phân và làm tròn. Khoảng thời gian $\Delta t_k$ phải phù hợp với chuỗi mẫu đang xử lý. Nếu có một khoảng gián đoạn dài, độ chính xác của bước Euler giảm vì tốc độ đo tại một mẫu chỉ đại diện được cho một khoảng thời gian hữu hạn.
-
-Khi khởi tạo gần tĩnh, dùng $\phi_a$, $\theta_a$ để xác định độ nghiêng ban đầu và chọn yaw bằng không làm mốc tương đối. Trong quá trình cập nhật, lấy roll và pitch từ quaternion đơn vị theo
-\begin{equation}
-	\begin{aligned}
-		\hat\phi   & =\operatorname{atan2}
-		\left(2(\hat q_0\hat q_1+\hat q_2\hat q_3),
-		1-2(\hat q_1^2+\hat q_2^2)\right), \\
-		\hat\theta & =\arcsin
-		\left(\operatorname{sat}_{[-1,1]}
-		\!\left[2(\hat q_0\hat q_2-\hat q_1\hat q_3)\right]\right).
-	\end{aligned}
-	\label{eq:background-mahony-euler-output}
-\end{equation}
-Giới hạn đối số $\arcsin$ trong $[-1,1]$ để xử lý sai số làm tròn. Bộ ước lượng vẫn giữ trạng thái quaternion giữa các lần cập nhật. Tín hiệu dùng cho phản hồi vận tốc góc được lấy từ con quay đã bù sai lệch và lọc phù hợp, tương ứng $\symbf\omega_c-\hat{\mathbf b}_r$. Thành phần $k_P\mathbf e$ phục vụ sửa tư thế trong bộ quan sát.
-
-\subsubsection{Ý nghĩa hệ số lọc và điều kiện áp dụng}
-
-Xét ảnh hưởng của các hệ số lọc trên một trục khi thân lệch một góc nhỏ so với tư thế cân bằng. Chọn $w_a=1$, $k_I=0$ và đặt ước lượng sai lệch dư bằng không. Gọi góc thật là $\eta$, góc đo từ gia tốc kế là $\eta_a$, góc ước lượng là $\hat\eta$ và vận tốc đã hiệu chỉnh là $\omega_c$. Trong miền góc lệch nhỏ, phương trình ước lượng rút gọn thành
-\begin{equation}
-	\dot{\hat\eta}=\omega_c+k_P(\eta_a-\hat\eta).
-	\label{eq:background-mahony-local-model}
-\end{equation}
-Biến đổi Laplace với điều kiện đầu bằng không cho quan hệ giữa góc ước lượng và hai nguồn đo
-\begin{equation}
-	\hat\eta(s)=\frac{s}{s+k_P}\frac{\omega_c(s)}{s}
-	+\frac{k_P}{s+k_P}\eta_a(s).
-	\label{eq:background-mahony-complementary}
-\end{equation}
-Hai trọng số theo tần số có tổng bằng một. Ở tần số cao, góc ước lượng chủ yếu theo nhánh tích phân con quay. Ở tần số thấp, nhánh gia tốc kế có vai trò lớn hơn. Từ mẫu số $s+k_P$, hằng số thời gian cục bộ bằng $1/k_P$ và tần số chuyển tiếp bằng $k_P/(2\pi)$. Như vậy, tăng $k_P$ làm góc được sửa nhanh hơn, đồng thời đưa thêm biến thiên của gia tốc kế vào kết quả.
-
-Để xét nhánh thích nghi, cho $k_I>0$, coi sai lệch con quay thật là hằng và bỏ qua nhiễu cùng gia tốc chuyển động để $\eta_a\approx\eta$. Đặt $\delta=\hat\eta-\eta$. Lấy đạo hàm phương trình sai số góc rồi thay luật cập nhật sai lệch con quay, thu được
-\begin{equation}
-	\ddot\delta+k_P\dot\delta+k_I\delta=0,
-	\qquad
-	\omega_n=\sqrt{k_I},\qquad
-	\zeta=\frac{k_P}{2\sqrt{k_I}}.
-	\label{eq:background-mahony-local-error}
-\end{equation}
-Trong luật đang dùng, $k_P$ có đơn vị $\mathrm{s^{-1}}$, $k_I$ có đơn vị $\mathrm{s^{-2}}$ và $\hat{\mathbf b}_r$ có đơn vị rad/s. Hệ sai số có dạng bậc hai với tần số riêng $\sqrt{k_I}$. Nếu tăng $k_I$ mà giữ $k_P$, hệ số tắt dần giảm, nên tốc độ học sai lệch và mức dao động phải được xét đồng thời. Kết quả này áp dụng cho trục nghiêng quan sát được trong miền tuyến tính hóa và với $w_a=1$.
-
 Giới hạn của tham chiếu gia tốc kế có thể thấy bằng một trường hợp tính toán. Giữ nguyên tư thế và cho cảm biến chịu gia tốc ngang $0{,}2g$, gia tốc đứng bằng không. Theo~\eqref{eq:background-specific-force}, chuẩn gia tốc riêng bằng $g\sqrt{1+0{,}2^2}\approx1{,}020g$, trong khi hướng tham chiếu lệch $\arctan(0{,}2)\approx11{,}3^\circ$. Như vậy, chuẩn số đo vẫn gần $g$ dù góc suy ra đã sai đáng kể.
-
-Trong tình huống trên, giảm $w_a$ làm giảm cả tác động sửa góc lẫn cập nhật sai lệch con quay. Với $w_a=0$, bộ lọc tiếp tục tích phân con quay và giữ giá trị sai lệch đang ước lượng. Việc điều chỉnh trọng số vì thế là sự đánh đổi giữa giảm ảnh hưởng gia tốc chuyển động và duy trì khả năng sửa trôi.
-
-Khả năng ước lượng sai lệch cũng gắn với hướng tham chiếu. Khi đứng yên, một sai lệch con quay dọc phương trọng lực tạo chuyển động yaw ước lượng nhưng giữ nguyên hướng trọng lực dự đoán, nên tích có hướng không phát hiện được thành phần đó. Bộ lọc sáu trục cung cấp phản hồi roll và pitch cho bài toán cân bằng, còn hướng tuyệt đối cần thêm một tham chiếu độc lập.

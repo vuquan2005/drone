@@ -59,26 +59,4 @@ So sánh với hệ bậc hai chuẩn, tần số riêng là $\omega_n=\sqrt{K_{
 
 Khi chỉ xét vòng vận tốc góc dùng P, phương trình $J_j\dot\nu_j=K_{P,j}(\nu_{j,d}-\nu_j)$ cho hằng số thời gian $J_j/K_{P,j}$, tính bằng s. Quan hệ này dùng để chọn mức tác động ban đầu theo quán tính từng trục. Sau đó, xét thêm I nếu có sai lệch kéo dài và D theo đáp ứng quá độ cùng nhiễu phản hồi. Khi vòng vận tốc góc đã được xác lập, thay đổi $K_\alpha$ để khảo sát đáp ứng góc. Các giá trị sử dụng cuối cùng được xác định theo điều kiện lấy mẫu, lọc và hệ động lực thực.
 
-\subsubsection{Luật phản hồi tương đương khi vòng vận tốc góc chỉ dùng P}
-
-Khai triển luật điều khiển khi vòng vận tốc góc chỉ dùng P và vận tốc góc đặt chưa chạm giới hạn, mômen yêu cầu bằng
-\begin{equation}
-	\tau_j^*=K_{P,j}K_\alpha(\alpha_d-\hat\alpha)-K_{P,j}\hat\nu_j.
-	\label{eq:background-cascade-equivalent-pd}
-\end{equation}
-Với $\hat\nu_j\approx\dot{\hat\alpha}$, biểu thức này có dạng PD tư thế với $K_{P,\alpha}=K_{P,j}K_\alpha$ và $K_{D,\alpha}=K_{P,j}$. Cấu trúc xếp tầng cho phép giới hạn vận tốc đặt và khảo sát riêng vòng vận tốc góc. Khi bổ sung I ở vòng vận tốc góc, đại lượng được tích phân là sai lệch vận tốc góc.
-
-Để đánh giá cấu trúc điều khiển, xét đồng thời sai lệch bám, quá điều chỉnh, thời gian xác lập, khả năng trở về cân bằng sau nhiễu và mức dao động tín hiệu điều khiển động cơ. Các chỉ tiêu được xác định trong miền góc đặt, giới hạn động cơ, chu kỳ lấy mẫu và điều kiện phản hồi đã chọn.
-
-\subsubsection{Dạng rời rạc của luật điều khiển}
-
-Đặt $T_s$ là chu kỳ vòng vận tốc góc, tính bằng s, và $k$ là chỉ số mẫu. Trong miền đầu ra khả dụng, dùng Euler tiến cho tích phân và sai phân lùi cho vi phân để thu được luật cập nhật
-\begin{equation}
-	\begin{aligned}
-		\tau_j^*[k] & =K_{P,j}e_j[k]+I_j[k]
-		-K_{D,j}\frac{\hat\nu_{j,f}[k]-\hat\nu_{j,f}[k-1]}{T_s}, \\
-		I_j[k+1]    & =I_j[k]+T_s K_{I,j}e_j[k].
-	\end{aligned}
-	\label{eq:background-discrete-rate-pid}
-\end{equation}
-Chu kỳ $T_s$ xuất hiện ở cả nhánh tích phân lẫn vi phân, nên thay chu kỳ làm thay đổi kết quả tính nếu hệ số hoặc thời gian mẫu được xử lý thiếu nhất quán. Khi triển khai trên STM32, khoảng từ lúc đo đến lúc cập nhật tín hiệu điều khiển động cơ còn chứa thời gian truyền dữ liệu, tính toán và lọc. Các thành phần này được xét cùng đáp ứng cơ cấu chấp hành để chọn tốc độ vòng điều khiển.
+Khi vòng vận tốc góc chỉ dùng P, vận tốc đặt chưa chạm giới hạn và $\hat\nu_j\approx\dot{\hat\alpha}$, luật xếp tầng tương đương phản hồi PD trên góc với hệ số tỉ lệ $K_{P,j}K_\alpha$ và hệ số tác động lên vận tốc góc $K_{P,j}$. Cấu trúc xếp tầng cho phép giới hạn vận tốc đặt và khảo sát riêng đáp ứng vòng trong.

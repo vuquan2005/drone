@@ -44,7 +44,7 @@ Giá trị sai phân $d_k$ và đầu ra lọc $d_{f,k}$ đều tính bằng $\m
 
 \subsubsection{Chống tích lũy khi bão hòa}
 
-Bộ điều khiển áp dụng tích phân có điều kiện theo công thức~\eqref{eq:background-conditional-integration}. Bước tích phân dự kiến là $\Delta I_k=K_{I}e_k\Delta t_k$. Giá trị dự kiến $I_k^*=\operatorname{sat}_{[-I_{\max},I_{\max}]}(I_{k-1}+\Delta I_k)$ có giới hạn biên độ $I_{\max}$.
+Với tích phân có điều kiện, bước Euler dự kiến là $\Delta I_k=K_{I}e_k\Delta t_k$. Giá trị dự kiến $I_k^*=\operatorname{sat}_{[-I_{\max},I_{\max}]}(I_{k-1}+\Delta I_k)$ có giới hạn biên độ $I_{\max}$.
 
 Đặt $v_k^*=K_{P}e_k+I_k^*-K_{D}d_{f,k}$ là mômen trước khi giới hạn nếu nhận bước tích phân. Bộ điều khiển giữ $I_k=I_{k-1}$ nếu $v_k^*>\tau_{\max}$ và $\Delta I_k>0$, nếu $v_k^*<-\tau_{\max}$ và $\Delta I_k<0$, hoặc nếu $\Delta I_k r_{\tau,k-1}>0$. Trong đó, $r_\tau=\tau^*-\tau_a$ là phần mômen còn thiếu theo mô hình phân bổ và được lấy từ mẫu trước. Trong các trường hợp còn lại, $I_k=I_k^*$.
 

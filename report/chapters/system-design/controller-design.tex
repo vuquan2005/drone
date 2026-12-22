@@ -17,7 +17,7 @@ Trong mô hình thiết kế, bộ phân bổ Quad X nhận tổng lực đẩy 
 
 \subsubsection{Bộ PID vận tốc góc}
 
-Áp dụng luật PID ở công thức~\eqref{eq:background-rate-pid}, mômen yêu cầu tại mẫu $k$ là
+Trong \fref{fig:design-control-rate}, luật PID cộng hai thành phần P, I từ sai lệch $e$ và trừ thành phần D từ vận tốc góc đo. Khâu bão hòa giới hạn tổng này để tạo mômen yêu cầu. Áp dụng công thức~\eqref{eq:background-rate-pid}, tại mẫu $k$ ta có
 \[
 	\tau_k^*=\operatorname{sat}_{[-\tau_{\max},\tau_{\max}]}
 	\bigl(K_{P}e_k+I_k-K_{D}d_{f,k}\bigr).

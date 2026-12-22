@@ -23,15 +23,14 @@
 	\node[sgn] at ([xshift=1.5mm]rate-error.west) {$+$};
 	\node[sgn] at ([yshift=1.5mm]rate-error.south) {$-$};
 
-	\node[block, below=20mm of pid, xshift=23mm] (d-filter) {Lọc nhánh D};
-	\node[block, left=6mm of d-filter] (derivative) {$\dfrac{\Delta\omega_f}{\Delta t}$};
-	\coordinate (gyro-branch) at (rate-error |- derivative.west);
+	\coordinate (gyro-branch) at ([yshift=-32mm]rate-error.center);
+	\node[block, right=10mm of gyro-branch] (derivative) {$\dfrac{\Delta\omega_f}{\Delta t}$};
 	\draw[thick] ([xshift=-18mm]gyro-branch) -- node[above] {$\omega_f$} (gyro-branch);
 	\draw[sig] (gyro-branch) -- (rate-error.south);
 	\draw[sig] (gyro-branch) -- (derivative.west);
 	\node[branch] at (gyro-branch) {};
-	\draw[sig] (derivative.east) -- (d-filter.west);
-	\draw[sig] (d-filter.north) -- ++(0,4mm)
+	\input{figures/ch03/controller/derivative_lpf}
+	\draw[sig] (lpf-output) -- ++(0,13mm)
 	-| node[pos=.25, above] {$d_f$} ([xshift=-7mm]pid.south);
 	\draw[sig] (allocation.south) -- ++(0,-7mm)
 	-| node[pos=.25, above] {$r_{\tau,k-1}$} ([xshift=7mm]pid.south);

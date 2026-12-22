@@ -17,7 +17,7 @@ Trong mô hình thiết kế, bộ phân bổ Quad X nhận tổng lực đẩy 
 
 \subsubsection{Bộ PID vận tốc góc}
 
-Áp dụng luật PID ở công thức~\eqref{eq:background-rate-pid}, mômen yêu cầu tại mẫu $k$ là
+Trong \fref{fig:design-control-rate}, luật PID cộng hai thành phần P, I từ sai lệch $e$ và trừ thành phần D từ vận tốc góc đo. Khâu bão hòa giới hạn tổng này để tạo mômen yêu cầu. Áp dụng công thức~\eqref{eq:background-rate-pid}, tại mẫu $k$ ta có
 \[
 	\tau_k^*=\operatorname{sat}_{[-\tau_{\max},\tau_{\max}]}
 	\bigl(K_{P}e_k+I_k-K_{D}d_{f,k}\bigr).
@@ -26,7 +26,9 @@ Giới hạn $\tau_{\max}$ và thành phần tích phân $I_k$ có đơn vị $\
 
 \subsubsection{Lọc nhánh D}
 
-Nhánh D trong \fref{fig:design-control-rate} lấy sai phân của vận tốc góc $\omega_f$ sau lọc thông thấp con quay. Sau phép sai phân, một khâu thông thấp bậc nhất với hằng số thời gian $\tau_D$ (s) làm suy giảm nhiễu cao tần do phép vi phân khuếch đại. Hàm truyền liên tục từ $\omega_f$ đến $d_f$ là $s/(1+\tau_D s)$, với $s$ là biến Laplace. Tăng $\tau_D$ làm giảm tần số cắt $1/(2\pi\tau_D)$ của khâu lọc và tăng độ trễ của phản hồi vi phân.
+Nhánh D trong \fref{fig:design-control-rate} lấy sai phân của vận tốc góc $\omega_f$ sau lọc thông thấp con quay. Bộ lọc thông thấp bậc nhất (LPF) nhận tín hiệu sau sai phân và làm suy giảm nhiễu cao tần do phép vi phân khuếch đại. Trong mô hình liên tục, bộ lọc có phương trình $\dot d_f=(d-d_f)/\tau_D$, với $d$ là đầu vào, $d_f$ là đầu ra và $\tau_D$ là hằng số thời gian (s). Khối $1/s$ tích phân $\dot d_f$ để tạo $d_f$, sau đó $d_f$ được hồi tiếp về đầu trừ của bộ cộng.
+
+Với $s$ là biến Laplace, hàm truyền của riêng bộ lọc là $1/(1+\tau_D s)$. Khi ghép với khâu vi phân $s$, hàm truyền liên tục từ $\omega_f$ đến $d_f$ là $s/(1+\tau_D s)$. Tăng $\tau_D$ làm giảm tần số cắt $1/(2\pi\tau_D)$ của bộ lọc và tăng độ trễ của phản hồi vi phân.
 
 Gọi $\Delta t_k$ là chênh lệch thời gian (s) giữa hai mẫu dùng trong hai lần cập nhật liên tiếp của vòng vận tốc góc.
 
@@ -65,7 +67,9 @@ Chế độ góc sử dụng vòng vận tốc góc với bộ PID và bộ phâ
 	\label{fig:design-control-angle}
 \end{figure}
 
-Tín hiệu từ tay điều khiển xác định góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Bộ lọc bù ở Mục~\ref{subsec:background-mahony} ước lượng phép quay $R$ từ hệ thân sang hệ NED. Bộ lọc dùng vận tốc góc trung bình tính từ các mẫu trước lọc thông thấp và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp, theo Mục~\ref{sec:design-flow}. Gọi $\mathbf e_3$ là hướng xuống trong hệ Bắc--Đông--Xuống. Hướng xuống hiện tại $\mathbf d$ và hướng xuống đặt $\mathbf d_d$ trong hệ thân được xác định như sau.
+Tín hiệu từ tay điều khiển xác định góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Bộ lọc bù ở Mục~\ref{subsec:background-mahony} ước lượng phép quay $R$ từ hệ thân sang hệ NED. Như trong \fref{fig:design-control-angle}, bộ lọc bù dùng vận tốc góc trung bình $\bar{\boldsymbol\omega}_B$ ($\mathrm{rad/s}$) tính từ các mẫu trước lọc thông thấp và dùng gia tốc đã lọc $\mathbf a_f$ để hiệu chỉnh khi mẫu phù hợp, theo Mục~\ref{sec:design-flow}. Vòng vận tốc góc dùng vận tốc góc sau lọc thông thấp $\boldsymbol\omega_f$.
+
+Gọi $\mathbf e_3$ là hướng xuống trong hệ Bắc--Đông--Xuống. Hướng xuống hiện tại $\mathbf d$ và hướng xuống đặt $\mathbf d_d$ trong hệ thân được xác định như sau.
 \[
 	\mathbf{d}=R^\mathsf{T}\mathbf{e}_3,\qquad
 	\mathbf{d}_d =

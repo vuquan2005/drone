@@ -1,4 +1,4 @@
-"""Thin removable electronics cover for mount-top-v2. Dimensions are in mm."""
+"""Removable electronics cover for mount-top-v2. Dimensions are in mm."""
 
 import argparse
 from pathlib import Path
@@ -19,6 +19,7 @@ from build123d import (
     export_step,
     export_stl,
     extrude,
+    fillet,
     import_stl,
     Wire,
 )
@@ -28,12 +29,13 @@ from build123d import (
 MOUNT_WIDTH = 81.0
 MOUNT_LENGTH = 101.0
 MOUNT_THICKNESS = 1.5
-FIT_CLEARANCE = 0.3  # Per side of the printed mounting plate.
-WALL = 1.0
-ROOF = 0.8
-HEIGHT = 24.0  # ESC leads exit vertically above their ~21 mm plugs.
+FIT_CLEARANCE = 0  # Per side of the printed mounting plate.
+WALL = 1.6
+ROOF = 1.0
+HEIGHT = 30.0  # Leave room to bend the ESC leads above their ~21 mm plugs.
 SKIRT_BOTTOM = -3.2
-CORNER_RADIUS = 9.5
+INNER_CORNER_RADIUS = 8.5
+CORNER_RADIUS = INNER_CORNER_RADIUS + WALL
 ROOF_BEVEL = 0.45
 COVER_WIDTH = MOUNT_WIDTH + 2 * (FIT_CLEARANCE + WALL)
 COVER_LENGTH = MOUNT_LENGTH + 2 * (FIT_CLEARANCE + WALL)
@@ -46,12 +48,13 @@ MARK_DEPTH = 0.2
 
 # Corner hole locations measured from the two v2 STLs. The actual rubber
 # dampers and their movement envelope are estimated from the assembly photo.
-DAMPER_CLEARANCE_HEIGHT = 10.0
+DAMPER_CLEARANCE_HEIGHT = 5.0  # Above the top surface of mount-top-v2.
 DAMPER_TOP_RADIUS = 7.5
 DAMPER_BOTTOM_RADIUS = 6.5
 
-RAIL_ENGAGEMENT = 0.4
-RAIL_AXIAL_CLEARANCE = 0.30
+RAIL_ENGAGEMENT = 0.5
+RAIL_AXIAL_CLEARANCE = 0.20
+RAIL_TIP_HEIGHT = 0.4
 
 # Estimated from two ruler photos using the 75 x 95 mm corner-hole pattern
 # of mount-top-v2 as the XY reference. Heights are from the side-view photo.
@@ -72,12 +75,17 @@ USB_CENTER_Y = -15.0
 RESET_CENTER = (-24.0, -25.0)
 RESET_HOLE_DIAMETER = 4.0
 ESC_X = 32.5
-ESC_ROWS = (-20.0, -37.0)
-ESC_SLOT_WIDTH = 6.0
-ESC_SLOT_LENGTH = 10.0
+# Pair each connector row with its route through the shared side notch.
+ESC_ROUTES_Y = ((-20.0, -22.0), (-37.0, -34.0))
+ESC_EXIT_Y = -31.0
+ESC_EXIT_WIDTH = 26.0  # From Y=-18 to Y=-44, overlapping the rear damper cutout.
+ESC_EXIT_TOP = 16.0
+ESC_EXIT_Z = 12.0
 ESC_CONNECTOR_TOP = 21.0
 LOOM_EXIT_X = 27.5  # Share the end-wall clearance beside the upper-right damper.
+LOOM_EXIT_WIDTH = 10.0
 LOOM_EXIT_TOP = 14.0
+CABLE_JUNCTION_RADIUS = 1.5
 
 MOUNT_STL = Path(__file__).resolve().with_name("exports") / "mount-top-v2.stl"
 
@@ -104,7 +112,7 @@ def snap_rail(half_extent, length, angle):
         (inside, ramp_start),
         (hook_tip + shoulder_width, hook_top),
         (hook_tip, hook_top),
-        (hook_tip, hook_top - 0.25),
+        (hook_tip, hook_top - RAIL_TIP_HEIGHT),
         (inside, SKIRT_BOTTOM),
         (inside + 0.4, SKIRT_BOTTOM),
         align=None,
@@ -133,7 +141,7 @@ def build_cover():
     roof_edges = [edge for edge in cover.edges() if abs(edge.center().Z - HEIGHT) < 1e-6]
     cover = chamfer(roof_edges, length=ROOF_BEVEL)
     inside = Pos(0, 0, SKIRT_BOTTOM - 1) * RectangleRounded(
-        COVER_WIDTH - 2 * WALL, COVER_LENGTH - 2 * WALL, CORNER_RADIUS - WALL
+        COVER_WIDTH - 2 * WALL, COVER_LENGTH - 2 * WALL, INNER_CORNER_RADIUS
     )
     cover -= extrude(inside, amount=HEIGHT - ROOF - SKIRT_BOTTOM + 1)
 
@@ -160,15 +168,26 @@ def build_cover():
                 height = DAMPER_CLEARANCE_HEIGHT - bottom
                 cover -= Pos(sx * x, sy * y, bottom + height / 2) * Cylinder(radius, height)
 
-    # ESC leads exit straight up through four compact openings. VBAT shares
-    # the lower-left exit, so no separate opening is needed.
-    for side in (-1, 1):
-        for y in ESC_ROWS:
-            slot = Pos(side * ESC_X, y, HEIGHT - ROOF - 1) * RectangleRounded(
-                ESC_SLOT_WIDTH, ESC_SLOT_LENGTH, 1.2
-            )
-            cover -= extrude(slot, amount=ROOF + 2)
-    cover -= wall_opening(90, MOUNT_LENGTH / 2, -LOOM_EXIT_X, 10, LOOM_EXIT_TOP)
+    # The shared ESC notches open into the rear damper cutouts, just as the
+    # sleeve outlet opens into the front cutout. VBAT uses the left notch.
+    for side, angle in ((1, 0), (-1, 180)):
+        cover -= wall_opening(
+            angle, MOUNT_WIDTH / 2, side * ESC_EXIT_Y, ESC_EXIT_WIDTH, ESC_EXIT_TOP
+        )
+    cover -= wall_opening(90, MOUNT_LENGTH / 2, -LOOM_EXIT_X, LOOM_EXIT_WIDTH, LOOM_EXIT_TOP)
+
+    # Round the three edges across the wall where a cable notch meets the
+    # flat top of a damper cutout.
+    esc_rear_y = ESC_EXIT_Y - ESC_EXIT_WIDTH / 2
+    loom_right_x = LOOM_EXIT_X + LOOM_EXIT_WIDTH / 2
+    junction_edges = []
+    for edge in cover.edges():
+        x, y, z = edge.center()
+        if abs(z - DAMPER_CLEARANCE_HEIGHT) < 1e-6 and (
+            abs(y - esc_rear_y) < 1e-6 or abs(x - loom_right_x) < 1e-6
+        ):
+            junction_edges.append(edge)
+    cover = fillet(junction_edges, CABLE_JUNCTION_RADIUS)
 
     # Only the slide switch needs external access on the left.
     cover -= wall_opening(
@@ -183,7 +202,7 @@ def build_cover():
         )
         cover -= extrude(slot, amount=ROOF + 2)
 
-    # Engrave the outer face, leaving 0.6 mm of the roof behind the lettering.
+    # Engrave only the outer face of the roof.
     for label, size, x, y, alignment in (
         (MARK_TEXT, MARK_SIZE, MARK_LEFT_X, 18, Align.MIN),
         (MARK_SUBTITLE, MARK_SUBTITLE_SIZE, MARK_LEFT_X, 12, Align.MIN),
@@ -221,7 +240,7 @@ def assembly_preview(cover, exploded=False):
     esc_routes = []
     esc_connectors = []
     for side in (-1, 1):
-        for connector_y in ESC_ROWS:
+        for connector_y, exit_y in ESC_ROUTES_Y:
             esc_connectors.append(
                 Pos(side * ESC_X, connector_y, (PCB_TOP + ESC_CONNECTOR_TOP) / 2)
                 * Box(4.5, 7, ESC_CONNECTOR_TOP - PCB_TOP)
@@ -230,21 +249,23 @@ def assembly_preview(cover, exploded=False):
                 Wire.make_polygon(
                     [
                         (side * ESC_X, connector_y, ESC_CONNECTOR_TOP),
-                        (side * ESC_X, connector_y, HEIGHT + 2),
-                        (side * 39, connector_y, HEIGHT + 4),
-                        (side * 50, connector_y, HEIGHT + 4),
+                        (side * ESC_X, connector_y, HEIGHT - ROOF - 2),
+                        (side * 38.5, exit_y, HEIGHT - ROOF - 2),
+                        (side * 38.5, exit_y, ESC_EXIT_Z),
+                        (side * 47, exit_y, ESC_EXIT_Z),
+                        (side * 50, exit_y, SKIRT_BOTTOM),
                     ],
                     close=False,
                 )
             )
+    vbat_exit_y = ESC_ROUTES_Y[-1][1] + 2.5
     vbat = Wire.make_polygon(
         [
             (-10, -43, PCB_TOP + 2),
-            (-25, -39, PCB_TOP + 2),
-            (-29, ESC_ROWS[-1] + 4, 10),
-            (-ESC_X, ESC_ROWS[-1] + 4, ESC_CONNECTOR_TOP),
-            (-ESC_X, ESC_ROWS[-1] + 4, HEIGHT + 2),
-            (-50, ESC_ROWS[-1] + 4, HEIGHT + 4),
+            (-27, -43, PCB_TOP + 2),
+            (-37, vbat_exit_y, ESC_EXIT_Z),
+            (-47, vbat_exit_y, ESC_EXIT_Z),
+            (-50, vbat_exit_y, SKIRT_BOTTOM),
         ],
         close=False,
     )

@@ -34,7 +34,7 @@ Mômen quán tính $J_x$, $J_y$, $J_z$ tính bằng kg$\cdot$m$^2$, còn các th
 \clubpenalty=10000
 Các phương trình dưới đây được lập cho máy bay tự do. Với bệ thử, trục quay có thể lệch trọng tâm và liên kết cơ khí tạo thêm mômen do ma sát hoặc trọng lực. Khi đối chiếu đáp ứng trên bệ, những thành phần này được tính vào động lực học của hệ gá và thân.
 
-Đặt $\symbf e_3=[0\;0\;1]^{\mathsf T}$. Trong hệ $E$, lực đẩy của máy bay bằng $-TR\symbf e_3$, còn trọng lực bằng $mg\symbf e_3$, với $g$ là gia tốc trọng trường. Tại tư thế nằm ngang, hai lực cân bằng khi $T=mg$. Chọn trạng thái bay treo làm điểm làm việc, khi đó $\phi=\theta=0$, $p=q=r=0$, vận tốc tịnh tiến bằng không và tổng mômen bằng không. Góc yaw giữ một giá trị hằng.
+Đặt $\symbf e_3=[0\;0\;1]^{\mathsf T}$. Trong hệ $E$, lực đẩy của máy bay bằng $-TR\symbf e_3$, còn trọng lực bằng $mg\symbf e_3$, với $g$ là gia tốc trọng trường. Tại tư thế nằm ngang, hai lực cân bằng khi $T=mg$. Chọn trạng thái cân bằng khi bay treo làm điểm làm việc. Khi đó $\phi=\theta=0$, $p=q=r=0$, vận tốc tịnh tiến bằng không và tổng mômen bằng không. Góc yaw giữ một giá trị hằng.
 
 \subsection{Phương trình chuyển động quay}
 
@@ -71,7 +71,7 @@ Phương trình động lực học cho biết $p$, $q$, $r$, trong khi sai lệ
 	\begin{bmatrix}p\\q\\r\end{bmatrix}.
 	\label{eq:background-euler-rate-mapping}
 \end{equation}
-Đạo hàm góc Euler phụ thuộc đồng thời tư thế và vận tốc góc thân. Khi $\cos\theta=0$, phép đổi biến trên bị kỳ dị. Trong miền gần nằm ngang, $\cos\theta$ gần một nên có thể dùng quan hệ này để xây dựng mô hình cục bộ.
+Đạo hàm góc Euler phụ thuộc đồng thời tư thế và vận tốc góc thân. Khi $\cos\theta=0$, phép đổi biến trên bị kỳ dị.
 
 Xét nhiễu động nhỏ quanh trạng thái bay treo. Giữ các thành phần bậc nhất theo góc và vận tốc góc, với góc tính bằng radian, ta có
 \begin{equation}

@@ -2,7 +2,7 @@
 \section{Các yếu tố ảnh hưởng đến độ ổn định bay của Quadrotor}
 \label{sec:background-flight-stability}
 
-Trong phạm vi đồ án, độ ổn định bay được xét qua khả năng duy trì và phục hồi tư thế roll và pitch quanh trạng thái nằm ngang. Khả năng này phụ thuộc vào đặc tính cơ khí, mômen thực tế mà các rôto tạo ra và chất lượng tín hiệu phản hồi.
+Trong phạm vi đồ án, độ ổn định bay được xét qua khả năng duy trì tư thế cân bằng và đưa thân trở về tư thế đó sau nhiễu. Khả năng này phụ thuộc vào đặc tính cơ khí, mômen thực tế mà các rôto tạo ra và chất lượng tín hiệu phản hồi.
 
 \subsection{Phân bố khối lượng và nhiễu bên ngoài}
 
@@ -18,7 +18,7 @@ Cánh biến dạng hoặc khác đặc tính so với các cánh còn lại có
 
 Với cùng một cụm động cơ--cánh quạt trong miền gần tĩnh, lực đẩy tăng xấp xỉ theo bình phương tốc độ quay, $f_i=c_T\Omega_i^2$, như trong phương trình~\eqref{eq:background-rotor-force}. Để hiệu chỉnh roll hoặc pitch, bộ điều khiển tạo chênh lệch tốc độ giữa các nhóm rôto, từ đó tạo chênh lệch lực đẩy và mômen đưa thân về tư thế đặt. Khả năng giữ tư thế phụ thuộc vào mức chênh lệch lực đẩy còn tạo được và thời gian cần để đạt mức đó.
 
-Tốc độ động cơ và lực đẩy cần thời gian để thay đổi sau khi tín hiệu điều khiển thay đổi. Để xét ảnh hưởng này, xấp xỉ đáp ứng mômen trên trục $j$ bằng khâu bậc nhất với hằng số thời gian tương đương $\tau_m$~\cite{faessler2017thrust}. Kết hợp với mô hình gần nằm ngang trong phương trình~\eqref{eq:background-small-angle-dynamics}, ta có
+Tốc độ động cơ và lực đẩy cần thời gian để thay đổi sau khi tín hiệu điều khiển thay đổi. Để xét ảnh hưởng này, xấp xỉ đáp ứng mômen trên trục $j$ bằng khâu bậc nhất với hằng số thời gian tương đương $\tau_m$~\cite{faessler2017thrust}. Kết hợp với mô hình tuyến tính quanh trạng thái bay treo trong phương trình~\eqref{eq:background-small-angle-dynamics}, ta có
 \begin{equation}
 	\tau_m\dot\tau_j+\tau_j=\tau_j^*,\qquad
 	G_{\alpha,a}(s)=\frac{1}{J_j s^2(1+\tau_m s)}.

@@ -186,7 +186,7 @@ Trên cả hai bộ gá quay (\fref{fig:evaluation-stand} và \fref{fig:evaluati
 	\label{fig:experiment-flight-photo}
 \end{figure}
 
-Trong cùng một lượt bay, khả năng giữ tư thế ngang được khảo sát trong $3$~s và đáp ứng khi thay đổi góc đặt trong $10$~s. Hai đoạn khảo sát có chung $0{,}9$~s giữ ngang. Trên mỗi đồ thị, $t=0$ là đầu đoạn khảo sát.
+Trong cùng một lượt bay, khả năng giữ tư thế cân bằng được khảo sát trong $3$~s và đáp ứng khi thay đổi góc đặt trong $10$~s. Hai đoạn khảo sát có chung $0{,}9$~s với góc đặt roll và pitch đều bằng $0^\circ$. Trên mỗi đồ thị, $t=0$ là đầu đoạn khảo sát.
 
 Vòng tư thế dùng bộ điều khiển P với $K_{P,\mathrm{góc}}=4{,}14\,\mathrm{s}^{-1}$. Bộ lọc bù có $k_P=0{,}25\,\mathrm{s}^{-1}$ và hệ số tích phân bằng $0$. Giới hạn góc nghiêng đặt là $20^\circ$, còn vận tốc góc đặt trên mỗi trục giới hạn ở $\pm1{,}512$~rad/s.
 
@@ -204,11 +204,11 @@ Vòng vận tốc góc sử dụng các hệ số PID trong Bảng~\ref{tab:flig
 	\end{thesistable}
 \end{table}
 
-\subsection{Bay giữ tư thế nằm ngang}
+\subsection{Bay giữ tư thế cân bằng}
 
-\responseplot[0.79\linewidth]{flight}{experiment-flight}{Góc, vận tốc góc, đầu ra vòng vận tốc góc, tín hiệu điều khiển động cơ và mức ga trong đoạn bay giữ ngang.}
+\responseplot[0.79\linewidth]{flight}{experiment-flight}{Góc, vận tốc góc, đầu ra vòng vận tốc góc, tín hiệu điều khiển động cơ và mức ga trong đoạn bay giữ cân bằng.}
 
-Trong đoạn bay giữ ngang, góc đặt roll và pitch đều bằng $0^\circ$. Các góc ước lượng dao động quanh giá trị đặt với độ lệch trung bình lần lượt là $-0{,}14^\circ$ và $-0{,}01^\circ$, độ lệch tuyệt đối lớn nhất là $1{,}12^\circ$ và $1{,}59^\circ$ (\fref{fig:experiment-flight}). Mức ga chuẩn hóa duy trì trong khoảng $0{,}369$ đến $0{,}383$. Trong $60$ mẫu ghi, tín hiệu điều khiển động cơ nằm trong khoảng $0{,}027$ đến $0{,}657$.
+Trong đoạn bay giữ cân bằng, góc đặt roll và pitch đều bằng $0^\circ$. Các góc ước lượng dao động quanh giá trị đặt với độ lệch trung bình lần lượt là $-0{,}14^\circ$ và $-0{,}01^\circ$, độ lệch tuyệt đối lớn nhất là $1{,}12^\circ$ và $1{,}59^\circ$ (\fref{fig:experiment-flight}). Mức ga chuẩn hóa duy trì trong khoảng $0{,}369$ đến $0{,}383$. Trong $60$ mẫu ghi, tín hiệu điều khiển động cơ nằm trong khoảng $0{,}027$ đến $0{,}657$.
 
 \subsection{Bay khi thay đổi góc đặt}
 
@@ -226,13 +226,13 @@ Từ khoảng $1{,}9$ đến $5{,}9$~s, góc đặt pitch thay đổi giữa $-1
 		Lượt thử & $\phi$ (°) & $\theta$ (°) & $p$ (rad/s) & $q$ (rad/s) & $r$ (rad/s) \\
 		Trụ đứng & $8{,}72$ & $9{,}72$ & $0{,}67$ & $0{,}86$ & $0{,}16$ \\
 		Khung vuông & $1{,}28$ & $1{,}75$ & $0{,}71$ & $0{,}65$ & $0{,}22$ \\
-		Giữ ngang (PID) & $0{,}50$ & $0{,}47$ & $0{,}59$ & $0{,}64$ & $0{,}39$ \\
+		Giữ cân bằng (PID) & $0{,}50$ & $0{,}47$ & $0{,}59$ & $0{,}64$ & $0{,}39$ \\
 		Thay đổi góc đặt (PID) & $3{,}49$ & $2{,}47$ & $1{,}09$ & $0{,}87$ & $0{,}51$ \\
 	\end{thesistable}
 \end{table}
 
-Trong đoạn bay giữ ngang, góc ước lượng duy trì gần giá trị đặt, với RMSE $0{,}50^\circ$ trên roll và $0{,}47^\circ$ trên pitch (Bảng~\ref{tab:evaluation-rmse}).
+Trong đoạn bay giữ cân bằng, góc ước lượng duy trì gần giá trị đặt, với RMSE $0{,}50^\circ$ trên roll và $0{,}47^\circ$ trên pitch (Bảng~\ref{tab:evaluation-rmse}).
 
-Trong đoạn thay đổi góc đặt, RMSE là $3{,}49^\circ$ trên roll và $2{,}47^\circ$ trên pitch. Cả hai trục đều bám theo các lần thay đổi góc đặt và trở về gần tư thế ngang cuối đoạn khảo sát. Do thiếu phép đo tư thế độc lập khi bay, các giá trị RMSE góc chỉ phản ánh độ lệch giữa góc ước lượng và góc đặt.
+Trong đoạn thay đổi góc đặt, RMSE là $3{,}49^\circ$ trên roll và $2{,}47^\circ$ trên pitch. Các góc roll và pitch ước lượng bám theo góc đặt và trở về gần $0^\circ$ ở cuối đoạn khảo sát. Do thiếu phép đo tư thế độc lập khi bay, các giá trị RMSE góc chỉ phản ánh độ lệch giữa góc ước lượng và góc đặt.
 
 Mô hình MuJoCo bỏ qua độ trễ động cơ và lực cản khí động. Bốn lượt mô phỏng hệ kín chưa đánh giá ảnh hưởng của nhiễu đo và rung động khi động cơ hoạt động. Các hệ số điều khiển khi bay cũng khác với cấu hình mô phỏng, nên kết quả bay chưa kiểm chứng trực tiếp cấu hình này.

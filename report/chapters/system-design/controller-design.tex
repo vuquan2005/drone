@@ -26,7 +26,9 @@ Giới hạn $\tau_{\max}$ và thành phần tích phân $I_k$ có đơn vị $\
 
 \subsubsection{Lọc nhánh D}
 
-Nhánh D trong \fref{fig:design-control-rate} lấy sai phân của vận tốc góc $\omega_f$ sau lọc thông thấp con quay. Sau phép sai phân, một khâu thông thấp bậc nhất với hằng số thời gian $\tau_D$ (s) làm suy giảm nhiễu cao tần do phép vi phân khuếch đại. Hàm truyền liên tục từ $\omega_f$ đến $d_f$ là $s/(1+\tau_D s)$, với $s$ là biến Laplace. Tăng $\tau_D$ làm giảm tần số cắt $1/(2\pi\tau_D)$ của khâu lọc và tăng độ trễ của phản hồi vi phân.
+Nhánh D trong \fref{fig:design-control-rate} lấy sai phân của vận tốc góc $\omega_f$ sau lọc thông thấp con quay. Bộ lọc thông thấp bậc nhất (LPF) nhận tín hiệu sau sai phân và làm suy giảm nhiễu cao tần do phép vi phân khuếch đại. Trong mô hình liên tục, bộ lọc có phương trình $\dot d_f=(d-d_f)/\tau_D$, với $d$ là đầu vào, $d_f$ là đầu ra và $\tau_D$ là hằng số thời gian (s). Khối $1/s$ tích phân $\dot d_f$ để tạo $d_f$, sau đó $d_f$ được hồi tiếp về đầu trừ của bộ cộng.
+
+Với $s$ là biến Laplace, hàm truyền của riêng bộ lọc là $1/(1+\tau_D s)$. Khi ghép với khâu vi phân $s$, hàm truyền liên tục từ $\omega_f$ đến $d_f$ là $s/(1+\tau_D s)$. Tăng $\tau_D$ làm giảm tần số cắt $1/(2\pi\tau_D)$ của bộ lọc và tăng độ trễ của phản hồi vi phân.
 
 Gọi $\Delta t_k$ là chênh lệch thời gian (s) giữa hai mẫu dùng trong hai lần cập nhật liên tiếp của vòng vận tốc góc.
 

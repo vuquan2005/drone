@@ -1,0 +1,12 @@
+% Nhánh lọc thông thấp trong rate_control.tex.
+\node[sum, right=12mm of derivative] (lpf-difference) {};
+\node[block, right=9mm of lpf-difference] (lpf-gain) {$\dfrac{1}{\tau_D}$};
+\node[block, right=13mm of lpf-gain] (lpf-integrator) {$\dfrac{1}{s}$};
+\node[branch, right=8mm of lpf-integrator] (lpf-output) {};
+\draw[sig] (derivative.east) -- node[above] {$d$} (lpf-difference.west);
+\draw[sig] (lpf-difference.east) -- (lpf-gain.west);
+\draw[sig] (lpf-gain.east) -- node[above] {$\dot d_f$} (lpf-integrator.west);
+\draw[thick] (lpf-integrator.east) -- (lpf-output);
+\draw[sig] (lpf-output) -- ++(0,-10mm) -| (lpf-difference.south);
+\node[sgn] at ([xshift=1.5mm]lpf-difference.west) {$+$};
+\node[sgn] at ([yshift=1.5mm]lpf-difference.south) {$-$};

@@ -1,11 +1,10 @@
 \begin{tikzpicture}[
-	node distance=9mm,
+	node distance=13mm,
 	font=\small,
 	block/.style={draw,thick,align=center,
 			minimum height=9mm,inner xsep=2mm},
 	sum/.style={draw,thick,circle,inner sep=0pt,minimum size=6mm},
 	branch/.style={circle,fill,inner sep=0pt,minimum size=3pt},
-	sig/.style={thick,-{Latex[length=2mm]}},
 	vsig/.style={line width=1.3pt,-{Latex[length=2.5mm]}},
 	sgn/.style={font=\scriptsize}
 	]
@@ -13,8 +12,7 @@
 	\node[block,right=of angleSum] (angleP) {P\\tư thế};
 	\node[sum,right=of angleP] (rateSum) {};
 	\node[block,right=of rateSum] (ratePID) {PID\\vận tốc góc};
-	\node[block,right=17mm of ratePID,minimum height=13mm] (allocation) {Phân bổ\\và ESC};
-	\node[block,right=of allocation] (plant) {Quadrotor};
+	\node[block,right=22mm of ratePID] (plant) {Động lực học\\quadrotor};
 	\coordinate[right=7mm of plant] (outputBranch);
 	\coordinate (output) at ($(outputBranch)+(10mm,0)$);
 	\coordinate (reference) at ($(angleSum.west)-(13mm,0)$);
@@ -23,25 +21,16 @@
 	\draw[vsig] (angleSum.east) -- node[above,yshift=4mm] {$\symbf{e}_\alpha$} (angleP.west);
 	\draw[vsig] (angleP.east) -- node[above,yshift=4mm] {$\symbf{(p_d,q_d)}$} (rateSum.west);
 	\draw[vsig] (rateSum.east) -- node[above,yshift=4mm] {$\symbf{e}_\nu$} (ratePID.west);
-	\draw[vsig] (ratePID.east) -- node[below] {$\symbf{(\tau_x^*,\tau_y^*)}$} (allocation.west);
-	\draw[vsig] (allocation.east) -- (plant.west);
+	\draw[vsig] (ratePID.east) -- node[above] {$\symbf{(\tau_x^*,\tau_y^*)}$} (plant.west);
 	\draw[vsig] (plant.east) -- node[above,yshift=4mm,near end] {$\symbf{y}$} (output);
 	\node[branch] at (outputBranch) {};
 
-	\node[block,below=23mm of plant,xshift=-12mm] (estimator) {IMU + ước lượng};
-	\coordinate (rateFeedback) at ($(estimator.west)+(0,3mm)$);
-	\coordinate (angleFeedback) at ($(estimator.west)-(0,3mm)$);
-	\draw[vsig] (outputBranch) |- (estimator.east);
+	\node[block,below=17mm of plant] (measurement) {Đo và ước lượng};
+	\coordinate (rateFeedback) at ($(measurement.west)+(0,3mm)$);
+	\coordinate (angleFeedback) at ($(measurement.west)-(0,3mm)$);
+	\draw[vsig] (outputBranch) |- (measurement.east);
 	\draw[vsig] (rateFeedback) -| node[above,pos=0.25] {$\symbf{(\hat p,\hat q)}$} (rateSum.south);
 	\draw[vsig] (angleFeedback) -| node[above,pos=0.40] {$\symbf{(\hat\phi,\hat\theta)}$} (angleSum.south);
-	\draw[sig] (allocation.south) -- ++(0,-8mm)
-	-| node[above,pos=0.25] {Giới hạn} (ratePID.south);
-
-	\coordinate (auxInput) at ([yshift=15mm]reference);
-	\coordinate (auxPort) at ([yshift=3mm]allocation.west);
-	\coordinate (auxTurn) at ([xshift=-3mm]auxPort);
-	\draw[vsig] (auxInput) -- node[above,near start] {$\symbf{(T,\tau_z^*)}$}
-	(auxInput -| auxTurn) -- (auxTurn) -- (auxPort);
 
 	\node[sgn,below left] at (angleSum.west) {$+$};
 	\node[sgn,below right] at (angleSum.south) {$-$};

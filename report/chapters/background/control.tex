@@ -2,22 +2,20 @@
 \section{Cấu trúc và luật điều khiển cân bằng}
 \label{sec:background-control}
 
-Mô hình quay cho thấy mômen tác dụng quyết định gia tốc góc. Nếu bộ điều khiển chỉ phản ứng theo sai lệch góc, thân đang quay có thể vượt qua góc đặt rồi dao động. Cấu trúc xếp tầng P--PID dùng vòng tư thế (vòng ngoài) để xác định vận tốc góc đặt cho roll và pitch. Vòng vận tốc góc (vòng trong) tính mômen yêu cầu từ sai lệch giữa vận tốc góc đặt và vận tốc góc phản hồi.
+Mô hình quay cho thấy mômen tác dụng quyết định gia tốc góc. Nếu bộ điều khiển chỉ phản ứng theo sai lệch góc, thân đang quay có thể vượt qua góc đặt rồi dao động. Trong cấu trúc xếp tầng, vòng tư thế (vòng ngoài) xác định vận tốc góc đặt cho roll và pitch. Vòng vận tốc góc (vòng trong) dùng vận tốc góc đặt và vận tốc góc phản hồi để tính mômen yêu cầu. Cấu trúc P--PID là một cách xây dựng hai vòng này.
 
 \subsubsection{Vòng tư thế}
 
 Để giữ tư thế cân bằng, góc đặt roll và pitch đều bằng không.
 
-Vòng tư thế dùng bộ điều khiển tỉ lệ P. Góc ước lượng $\hat\phi$, $\hat\theta$ lấy từ bộ ước lượng tư thế, còn vận tốc $\hat p$, $\hat q$ lấy từ con quay sau bù sai lệch và lọc. Vòng tư thế tạo vận tốc góc đặt $p_d$, $q_d$. Vòng vận tốc góc dùng PID để tính mômen yêu cầu.
-
 \begin{figure}[H]
 	\centering
 	\resizebox{\linewidth}{!}{\input{figures/ch02/cascade_control.tex}}
-	\caption{Điều khiển xếp tầng cho roll và pitch.}
+	\caption{Sơ đồ nguyên lý điều khiển xếp tầng P--PID cho roll và pitch.}
 	\label{fig:background-cascade-control}
 \end{figure}
 
-Trong Hình~\ref{fig:background-cascade-control}, hai bộ cộng tạo vectơ sai lệch tư thế $\symbf{e}_\alpha=(\phi_d-\hat\phi,\theta_d-\hat\theta)$ và vectơ sai lệch vận tốc góc $\symbf{e}_\nu=(p_d-\hat p,q_d-\hat q)$. Đầu ra $\symbf{y}=(\phi,\theta,p,q)$ gộp góc tư thế và vận tốc góc của hai trục. Khâu phân bổ gửi trạng thái giới hạn về PID vận tốc góc.
+Trong Hình~\ref{fig:background-cascade-control}, khâu đo và ước lượng cung cấp góc phản hồi $\hat\phi$, $\hat\theta$ và vận tốc góc phản hồi $\hat p$, $\hat q$. Hai bộ cộng tạo vectơ sai lệch tư thế $\symbf{e}_\alpha=(\phi_d-\hat\phi,\theta_d-\hat\theta)$ và vectơ sai lệch vận tốc góc $\symbf{e}_\nu=(p_d-\hat p,q_d-\hat q)$. Trong mô hình danh định, mômen tác dụng bằng mômen yêu cầu $(\tau_x^*,\tau_y^*)$. Đầu ra $\symbf{y}=(\phi,\theta,p,q)$ gồm góc tư thế và vận tốc góc của hai trục.
 
 \begin{samepage}
 	Gọi $\phi_d$, $\theta_d$ là các góc đặt và $p_d$, $q_d$ là vận tốc góc đặt. Luật điều khiển P của vòng tư thế có dạng
@@ -34,8 +32,6 @@ Trong Hình~\ref{fig:background-cascade-control}, hai bộ cộng tạo vectơ s
 Hàm $\operatorname{sat}_{[a,b]}(v)=\min\{b,\max\{a,v\}\}$ giữ $v$ trong đoạn $[a,b]$. Với góc tính bằng radian, $K_\phi$, $K_\theta$ có đơn vị $\mathrm{s^{-1}}$, còn $p_d$, $q_d$, $p_{\max}$, $q_{\max}$ có đơn vị rad/s. Trong miền chưa giới hạn, vận tốc đặt giảm tỉ lệ với sai lệch góc. Với sai lệch lớn, giới hạn vận tốc giữ yêu cầu quay trong miền được chọn cho hệ động lực.
 
 Vòng vận tốc góc cần bám đủ nhanh để vận tốc góc thực theo kịp giá trị đặt do vòng tư thế tạo ra. Nếu đáp ứng vận tốc góc chậm, thân có thể vẫn quay nhanh khi đã tiến gần góc đặt. Vì vậy, các hệ số của vòng vận tốc góc được chọn trước các hệ số của vòng tư thế, có xét đến bộ lọc và độ trễ động cơ.
-
-Tổng lực đẩy $T$ xác định mức lực đẩy nền và giới hạn chênh lệch lực đẩy giữa các rôto. Trong phép khảo sát hai trục, đặt mômen yaw yêu cầu $\tau_z^*=0$.
 
 \subsubsection{Vòng vận tốc góc}
 

@@ -67,7 +67,9 @@ Chế độ góc sử dụng vòng vận tốc góc với bộ PID và bộ phâ
 	\label{fig:design-control-angle}
 \end{figure}
 
-Tín hiệu từ tay điều khiển xác định góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Bộ lọc bù ở Mục~\ref{subsec:background-mahony} ước lượng phép quay $R$ từ hệ thân sang hệ NED. Bộ lọc dùng vận tốc góc trung bình tính từ các mẫu trước lọc thông thấp và dùng gia tốc đã lọc để hiệu chỉnh khi mẫu phù hợp, theo Mục~\ref{sec:design-flow}. Gọi $\mathbf e_3$ là hướng xuống trong hệ Bắc--Đông--Xuống. Hướng xuống hiện tại $\mathbf d$ và hướng xuống đặt $\mathbf d_d$ trong hệ thân được xác định như sau.
+Tín hiệu từ tay điều khiển xác định góc đặt roll $\phi_d$ và pitch $\theta_d$, tính bằng radian. Bộ lọc bù ở Mục~\ref{subsec:background-mahony} ước lượng phép quay $R$ từ hệ thân sang hệ NED. Như trong \fref{fig:design-control-angle}, bộ lọc bù dùng vận tốc góc trung bình $\bar{\boldsymbol\omega}_B$ ($\mathrm{rad/s}$) tính từ các mẫu trước lọc thông thấp và dùng gia tốc đã lọc $\mathbf a_f$ để hiệu chỉnh khi mẫu phù hợp, theo Mục~\ref{sec:design-flow}. Vòng vận tốc góc dùng vận tốc góc sau lọc thông thấp $\boldsymbol\omega_f$.
+
+Gọi $\mathbf e_3$ là hướng xuống trong hệ Bắc--Đông--Xuống. Hướng xuống hiện tại $\mathbf d$ và hướng xuống đặt $\mathbf d_d$ trong hệ thân được xác định như sau.
 \[
 	\mathbf{d}=R^\mathsf{T}\mathbf{e}_3,\qquad
 	\mathbf{d}_d =

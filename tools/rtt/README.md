@@ -66,8 +66,8 @@ quét và kết quả phía board khi firmware bật log mức INFO. Hai bộ đ
 có thể khác nhau vì trang trống được lược khỏi kênh DATA. Nếu hết 15 giây
 chưa nhận `BEGIN` đúng ID, thiếu trang hoặc CRC sai, cửa sổ thử lại tối đa
 năm lượt tính cả lượt đầu.
-Khi xuất toàn chip với firmware hỗ trợ bitmap, Viewer yêu cầu gửi lại
-chỉ các trang còn thiếu sau khi nhận END. Nếu mất một phần bitmap,
+Khi firmware gửi bitmap cho lần xuất toàn chip hoặc một phiên, Viewer yêu cầu
+gửi lại chỉ các trang còn thiếu sau khi nhận END. Nếu mất một phần bitmap,
 Viewer yêu cầu các địa chỉ chưa nhận trong phần đó. Firmware cũ hoặc
 lượt chưa nhận END cần thử lại phạm vi xuất ban đầu. Các trang qua
 kiểm tra CRC được ghép theo địa chỉ. Ảnh chỉ hoàn tất khi đủ số trang

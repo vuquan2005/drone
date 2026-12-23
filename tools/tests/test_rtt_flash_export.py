@@ -399,6 +399,36 @@ class TestFlashExport(unittest.TestCase):
         self.assertNotIn(256, masks)
         self.assertEqual(masks[2048], (1 << 256) - 2)
 
+    def test_repairs_a_selected_range_without_downloading_it_again(self):
+        pages = [(16, b"a" * 256), (17, b"b" * 256)]
+        begin, first, second, end = transfer(8, pages)
+        damaged = second[:-1] + bytes([second[-1] ^ 1])
+        bitmap = message(export.BITMAP, 8, 0, (3 << 16).to_bytes(256, "little"))
+        select_control, repair_control = FakeSocket([]), FakeSocket([])
+        sockets = [
+            FakeSocket([begin, first, damaged, bitmap, end]),
+            select_control,
+            FakeSocket(transfer(9, pages[1:])),
+            repair_control,
+        ]
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(export.secrets, "randbits", side_effect=[8, 9]),
+            patch.object(export.socket, "create_connection", side_effect=sockets),
+        ):
+            out = Path(directory) / "export"
+            stats = export.export(
+                "localhost", 9090, 9091, 5, out, attempts=2, session_id=16, last_page=17
+            )
+            export.verify_saved_image(out / "session.bin", stats)
+            self.assertEqual(stats["request_id"], 8)
+            self.assertIn("repair_requested=1 repaired=1", (out / "export.log").read_text())
+        self.assertEqual(select_control.command, b"EXRANG000000080000001000000011")
+        self.assertEqual(
+            repair_control.command,
+            b"EXMISS000000090000000800000000000002" + b"00" * 29,
+        )
+
     def test_repair_keeps_valid_pages_when_batch_end_is_lost(self):
         pages = {}
         received = {}

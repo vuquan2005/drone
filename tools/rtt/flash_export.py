@@ -865,8 +865,7 @@ def download(
                         report(f"attempt={attempt} previous_end={manifest} current_end={reply}")
                         raise ValueError("flash export END changed between attempts")
                     manifest, source_request = reply, request
-                    if session_id is None and previous_of is None:
-                        bitmaps = maps
+                    bitmaps = maps
                     for index, payload in received.items():
                         if pages.setdefault(index, payload) != payload:
                             raise ValueError(f"flash page {index} changed between attempts")

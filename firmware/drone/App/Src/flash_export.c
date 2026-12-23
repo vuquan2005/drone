@@ -88,8 +88,12 @@ static struct {
     uint32_t list_last;
     bool list_complete;
     bool can_erase;
-    uint32_t full_export_id;
-    bool full_export_done;
+    bool send_bitmaps;
+    uint32_t source_id;
+    uint32_t source_first;
+    uint32_t source_limit;
+    bool source_session;
+    bool source_done;
     uint32_t next_session;
     uint32_t session;
     bool session_export;
@@ -225,9 +229,10 @@ static void start_export(uint32_t now_ms) {
     const bool listing = exporter.request == LIST_COMMAND;
     const bool range = exporter.request == RANGE_COMMAND;
     exporter.repairing = exporter.request == REPAIR_COMMAND;
+    exporter.send_bitmaps = !listing && !exporter.repairing;
     if (!exporter.repairing) {
         exporter.can_erase = exporter.request == EXPORT_COMMAND;
-        exporter.full_export_done = false;
+        exporter.source_done = false;
         exporter.bitmap_base = 0U;
         memset(exporter.bitmap, 0, sizeof(exporter.bitmap));
     }
@@ -252,13 +257,19 @@ static void start_export(uint32_t now_ms) {
     if (exporter.repairing) {
         exporter.page = exporter.repair_base = exporter.next_last;
         exporter.limit = exporter.repair_base + REPAIR_PAGES;
+        if (exporter.page < exporter.source_first)
+            exporter.page = exporter.source_first;
+        if (exporter.limit > exporter.source_limit)
+            exporter.limit = exporter.source_limit;
+        exporter.session_export = exporter.source_session;
+        exporter.session = exporter.source_first;
         memcpy(exporter.repair_mask, exporter.next_mask, REPAIR_MASK_BYTES);
     }
     if (listing) {
         exporter.recovery_progress = 0U;
         app_flash_journal_init(now_ms);
     }
-    if (exporter.session_export) {
+    if (exporter.session_export && !exporter.repairing) {
         exporter.page = exporter.session;
         if (range && exporter.next_last < PAGE_COUNT) {
             exporter.limit = exporter.next_last + 1U;
@@ -294,9 +305,12 @@ static void send_pending(void) {
 
     if (exporter.tx_kind == MESSAGE_END) {
         exporter.state = FLASH_EXPORT_DONE;
-        if (exporter.can_erase && !exporter.repairing) {
-            exporter.full_export_id = exporter.active_id;
-            exporter.full_export_done = true;
+        if (exporter.send_bitmaps) {
+            exporter.source_id = exporter.active_id;
+            exporter.source_first =
+                exporter.session_export ? exporter.session : 0U;
+            exporter.source_session = exporter.session_export;
+            exporter.source_done = true;
         }
         APP_LOG_INFO("flash",
                      "export_end request=%08lx pages=%lu invalid_pages=%lu",
@@ -353,19 +367,15 @@ static void process_page(void) {
         }
         exporter.page = exporter.session = info.session_id;
         exporter.direction = CHECK_PREVIOUS;
-        if (info.type != APP_FLASH_JOURNAL_BEGIN) {
-            return;
-        }
-        /* The backward scan landed on the previous BEGIN itself. */
-        exporter.direction = FORWARD;
-        break;
+        return;
     case CHECK_PREVIOUS:
         if (!valid || info.type != APP_FLASH_JOURNAL_BEGIN) {
             previous_page();
             return;
         }
         exporter.direction = FORWARD;
-        break;
+        /* The forward scan emits preceding bitmap windows before this BEGIN. */
+        return;
     case FORWARD:
         break;
     }
@@ -392,7 +402,7 @@ static void process_page(void) {
     }
     if (!valid && !app_flash_journal_is_marker(payload, exporter.page))
         ++exporter.invalid_pages;
-    if (exporter.can_erase && !exporter.repairing) {
+    if (exporter.send_bitmaps) {
         const uint32_t offset = exporter.page - exporter.bitmap_base;
         exporter.bitmap[offset / 8U] |= (uint8_t)(1U << (offset % 8U));
     }
@@ -500,13 +510,11 @@ void flash_export_process(uint32_t now_ms) {
     }
     if (exporter.request == ERASE_COMMAND &&
         (exporter.state != FLASH_EXPORT_DONE || !exporter.can_erase ||
-         !exporter.full_export_done ||
-         exporter.next_id != exporter.full_export_id)) {
+         !exporter.source_done || exporter.next_id != exporter.source_id)) {
         exporter.request = NO_COMMAND;
     }
     if (exporter.request == REPAIR_COMMAND &&
-        (!exporter.full_export_done ||
-         exporter.next_session != exporter.full_export_id ||
+        (!exporter.source_done || exporter.next_session != exporter.source_id ||
          exporter.next_last >= PAGE_COUNT ||
          exporter.next_last % REPAIR_PAGES != 0U)) {
         exporter.request = NO_COMMAND;
@@ -529,7 +537,7 @@ void flash_export_process(uint32_t now_ms) {
         exporter.pending = false;
         if (erase) {
             exporter.request = NO_COMMAND;
-            exporter.full_export_done = false;
+            exporter.source_done = false;
             exporter.active_id = exporter.next_id;
             exporter.page = PAGE_COUNT;
             flash_erase_start(now_ms);
@@ -547,15 +555,17 @@ void flash_export_process(uint32_t now_ms) {
         return;
 
     uint8_t *payload = exporter.tx + HEADER_BYTES;
-    if (exporter.can_erase && !exporter.repairing &&
-        exporter.page == exporter.bitmap_base + BITMAP_PAGES) {
-        /* The bitmap frame names the window just scanned; keep the read cursor.
-         */
+    if (exporter.send_bitmaps && exporter.step == READ &&
+        exporter.direction == FORWARD && exporter.bitmap_base < PAGE_COUNT &&
+        (exporter.page >= exporter.bitmap_base + BITMAP_PAGES ||
+         exporter.page >= exporter.limit || exporter.session_finished)) {
+        /* Include empty windows outside the export range so the host can
+         * distinguish them from lost bitmaps. Keep the flash read cursor. */
         const uint32_t next_page = exporter.page;
         memcpy(payload, exporter.bitmap, sizeof(exporter.bitmap));
         exporter.page = exporter.bitmap_base;
         prepare_message(MESSAGE_BITMAP, BITMAP_BYTES);
-        exporter.bitmap_base = next_page;
+        exporter.bitmap_base += BITMAP_PAGES;
         exporter.page = next_page;
         memset(exporter.bitmap, 0, sizeof(exporter.bitmap));
         return;
@@ -573,6 +583,8 @@ void flash_export_process(uint32_t now_ms) {
         put_u32(payload, exporter.sent_pages);
         put_u32(payload + 4, exporter.invalid_pages);
         put_u32(payload + 8, exporter.stream_crc);
+        if (exporter.send_bitmaps)
+            exporter.source_limit = exporter.page;
         exporter.page = PAGE_COUNT;
         prepare_message(MESSAGE_END, 12U);
         return;

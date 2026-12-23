@@ -45,13 +45,24 @@ bsp_rtt_result_t bsp_rtt_write(bsp_rtt_channel_t channel, const void *data,
     assert(bsp_rtt_can_write(channel, size));
     const uint8_t *frame = data;
     if (frame[5] == 7U) {
-        assert(size == 276U && get_u32(frame + 8) == 0x22U);
-        assert(get_u32(frame + 12) == bitmaps * 2048U);
+        assert(size == 276U);
+        const uint32_t id = get_u32(frame + 8);
+        const uint32_t base = get_u32(frame + 12);
+        assert(base == (bitmaps % 32U) * 2048U);
         assert(get_u32(frame + 272) == app_crc32(frame, 272U));
         for (unsigned i = 0; i < 256U; ++i) {
-            const uint8_t expected = bitmaps == 0U && i == 0U      ? 1U
-                                     : bitmaps == 31U && i == 255U ? 128U
-                                                                   : 0U;
+            uint8_t expected = 0U;
+            if (id == 0x22U) {
+                if (base == 0U && i == 0U)
+                    expected = 1U;
+                if (base == PAGE_COUNT - 2048U && i == 255U)
+                    expected = 128U;
+            } else if (base == 0U) {
+                if (id == 0x88U && i == 2U)
+                    expected = 1U;
+                if ((id == 0x55U || id == 0x66U) && i == 1U)
+                    expected = 0x14U;
+            }
             assert(frame[16 + i] == expected);
         }
         ++bitmaps;
@@ -284,6 +295,7 @@ int main(void) {
     check_frame(1, 0x55U, 2, 10, 256);
     check_frame(2, 0x55U, 2, 12, 256);
     assert(get_u32(check_frame(3, 0x55U, 3, PAGE_COUNT, 12)) == 2U);
+    assert(bitmaps == 64U);
     control = "ERASE!00000055";
     flash_export_process(0U);
     assert(flash_export_get_state() == FLASH_EXPORT_DONE && erases == 1U);
@@ -292,7 +304,7 @@ int main(void) {
     flash_export_process(0U);
     flash_export_process(0U);
     until(FLASH_EXPORT_DONE);
-    assert(reads == 8U && sent == 4U);
+    assert(reads == 9U && sent == 4U && bitmaps == 96U);
     check_frame(1, 0x66U, 2, 10, 256);
     check_frame(2, 0x66U, 2, 12, 256);
     flash_export_init();
@@ -328,6 +340,17 @@ int main(void) {
     assert(reads == 1U && sent == 3U);
     check_frame(1, 0x88U, 2, 16, 256);
     check_frame(2, 0x88U, 3, PAGE_COUNT, 12);
+    assert(bitmaps == 128U);
+    control =
+        "EXMISS000000890000008800000000"
+        "0004010000000000000000000000000000000000000000000000000000000000";
+    while (*control)
+        flash_export_process(0U);
+    until(FLASH_EXPORT_DONE);
+    assert(reads == 2U && sent == 6U && bitmaps == 128U);
+    check_frame(3, 0x89U, 1, 0, 8);
+    check_frame(4, 0x89U, 2, 16, 256);
+    assert(get_u32(check_frame(5, 0x89U, 3, PAGE_COUNT, 12)) == 1U);
     control = "ERASE!00000088";
     flash_export_process(0U);
     assert(flash_export_get_state() == FLASH_EXPORT_DONE && erases == 1U);

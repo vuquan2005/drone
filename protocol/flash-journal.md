@@ -138,7 +138,9 @@ Số nhiều byte dùng little-endian. Payload theo loại bản tin:
   tổng số trang.
 - `2 PAGE` chứa 256 byte nguyên bản tại chỉ số trang. Trang toàn
   `0xFF` được lược khỏi luồng. Các trang không trống, kể cả trang có dữ
-  liệu cũ hoặc CRC journal sai, được giữ nguyên và gửi theo thứ tự tăng.
+  liệu cũ hoặc CRC journal sai, được giữ nguyên và gửi theo thứ tự tăng
+  khi xuất toàn chip. Lệnh xuất theo phiên chỉ gửi trang journal hợp lệ
+  của phiên được chọn.
 - `3 END` dùng tổng số trang của chip làm chỉ số. Ba `uint32` lần lượt
   là số trang đã gửi, số trang đã gửi có envelope journal không hợp lệ
   và CRC-32/ISO-HDLC của luồng trang. Đầu vào CRC là chuỗi nối
@@ -150,25 +152,28 @@ Số nhiều byte dùng little-endian. Payload theo loại bản tin:
   toàn chip là `0xFF`, và `2` báo lỗi xóa hoặc xác minh.
 - `7 BITMAP` dùng địa chỉ đầu của nhóm 2.048 trang làm chỉ số và chứa
   256 byte, mỗi bit theo thứ tự từ thấp đến cao ứng với một trang.
-  Bit 1 đánh dấu trang được gửi. Firmware gửi một bitmap sau mỗi nhóm
-  của lệnh `EXPORT`, trước `END`. CRC của luồng trang chỉ tính bản tin `PAGE`.
+  Bit 1 đánh dấu trang được gửi. Firmware gửi bitmap cho mọi nhóm trước
+  `END` với `EXPORT`, `EXSESS`, `EXPREV` và `EXRANG`. Nhóm nằm ngoài
+  phạm vi xuất có bitmap toàn bit 0. CRC của luồng trang chỉ tính bản tin
+  `PAGE`.
 
 Host chỉ xác nhận bản xuất khi nhận `END` đúng ID, đúng số trang và CRC.
 Các khoảng chỉ số bị lược được điền lại bằng `0xFF` để tái tạo ảnh toàn
 chip. Trong ảnh, CSV được trích từ các trang hợp lệ có `BEGIN` tương ứng.
 
 Nếu `END` hợp lệ và thiếu trang, host dùng bitmap để tìm lại các địa chỉ.
-Lệnh `EXMISS` nối ID yêu cầu gửi lại, ID `EXPORT` gốc, địa chỉ đầu nhóm
+Lệnh `EXMISS` nối ID yêu cầu gửi lại, ID lượt xuất gốc, địa chỉ đầu nhóm
 256 trang (mỗi trường đúng 8 chữ số hex thường), rồi 32 byte mặt nạ được
 mã hóa bằng 64 chữ số hex thường. Bit thấp nhất của byte đầu ứng với
 trang đầu nhóm. Ví dụ, mặt nạ bắt đầu bằng `04` rồi 31 byte 0 yêu cầu
-trang có địa chỉ đầu nhóm cộng 2. Board chỉ nhận lệnh cho lần `EXPORT`
-đã hoàn tất gần nhất, rồi gửi `BEGIN`, các `PAGE` được yêu cầu còn dữ liệu
-và `END` mang ID gửi lại.
+trang có địa chỉ đầu nhóm cộng 2. Board chỉ nhận lệnh theo ID của lượt
+xuất toàn chip hoặc theo phiên đã hoàn tất gần nhất. Board gửi `BEGIN`,
+các `PAGE` được yêu cầu có dữ liệu thuộc phạm vi xuất gốc, rồi `END`
+mang ID gửi lại.
 
 Nếu mất một phần bitmap, host có thể yêu cầu các địa chỉ chưa nhận trong
 phần đó. Với firmware cũ thiếu bitmap hoặc khi chưa có `END` gốc, host
-có thể thử lại `EXPORT`. Sau khi ghép, host xác minh số trang và CRC tổng
+có thể thử lại lệnh xuất gốc. Sau khi ghép, host xác minh số trang và CRC tổng
 theo `END` gốc.
 
 Sau khi lưu và kiểm tra ảnh trên đĩa, host có thể gửi ASCII `ERASE!` nối

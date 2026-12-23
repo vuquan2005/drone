@@ -9,7 +9,6 @@ class: ceremony campus
 transition: fade
 fonts:
   provider: none
-  sans: "Arial, sans-serif"
 ---
 
 <img class="brand" src="/media/haui.png" alt="Logo Đại học Công nghiệp Hà Nội" />

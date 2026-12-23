@@ -71,30 +71,6 @@
   text-align: right;
 }
 
-.slidev-layout .lead {
-  max-width: 760px;
-  font-size: 25px;
-  margin: 24px 0;
-  opacity: 1;
-}
-
-.slidev-layout :is(.agenda, .goals) {
-  display: grid;
-  gap: 9px;
-  margin: 24px 0 0;
-  padding: 0 0 0 32px;
-  font-size: 24px;
-}
-
-.slidev-layout .agenda {
-  max-width: 700px;
-  list-style-type: upper-roman;
-}
-
-.slidev-layout :is(.agenda, .goals) li {
-  padding: 5px 12px;
-}
-
 .slidev-layout .columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -394,4 +370,221 @@
   display: block;
   color: var(--muted);
   font-size: 15px;
+}
+
+.slidev-layout.presentation-reference {
+  --accent: #0b2f78;
+  --border: #718096;
+  --gold: #ffda19;
+  padding: 92px 44px 24px 87px;
+  background-position: 34px 23px;
+  background-size: 94px auto;
+}
+
+.slidev-layout.presentation-reference::after {
+  right: 33%;
+  height: 16px;
+}
+
+.slidev-layout.presentation-reference .section {
+  top: 53px;
+  right: 0;
+  left: 0;
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.slidev-layout.presentation-reference h1 {
+  font-size: 23px;
+}
+
+.slidev-layout.agenda-slide h1 {
+  position: absolute;
+  top: 211px;
+  left: 42px;
+  width: 334px;
+  font-size: 40px;
+  line-height: 1.24;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.slidev-layout .agenda {
+  position: absolute;
+  top: 59px;
+  left: 426px;
+  width: 510px;
+  display: grid;
+  gap: 33px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slidev-layout .agenda::before {
+  position: absolute;
+  top: 16px;
+  left: -103px;
+  width: 104px;
+  height: 402px;
+  background: url("./assets/presentation/agenda-connector.png") center / 100% 100% no-repeat;
+  content: "";
+}
+
+.slidev-layout .agenda li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 60px;
+  margin: 0;
+  padding: 0 18px 0 81px;
+  border-radius: 30px;
+  background: var(--accent);
+  color: white;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.slidev-layout .agenda li span {
+  position: absolute;
+  left: 0;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border: 8px solid var(--accent);
+  border-radius: 50%;
+  background: white;
+}
+
+.slidev-layout .agenda li span::after {
+  width: 30px;
+  height: 18px;
+  border: solid var(--accent);
+  border-width: 0 0 6px 6px;
+  transform: translateY(-3px) rotate(-45deg);
+  content: "";
+}
+
+.slidev-layout.goals-slide h1 {
+  position: relative;
+  margin: 4px 0 9px;
+  font-size: 26px;
+}
+
+.slidev-layout.goals-slide h1::before {
+  position: absolute;
+  top: -4px;
+  bottom: -7px;
+  left: -18px;
+  width: 8px;
+  background: #ff95a3;
+  content: "";
+}
+
+.slidev-layout .goals {
+  width: 827px;
+  margin: 0 0 0 -11px;
+  padding: 0;
+  list-style: none;
+}
+
+.slidev-layout .goals li {
+  display: flex;
+  align-items: flex-end;
+  gap: 19px;
+  height: 87px;
+  margin: 0;
+  padding: 0 16px 8px;
+  border-bottom: 5px solid #a9df92;
+  border-radius: 5px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.slidev-layout .goals li:first-child {
+  height: 100px;
+}
+
+.slidev-layout .goals img {
+  width: 53px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.slidev-layout .thrust {
+  grid-template-columns: 286px minmax(0, 1fr);
+  gap: 28px;
+  font-size: 18px;
+}
+
+.slidev-layout .thrust p {
+  margin: 0 0 7px;
+  line-height: 1.55;
+}
+
+.slidev-layout .thrust-figure img {
+  height: 244px;
+}
+
+.slidev-layout .thrust-figure figcaption {
+  margin-top: 3px;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.slidev-layout .thrust-figure .key {
+  margin-top: 8px;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.slidev-layout.presentation-reference table {
+  margin: 0;
+  table-layout: fixed;
+  font-size: 18px;
+}
+
+.slidev-layout.presentation-reference table :is(th, td) {
+  border: 1px solid var(--border);
+  padding: 4px 7px;
+  line-height: 1.2;
+}
+
+.slidev-layout.presentation-reference table th {
+  text-align: center;
+}
+
+.slidev-layout.presentation-reference table tbody tr {
+  background: white;
+}
+
+.slidev-layout .thrust table :is(th, td):first-child {
+  width: 24%;
+}
+
+.slidev-layout .thrust table td {
+  padding-block: 7px;
+}
+
+.slidev-layout.equipment-slide table {
+  width: 685px;
+  margin-left: 69px;
+}
+
+.slidev-layout.equipment-slide table :is(th, td) {
+  height: 36px;
+}
+
+.slidev-layout.equipment-slide table :is(th, td):first-child {
+  width: 10%;
+  text-align: center;
+}
+
+.slidev-layout.equipment-slide table :is(th, td):nth-child(2) {
+  width: 42%;
 }

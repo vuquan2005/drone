@@ -45,56 +45,67 @@ class: ceremony title-slide
 
 ---
 
-# Nội dung thuyết trình
+class: presentation-reference agenda-slide
+---
+
+# Nội dung<br>thuyết trình
 
 <ol class="agenda">
-  <li>Tổng quan đề tài</li>
-  <li>Cơ sở lý thuyết và điều khiển</li>
-  <li>Thiết kế hệ thống</li>
-  <li>Thực nghiệm và đánh giá</li>
-  <li>Kết luận, hạn chế và hướng phát triển</li>
+  <li><span aria-hidden="true"></span>I. Tổng quan đề tài</li>
+  <li><span aria-hidden="true"></span>II. Cơ sở lý thuyết và điều khiển</li>
+  <li><span aria-hidden="true"></span>III. Thiết kế hệ thống</li>
+  <li><span aria-hidden="true"></span>IV. Thực nghiệm và đánh giá</li>
+  <li><span aria-hidden="true"></span>V. Kết luận, hạn chế và hướng phát triển</li>
 </ol>
 
+---
+
+class: presentation-reference goals-slide
 ---
 
 <p class="section">I. Tổng quan đề tài</p>
 
 # Mục tiêu nghiên cứu
 
-<p class="lead">Thiết kế bộ điều khiển ổn định góc roll và pitch của quadrotor gần tư thế nằm ngang.</p>
-
 <ul class="goals">
-  <li>Giảm sai lệch giữa góc mong muốn và góc phản hồi.</li>
-  <li>Hạn chế dao động của thân máy bay khi điều chỉnh tư thế.</li>
-  <li>Đưa máy bay trở lại tư thế mong muốn sau khi chịu nhiễu.</li>
+  <li><img src="./assets/presentation/goal-quadrotor.png" alt="" /><span>Nghiên cứu, thiết kế bộ điều khiển cân bằng quadrotor nhằm ổn định<br>góc roll và pitch gần tư thế nằm ngang.</span></li>
+  <li><img src="./assets/presentation/goal-tracking.png" alt="" /><span>Giảm sai lệch giữa góc mong muốn và góc phản hồi.</span></li>
+  <li><img src="./assets/presentation/goal-oscillation.png" alt="" /><span>Hạn chế dao động của thân máy bay khi điều chỉnh tư thế.</span></li>
+  <li><img src="./assets/presentation/goal-recovery.png" alt="" /><span>Đưa máy bay trở lại tư thế mong muốn sau khi chịu nhiễu.</span></li>
 </ul>
 
 ---
 
+class: presentation-reference thrust-slide
+---
+
 <p class="section">II. Cơ sở lý thuyết và điều khiển</p>
 
-# Nguyên lý tạo lực đẩy và mômen
+# 1. Nguyên lý tạo lực đẩy và mômen
 
-<div class="columns theory">
-<div>
-
-Trong miền làm việc gần tĩnh, lực đẩy của mỗi rôto tỉ lệ với bình phương tốc độ quay.
-
-$$
-f_i = c_T\Omega_i^2
-$$
-
-<p class="key"><var>fᵢ</var> · lực đẩy (N)<br><var>c<sub>T</sub></var> · hệ số lực đẩy (N·s²/rad²)<br><var>Ωᵢ</var> · tốc độ góc (rad/s)</p>
-
-- **Roll** · Chênh lệch lực đẩy trái (3, 4) và phải (1, 2).
-- **Pitch** · Chênh lệch lực đẩy trước (1, 4) và sau (2, 3).
-- **Yaw** · Chênh lệch mômen phản lực giữa hai cặp rôto quay ngược chiều (1, 3) và (2, 4).
-
-</div>
+<div class="columns thrust">
+<div class="thrust-figure">
 <figure>
   <img src="./assets/report/body-axes.png" alt="Bốn rôto nhìn từ trên cùng các trục thân" />
-  <figcaption>Hệ trục thân và chiều quay của rôto.<br><var>x<sub>B</sub>, y<sub>B</sub>, z<sub>B</sub></var> hướng về trước, phải và xuống.</figcaption>
+  <figcaption>Hệ trục thân và chiều quay của bốn rôto</figcaption>
 </figure>
+
+<p class="key"><var>fᵢ</var> là lực đẩy của rôto <var>i</var> (N).<br><var>c<sub>T</sub></var> là hệ số lực đẩy (N·s²/rad²).<br><var>Ωᵢ</var> là tốc độ góc của rôto <var>i</var> (rad/s).<br><var>x<sub>B</sub>, y<sub>B</sub>, z<sub>B</sub></var> lần lượt hướng trước, phải, xuống.</p>
+
+</div>
+<div>
+
+Trong miền làm việc gần tĩnh, lực đẩy của mỗi rôto<br>tỉ lệ với bình phương tốc độ quay theo hệ thức $f_i = c_T\Omega_i^2$.
+
+Khi lực đẩy ở hai phía của một trục khác nhau, các mômen quanh trục đó không còn triệt tiêu nhau.
+
+| Mômen            | Nguyên lý tạo mômen                                                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Roll ($\tau_x$)  | Chênh lệch lực đẩy giữa bên trái (3, 4) và bên phải (1, 2) làm máy bay nghiêng sang bên.                                      |
+| Pitch ($\tau_y$) | Chênh lệch lực đẩy giữa phía trước (1, 4) và phía sau (2, 3) làm máy bay chúc hoặc ngóc mũi.                                  |
+| Yaw ($\tau_z$)   | Hai cặp rôto (1, 3) và (2, 4) quay ngược chiều nhau. Chênh lệch mômen phản lực giữa hai cặp làm máy bay quay quanh trục đứng. |
+
+</div>
 </div>
 
 ---
@@ -160,11 +171,14 @@ y = (φ, θ, p, q) gồm góc roll, pitch và vận tốc góc quanh hai trục 
 
 ---
 
+class: presentation-reference equipment-slide
+---
+
 <p class="section">III. Thiết kế hệ thống</p>
 
-# Lựa chọn thiết bị
+# 1. Lựa chọn thiết bị cho hệ thống
 
-| STT | Thiết bị                | Mã hiệu / thông số      |
+| STT | Tên thiết bị            | Mã hiệu / thông số      |
 | --- | ----------------------- | ----------------------- |
 | 1   | Khung quadrotor         | F450, đường chéo 450 mm |
 | 2   | Động cơ không chổi than | A2212/10T 1400 KV       |

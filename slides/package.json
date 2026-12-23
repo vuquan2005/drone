@@ -1,0 +1,9 @@
+{
+  "name": "drone-slides",
+  "private": true,
+  "packageManager": "pnpm@11.17.0",
+  "devDependencies": {
+    "@slidev/cli": "^53.5.2",
+    "@slidev/theme-default": "^0.25.0"
+  }
+}

@@ -5,5 +5,10 @@
   "devDependencies": {
     "@slidev/cli": "^53.5.2",
     "@slidev/theme-default": "^0.25.0"
+  },
+  "scripts": {
+    "dev": "slidev",
+    "build": "slidev build",
+    "figures": "bash render-report-figures.sh"
   }
 }

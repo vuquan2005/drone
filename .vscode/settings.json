@@ -40,7 +40,9 @@
     "**/cmake-build-*": true,
     "**/temp": true,
     "**/tmp": true,
-    "**/OldVersions": true
+    "**/OldVersions": true,
+    "**/dist": true,
+    "**/node_modules": true
   },
   "material-icon-theme.files.associations": {
     "*.ioc": "settings",

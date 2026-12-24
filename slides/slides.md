@@ -263,6 +263,10 @@ class: presentation-reference chapter-slide
 
 <img class="chapter-photo" src="./assets/presentation/chapter-campus.png" alt="Khuôn viên Đại học Công nghiệp Hà Nội" />
 
+<!--
+Vâng, em xin phép thuyết tình phần 3 thiết kế hệ thống
+-->
+
 ---
 
 class: presentation-reference equipment-slide
@@ -285,8 +289,8 @@ class: presentation-reference equipment-slide
 | 9   | Bộ thu tín hiệu         | ExpressLRS Nano 2,4 GHz |
 
 <!--
-**Thời lượng gợi ý · 25 giây**
-Đầu tiên đến với phần lựa chọn thiết bị cho hệ thống
+Đầu tiên đến với phần lựa chọn thiết bị cho hệ thống.
+Đây là danh sách thiết bị mà hệ thống sử dụng. Khung F450, động cơ A2212 1400KV, cánh quạt, ESC, pin LiPo 3S, vi điều khiển STM32, IMU BMI160, tay Jumper T20, mạch thu ELRS.
 -->
 
 ---
@@ -301,10 +305,7 @@ class: presentation-reference equipment-slide
 </figure>
 
 <!--
-**Thời lượng gợi ý · 25 giây**
-
-*Chỉ đường cấp điện trước và đường PWM sau.*
-
+Đến với cấu trúc hệ thống điện thì:
 Từ pin, điện được cấp cho phần công suất để chạy động cơ và cho phần điều khiển để xử lý dữ liệu. Khi chương trình tính xong tín hiệu điều khiển, tín hiệu điều khiển được gửi đến ESC qua PWM. ESC sẽ điều khiển trực tiếp động cơ
 -->
 
@@ -339,10 +340,6 @@ import actuatorBlock from '../report/figures/ch03/electrical/actuator-block.png?
 </div>
 
 <!--
-**Thời lượng gợi ý · 30 giây**
-
-*Chỉ ba hình từ trái sang phải.*
-
 Ở bên trái là khối nguồn. Đây là pin LIPO 3S nguồn cấp chính của hệ thống. Đây BUS 5V được lấy từ chân BEC trên ESC, trên bus có tụ nguồn cho khối điều khiển. Nguồn 3.3V được cấp qua IC ổn áp LDO trên bo mạch STM32.
 Ở giữa là khối điều khiển. STM32 đọc cảm biến qua SPI và nhận tín hiệu từ bộ thu ELRS qua UART. Bên dưới là một cầu phân áp được dùng để đo điện áp còn lại của pin, bên cạnh là 2 đèn led nhỏ dùng để bảo trạng thái.
 Bên phải là phần chấp hành. Mỗi ESC nhận một kênh PWM và điều khiển ba pha của động cơ tương ứng.
@@ -371,8 +368,6 @@ import controlAssembly from '../report/figures/ch03/assembly/bodieukhien.jpg?url
 </div>
 
 <!--
-**Thời lượng gợi ý · 20 giây**
-
 Đây là bo mạch PCB mà nhóm đã thiết kế, tuy nhiên để tăng tốc quá trình phát triển nhóm đã sử dụng bo mạch đục lỗ và hàn các linh kiện lên đó.
 -->
 
@@ -403,7 +398,6 @@ import controlAssembly from '../report/figures/ch03/assembly/bodieukhien.jpg?url
 - Bộ điều khiển dừng tích phân nếu bước cập nhật làm tăng mức bão hòa.
 
 <!--
-**Thời lượng gợi ý · 40 giây**
 Ở vòng điều khiển vận tốc góc, bộ PID tính sai lệch giữa vận tốc góc đặt và vận tốc góc đo từ con quay hồi chuyển trên từng trục roll, pitch và yaw. Thành phần P và I sử dụng sai lệch này.
 Thành phần D lấy đạo hàm của vận tốc góc đo, lọc thông thấp rồi đưa kết quả vào tổng PID với dấu âm. Bộ lọc giúp giảm ảnh hưởng của nhiễu cao tần do phép đạo hàm khuếch đại.
 
@@ -438,9 +432,11 @@ Tín hiệu ga cùng với tín hiệu điều khiển momen quay được đưa
 - Vòng vận tốc góc nhận vận tốc góc đặt đã giới hạn trên từng trục.
 
 <!--
-**Thời lượng gợi ý · 35 giây**
+Ở vòng điều khiển tư thế, từ IMU BMI160, dữ liệu qua hiệu chuẩn và xử lý (lpf,...) đưa vào bộ lọc bù. Bộ lọc bù
 
+Vòng tư thế so sánh góc nghiêng ước lượng với góc đặt, rồi nhân sai lệch roll và pitch với hệ số tỉ lệ để tạo vận tốc góc đặt.
 
+Tín hiệu đầu ra được giới hạn theo từng trục rồi đưa vào vòng vận tốc góc.
 -->
 
 ---
@@ -461,11 +457,11 @@ Tín hiệu ga cùng với tín hiệu điều khiển momen quay được đưa
 </div>
 
 <!--
-**Thời lượng gợi ý · 40 giây**
+Đối với lưu đồ thuật toán:
 
-*Chỉ lưu đồ xử lý IMU, sau đó chuyển sang lưu đồ cập nhật PWM.*
+Thì đây là lưu đồ xử lý dữ liệu cảm biến IMU. Đối với mỗi vòng lặp fw sẽ kiểm tra có mẫu IMU mới hay không, có lỗi hay không, sau đó sẽ hiệu chuẩn cảm biến, lọc, và ước lượng tư thế nếu cần.
 
-Bên trái là đường phản hồi. Firmware kiểm tra mẫu BMI160, đổi đơn vị, quy dữ liệu về hệ trục thân, rồi hiệu chuẩn và lọc để có tư thế ước lượng cùng vận tốc góc. Bên phải là đường điều khiển. Sau khi kiểm tra dữ liệu phản hồi và tín hiệu bộ thu, firmware tính vận tốc góc đặt và mức hiệu chỉnh. Bộ phân bổ Quad X kết hợp mức hiệu chỉnh với mức ga để tính mức điều khiển cho từng động cơ. Cuối cùng, firmware kiểm tra điều kiện cho phép chạy động cơ rồi mới cập nhật tín hiệu PWM gửi đến các ESC.
+Bên cạnh đây là lưu đồ chính của chương trình. Đầu tiên sẽ xử lý cảm biến IMU, sau đó sẽ kiểm tra đầu vào và tín hiệu điều khiển, tiếp theo là chạy các vòng điều khiển rồi cập nhật tín hiệu điều khiển động cơ.
 -->
 
 ---
@@ -484,9 +480,9 @@ import assembledQuadrotor from '../report/figures/ch03/assembly/sanphamhoanthien
 </figure>
 
 <!--
-**Thời lượng gợi ý · 15 giây**
+Trên đây là mô hình sau khi lắp ráp hoàn thiện.
 
-Đây là mô hình F450 sau khi lắp ráp. Khi bay, người lái dùng tay điều khiển để thay đổi hướng nghiêng và mức ga, còn STM32 hiệu chỉnh tư thế và ghi lại dữ liệu. Sau đây là cách nhóm dùng dữ liệu đó để đánh giá.
+Bo điều khiển sẽ được gá phía trên qua các đệm cao su chống rung, pin đuợc đặt ở giữa mô hình. Động cơ được lắp ở đầu mỗi cánh tay đòn.
 -->
 
 ---

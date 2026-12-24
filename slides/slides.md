@@ -404,10 +404,10 @@ import controlAssembly from '../report/figures/ch03/assembly/bodieukhien.jpg?url
 
 <!--
 **Thời lượng gợi ý · 40 giây**
+Ở vòng điều khiển vận tốc góc, bộ PID tính sai lệch giữa vận tốc góc đặt và vận tốc góc đo từ con quay hồi chuyển trên từng trục roll, pitch và yaw. Thành phần P và I sử dụng sai lệch này.
+Thành phần D lấy đạo hàm của vận tốc góc đo, lọc thông thấp rồi đưa kết quả vào tổng PID với dấu âm. Bộ lọc giúp giảm ảnh hưởng của nhiễu cao tần do phép đạo hàm khuếch đại.
 
-Ở vòng trong, bộ PID lấy chênh lệch giữa vận tốc góc đặt và vận tốc góc phản hồi để tính mức hiệu chỉnh. Hai thành phần P và I dùng sai lệch này.
-Vì thành phần D nhạy cảm với nhiễu nên nhóm đã bổ sung thêm một bộ lọc thông thấp để hạn chế ảnh hưởng.
-Khi đầu ra đã chạm giới hạn, hoặc bộ phân bổ báo thiếu mômen ở mẫu trước, phần tích phân được giữ lại nếu cập nhật tiếp sẽ làm bão hòa nặng hơn. Nhờ vậy, sai lệch trong lúc đã hết khả năng hiệu chỉnh sẽ ít làm phần tích phân tích lũy thêm.
+Tín hiệu ga cùng với tín hiệu điều khiển momen quay được đưa vào bộ trộn momen, nếu đầu ra của bộ trộn chạm giới hạn bão hòa của cơ cấu chấp hành, thì tín hiệu này sẽ phản hồi về bộ điều khiển để ngừng tích lũy thành phần I trong chu kì tiếp theo.
 -->
 
 ---
@@ -440,7 +440,6 @@ Khi đầu ra đã chạm giới hạn, hoặc bộ phân bổ báo thiếu môm
 <!--
 **Thời lượng gợi ý · 35 giây**
 
-Vòng ngoài cần biết thân máy đang nghiêng theo hướng nào. Bộ lọc bù dùng con quay của BMI160 để theo dõi những thay đổi nhanh của tư thế. Khi mẫu gia tốc phù hợp để suy ra hướng trọng lực, bộ lọc dùng thêm gia tốc kế để hiệu chỉnh độ trôi. Từ tư thế ước lượng, vòng ngoài tính sai lệch hướng nghiêng so với tư thế đặt. Hai thành phần sai lệch tương ứng với roll và pitch được nhân với hệ số tỉ lệ và giới hạn trước khi chuyển xuống vòng trong.
 
 -->
 

@@ -65,6 +65,10 @@ Vòng ngoài tạo tốc độ đặt nên cần vòng trong bám tốc độ đ
 
 ### 12. Tại sao không chạy vòng ngoài và ước lượng tư thế ở tốc độ cao hơn?
 
+**Trả lời khi bảo vệ.** Em chọn chu kỳ lấy mẫu theo băng thông cần điều khiển. Gần tư thế cân bằng, nếu vòng trong bám tốt thì $\dot\theta\approx\omega_d=K_\theta(\theta_d-\theta)$. Vòng tư thế khi đó gần đúng là hệ bậc nhất, có băng thông $K_\theta/(2\pi)\approx0{,}66$ Hz với hệ số khi bay $K_\theta=4{,}14\,\mathrm{s}^{-1}$. Ở 100 Hz, riêng phần trễ do giữ lệnh giữa hai mẫu chỉ làm mất khoảng $1{,}2^\circ$ pha tại tần số này. Tăng lên 400 Hz giảm phần mất pha đó xuống khoảng $0{,}3^\circ$. Lợi ích dự kiến nhỏ với bộ hệ số hiện tại. Muốn tăng băng thông vòng tư thế, em phải xét lại khả năng bám của vòng trong và dự trữ pha khi tính cả động cơ, bộ lọc và các nguồn trễ khác.
+
+**Nếu hỏi riêng về Mahony.** Ước lượng chạy ở 200 Hz và firmware vẫn cộng gia số góc từ từng khoảng mẫu gyro ở 800 Hz. Tăng tần số cập nhật có thể giảm trễ phản hồi tư thế và sai số tích phân quaternion. Tốc độ hiệu chỉnh từ gia tốc kế còn do hệ số Mahony quyết định. Trên một trục, với góc nhỏ và gia tốc kế cho hướng trọng lực đúng, phần sai số do điều kiện đầu giảm theo $\dot e\approx-k_P e$. Giữ $k_P$ thì tăng số lần tính mỗi giây vẫn cho gần cùng tốc độ hiệu chỉnh tính theo giây. Các con số trên là xấp xỉ để giải thích lựa chọn thiết kế. Em chưa đo băng thông thực hoặc thử đối chứng ở tần số cao hơn. [Mô hình hai vòng](../report/chapters/background/control.tex#L50) · [Tích lũy gyro và cập nhật Mahony](../firmware/drone/Control/Src/flight_control.c#L105)
+
 ### 13. Nếu bỏ I vòng trong, drone có thể giữ đúng góc khi trọng tâm bị lệch không?
 
 Có thể còn lệch góc. Khi trọng tâm lệch tạo mômen hằng, P cần sai số để duy trì lệnh bù, còn I có thể duy trì lệnh bù khi sai số về 0 nếu hệ ổn định và động cơ còn dư biên.
@@ -96,6 +100,10 @@ Trong đoạn bay 3 s với góc đặt 0°, RMSE của góc ước lượng rol
 Không. RMSE gộp độ lệch của cả đoạn bay nên từng mẫu có thể vượt 0,5°. Độ lệch lớn nhất của góc ước lượng so với góc đặt là 1,12° ở roll và 1,59° ở pitch. Muốn biết sai số góc thật, cần phép đo tư thế độc lập. [Kết quả bay](../report/chapters/04_evaluation.tex#L211)
 
 ### 20. Drone phản ứng thế nào khi bị tác động từ bên ngoài?
+
+**Trả lời khi bảo vệ.** Một cơn gió có thể vừa làm thân quay vừa đẩy drone đi. Nếu lệch roll hoặc pitch, động cơ tạo mômen hãm quay và đưa thân về góc đặt trong giới hạn lực đẩy. Nếu lệch yaw, hệ kéo tốc độ quay về lệnh tay điều khiển nên thân có thể dừng ở hướng mới. Drone vẫn có thể trôi ngang hoặc đổi độ cao dù góc roll và pitch đã ổn định. Người lái phải chỉnh nghiêng để hãm trôi ngang và chỉnh ga để lấy lại độ cao.
+
+**Minh chứng khi bay.** Trong phiên `32448`, đoạn giữ cân bằng 3 s có RMSE roll và pitch ước lượng lần lượt là $0{,}50^\circ$ và $0{,}47^\circ$. Cùng phiên có một đoạn người lái đổi góc đặt để đánh giá khả năng bám. Mức hồi phục sau gió giật khi bay tự do chưa được định lượng. [Đoạn giữ góc](../report/figures/ch04/flight/experiment-flight.pdf) · [Đoạn đổi góc đặt](../report/figures/ch04/flight/experiment-moving.pdf)
 
 ## Động cơ và chẩn đoán
 

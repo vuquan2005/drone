@@ -30,6 +30,7 @@ Kính thưa quý thầy cô trong Hội đồng, nhóm em xin phép bắt đầu
 -->
 
 ---
+
 layout: cover
 class: ceremony title-slide
 ---
@@ -55,6 +56,7 @@ class: ceremony title-slide
 -->
 
 ---
+
 class: presentation-reference agenda-slide
 ---
 
@@ -75,6 +77,7 @@ Trước hết, nhóm em sẽ trình bày cách quadrotor giữ cân bằng. Ti�
 -->
 
 ---
+
 class: presentation-reference goals-slide
 ---
 
@@ -96,6 +99,7 @@ Khi người lái đưa cần điều khiển về giữa, nhóm muốn thân m�
 -->
 
 ---
+
 class: presentation-reference thrust-slide
 ---
 
@@ -140,7 +144,7 @@ Ví dụ, nếu thay đổi lực đẩy bên trái so với bên phải, ta t�
 
 <p class="section">II. Cơ sở lý thuyết và điều khiển</p>
 
-# Mô hình động lực học của roll và pitch
+# 2. Mô hình động lực học phục vụ điều khiển roll và pitch
 
 <div class="columns theory">
 <div>
@@ -174,18 +178,63 @@ $$
 <!--
 **Thời lượng gợi ý · 30 giây**
 
-Nhóm xét vùng gần trạng thái bay treo, khi góc nghiêng và vận tốc góc đều nhỏ. Khi đó, ta có thể dùng hai phương trình trên slide để mô tả gần đúng chuyển động roll và pitch. Tổng mômen điều khiển và mômen nhiễu làm thay đổi vận tốc góc. Với cùng một mômen, trục có quán tính lớn hơn sẽ thay đổi vận tốc góc chậm hơn. Từ quan hệ này, nhóm dùng hai vòng phản hồi để điều khiển chuyển động.
+Nhóm xét vùng gần trạng thái bay treo, khi góc nghiêng và vận tốc góc đều nhỏ. Khi đó, ta có thể dùng hai phương trình trên slide để mô tả gần đúng chuyển động roll và pitch. Tổng mômen điều khiển và mômen nhiễu làm thay đổi vận tốc góc. Với cùng một mômen, trục có quán tính lớn hơn sẽ thay đổi vận tốc góc chậm hơn. Để đưa hai góc này vào vòng phản hồi, nhóm ước lượng tư thế từ dữ liệu IMU.
 -->
 
 ---
 
 <p class="section">II. Cơ sở lý thuyết và điều khiển</p>
 
-# Cấu trúc điều khiển xếp tầng
+# 3. Ước lượng tư thế bằng bộ lọc bù phi tuyến Mahony
 
-<figure class="diagram cascade">
-  <img src="./assets/report/cascade.png" alt="Các vòng tư thế, vận tốc góc và đường phản hồi của quadrotor" />
+<div class="columns diagram-with-key">
+<figure class="diagram">
+  <img src="./assets/report/mahony-filter.png" alt="Bộ lọc Mahony dùng sai lệch hướng xuống để hiệu chỉnh vận tốc góc và cập nhật quaternion" />
+  <figcaption>Sơ đồ bộ lọc bù phi tuyến Mahony</figcaption>
 </figure>
+<ul class="key">
+  <li><var>ω<sub>c</sub></var> là vận tốc góc đã bù lệch tĩnh (rad/s).</li>
+  <li><var>ω<sub>o</sub></var> là vận tốc góc sau hiệu chỉnh (rad/s).</li>
+  <li><var>v<sub>a</sub></var>, <var>v̂<sub>a</sub></var> là hướng xuống suy ra từ gia tốc kế và hướng xuống dự đoán trong hệ thân.</li>
+  <li><var>w<sub>a</sub></var> là trọng số của gia tốc kế, từ 0 đến 1.</li>
+  <li><var>e</var> là vectơ sai lệch hướng có trọng số.</li>
+  <li><var>k<sub>P</sub></var>, <var>k<sub>I</sub></var> là hệ số tỉ lệ (s⁻¹) và tích phân (s⁻²).</li>
+  <li><var>b̂<sub>r</sub></var> là độ lệch dư ước lượng (rad/s).</li>
+  <li><var>q̂</var> là quaternion tư thế ước lượng.</li>
+  <li><var>R̂</var> là ma trận quay từ hệ thân sang NED.</li>
+  <li><var>e<sub>3</sub></var> là vectơ đơn vị hướng xuống trong hệ NED.</li>
+</ul>
+</div>
+
+- Dùng gia tốc kế chỉnh vận tốc góc khi số đo đủ tin cậy.
+- Tích phân vận tốc góc đã hiệu chỉnh để cập nhật tư thế.
+
+<!--
+**Thời lượng gợi ý · 30 giây**
+
+Con quay đo vận tốc góc để theo dõi thay đổi tư thế. Bộ lọc so sánh hướng xuống dự đoán từ quaternion hiện tại với hướng suy ra từ gia tốc kế. Khi gia tốc kế cho mẫu đủ tin cậy, sai lệch giữa hai hướng được dùng để hiệu chỉnh vận tốc góc và ước lượng độ lệch dư. Sau đó bộ lọc dùng vận tốc góc đã hiệu chỉnh để cập nhật quaternion. Hai vòng điều khiển sử dụng góc và vận tốc góc phản hồi từ khối đo và ước lượng.
+-->
+
+---
+
+<p class="section">II. Cơ sở lý thuyết và điều khiển</p>
+
+# 4. Cấu trúc điều khiển xếp tầng
+
+<div class="columns diagram-with-key">
+<figure class="diagram">
+  <img src="./assets/report/cascade.png" alt="Các vòng tư thế, vận tốc góc và đường phản hồi của quadrotor" />
+  <figcaption>Sơ đồ nguyên lý điều khiển xếp tầng cho roll và pitch</figcaption>
+</figure>
+<ul class="key">
+  <li><var>φ<sub>d</sub>, θ<sub>d</sub></var> và <var>φ̂, θ̂</var> là góc đặt và góc ước lượng của roll và pitch (rad).</li>
+  <li><var>e<sub>α</sub></var> là vectơ sai lệch tư thế (rad).</li>
+  <li><var>p<sub>d</sub>, q<sub>d</sub></var> và <var>p̂, q̂</var> là vận tốc góc đặt và phản hồi (rad/s).</li>
+  <li><var>e<sub>ν</sub></var> là vectơ sai lệch vận tốc góc (rad/s).</li>
+  <li><var>τ<sub>x</sub>*, τ<sub>y</sub>*</var> là mômen yêu cầu quanh trục x, y (N·m).</li>
+  <li><var>y = (φ, θ, p, q)</var> gồm góc roll, pitch và vận tốc góc quanh trục x, y.</li>
+</ul>
+</div>
 
 | Thành phần             | Chức năng                                                      |
 | ---------------------- | -------------------------------------------------------------- |
@@ -201,17 +250,21 @@ Nhóm xét vùng gần trạng thái bay treo, khi góc nghiêng và vận tốc
 
 Giả sử người lái muốn máy nghiêng sang phải. Vòng ngoài so sánh tư thế mong muốn với tư thế ước lượng, rồi tính xem máy cần quay nhanh đến mức nào. Vòng trong lấy tốc độ quay yêu cầu đó, so với tốc độ quay đo được và tính mức hiệu chỉnh cho động cơ. Khi thân máy tiến gần góc đặt, vòng ngoài giảm tốc độ quay yêu cầu. Chẳng hạn, khi người lái đưa góc đặt về không, hai vòng phối hợp để kéo máy về gần tư thế nằm ngang và giảm tốc độ quay khi máy tiến gần tư thế đó.
 
-**Ghi chú tham khảo**
-
-φd, θd là góc đặt và φ̂, θ̂ là góc ước lượng của roll và pitch (rad).
-eα là vectơ sai lệch tư thế (rad).
-pd, qd là vận tốc góc đặt và p̂, q̂ là vận tốc góc phản hồi (rad/s).
-eν là vectơ sai lệch vận tốc góc (rad/s).
-τx*, τy* là mômen yêu cầu quanh trục x, y (N·m).
-y = (φ, θ, p, q) gồm góc roll, pitch và vận tốc góc quanh hai trục x, y.
 -->
 
 ---
+
+class: presentation-reference chapter-slide
+---
+
+<p class="chapter-number">Chương III</p>
+
+# Thiết kế hệ thống
+
+<img class="chapter-photo" src="./assets/presentation/chapter-campus.png" alt="Khuôn viên Đại học Công nghiệp Hà Nội" />
+
+---
+
 class: presentation-reference equipment-slide
 ---
 
@@ -240,10 +293,11 @@ class: presentation-reference equipment-slide
 
 <p class="section">III. Thiết kế hệ thống</p>
 
-# Cấu trúc hệ thống điện
+# 2.1. Cấu trúc hệ thống điện
 
 <figure class="hero-figure system">
   <img src="./assets/report/electrical-system.png" alt="Khối nguồn cấp cho khối điều khiển và khối cơ cấu chấp hành. Khối điều khiển gửi PWM tới cơ cấu chấp hành." />
+  <figcaption>Sơ đồ khối hệ thống điện</figcaption>
 </figure>
 
 <!--
@@ -264,7 +318,7 @@ import controlBlock from '../report/figures/ch03/electrical/control-block.png?ur
 import actuatorBlock from '../report/figures/ch03/electrical/actuator-block.png?url'
 </script>
 
-# Sơ đồ nguyên lý mạch điện
+# 2.2. Sơ đồ nguyên lý mạch điện
 
 <div class="columns three schematics">
 <figure>
@@ -303,7 +357,7 @@ import controlPcb from '../report/figures/ch03/electrical/control-pcb-render.png
 import controlAssembly from '../report/figures/ch03/assembly/bodieukhien.jpg?url'
 </script>
 
-# Thiết kế mạch in và lắp ráp cụm điều khiển
+# 2.3. Thiết kế mạch in và lắp ráp cụm điều khiển
 
 <div class="columns gallery">
 <figure>
@@ -326,11 +380,23 @@ import controlAssembly from '../report/figures/ch03/assembly/bodieukhien.jpg?url
 
 <p class="section">III. Thiết kế hệ thống</p>
 
-# Vòng vận tốc góc và phản hồi bão hòa
+# 3.1. Vòng vận tốc góc và phản hồi bão hòa
 
-<figure class="diagram loops">
+<div class="columns diagram-with-key">
+<figure class="diagram">
   <img src="./assets/report/rate-loop.png" alt="Vòng PID vận tốc góc với bộ lọc nhánh D và phản hồi mômen còn thiếu" />
+  <figcaption>Sơ đồ vòng vận tốc góc</figcaption>
 </figure>
+<ul class="key">
+  <li><var>ω<sub>d</sub>, ω<sub>f</sub></var> là vận tốc góc đặt và đã lọc (rad/s). Sai lệch <var>e = ω<sub>d</sub> − ω<sub>f</sub></var>.</li>
+  <li><var>Δt</var> là thời gian giữa hai lần cập nhật (s).</li>
+  <li><var>Δω<sub>f</sub>/Δt</var> và <var>d<sub>f</sub></var> là gia tốc góc trước và sau lọc nhánh D (rad/s²).</li>
+  <li><var>sat(·)</var> giới hạn mômen yêu cầu.</li>
+  <li><var>τ*</var> là mômen yêu cầu (N·m). <var>T*</var> là tổng lực đẩy yêu cầu (N).</li>
+  <li><var>f<sub>a</sub></var> là vectơ lực đẩy sau phân bổ (N).</li>
+  <li><var>r<sub>τ,k−1</sub></var> là mômen còn thiếu (N·m) ở mẫu trước mẫu hiện tại <var>k</var>.</li>
+</ul>
+</div>
 
 - Vòng vận tốc góc tính mômen yêu cầu từ sai lệch vận tốc góc.
 - Bộ lọc thông thấp ở nhánh D giảm nhiễu do phép vi phân khuếch đại.
@@ -339,28 +405,33 @@ import controlAssembly from '../report/figures/ch03/assembly/bodieukhien.jpg?url
 <!--
 **Thời lượng gợi ý · 40 giây**
 
-Ở vòng trong, bộ PID lấy chênh lệch giữa vận tốc góc đặt và vận tốc góc phản hồi để tính mức hiệu chỉnh. Hai nhánh P và I dùng sai lệch này. Nhánh D dựa vào tốc độ thay đổi của vận tốc góc đo. Nhóm lọc thông thấp ở nhánh D vì phép vi phân dễ khuếch đại nhiễu. Khi đầu ra đã chạm giới hạn, hoặc bộ phân bổ báo thiếu mômen ở mẫu trước, phần tích phân được giữ lại nếu cập nhật tiếp sẽ làm bão hòa nặng hơn. Nhờ vậy, sai lệch trong lúc đã hết khả năng hiệu chỉnh sẽ ít làm phần tích phân tích lũy thêm.
-
-**Ghi chú tham khảo**
-
-ωd, ωf là vận tốc góc đặt và vận tốc góc đã lọc (rad/s). Sai lệch e = ωd − ωf.
-Δt là thời gian giữa hai lần cập nhật liên tiếp (s).
-Δωf/Δt là gia tốc góc trước lọc nhánh D. df là gia tốc góc sau lọc (rad/s²).
-sat(·) giới hạn mômen yêu cầu.
-τ* là mômen yêu cầu (N·m). T* là tổng lực đẩy yêu cầu (N).
-fa là vectơ lực đẩy sau phân bổ (N).
-rτ,k−1 là mômen còn thiếu ở mẫu trước (N·m), với k là chỉ số mẫu hiện tại.
+Ở vòng trong, bộ PID lấy chênh lệch giữa vận tốc góc đặt và vận tốc góc phản hồi để tính mức hiệu chỉnh. Hai thành phần P và I dùng sai lệch này.
+Vì thành phần D nhạy cảm với nhiễu nên nhóm đã bổ sung thêm một bộ lọc thông thấp để hạn chế ảnh hưởng.
+Khi đầu ra đã chạm giới hạn, hoặc bộ phân bổ báo thiếu mômen ở mẫu trước, phần tích phân được giữ lại nếu cập nhật tiếp sẽ làm bão hòa nặng hơn. Nhờ vậy, sai lệch trong lúc đã hết khả năng hiệu chỉnh sẽ ít làm phần tích phân tích lũy thêm.
 -->
 
 ---
 
 <p class="section">III. Thiết kế hệ thống</p>
 
-# Vòng tư thế
+# 3.2. Vòng tư thế
 
-<figure class="diagram loops">
+<div class="columns diagram-with-key">
+<figure class="diagram">
   <img src="./assets/report/attitude-loop.png" alt="Sơ đồ ước lượng tư thế và liên kết giữa vòng tư thế với vòng vận tốc góc" />
+  <figcaption>Sơ đồ vòng tư thế và liên kết với vòng vận tốc góc</figcaption>
 </figure>
+<ul class="key">
+  <li><var>φ<sub>d</sub>, θ<sub>d</sub></var> là góc roll và pitch đặt (rad).</li>
+  <li><var>e<sub>tilt,xy</sub></var> là sai lệch nghiêng theo hai trục.</li>
+  <li><var>K<sub>P,góc</sub></var> là hệ số tỉ lệ của vòng tư thế (s⁻¹).</li>
+  <li><var>ω<sub>d,xy</sub>, ω<sub>d,z</sub></var> là vận tốc góc đặt trên các trục roll, pitch và yaw (rad/s).</li>
+  <li><var>τ*</var> là vectơ mômen yêu cầu (N·m).</li>
+  <li><var>a</var> là gia tốc (m/s²), <var>ω</var> là vận tốc góc (rad/s).</li>
+  <li>Chỉ số <var>m, B, f</var> chỉ dữ liệu đo, dữ liệu trong hệ trục thân và dữ liệu sau lọc.</li>
+  <li><var>q</var> là quaternion biểu diễn tư thế.</li>
+</ul>
+</div>
 
 - Bộ lọc bù ước lượng tư thế từ dữ liệu của cảm biến BMI160.
 - Vòng tư thế nhân hai thành phần của vectơ sai lệch nghiêng với hệ số tỉ lệ.
@@ -371,22 +442,13 @@ rτ,k−1 là mômen còn thiếu ở mẫu trước (N·m), với k là chỉ s
 
 Vòng ngoài cần biết thân máy đang nghiêng theo hướng nào. Bộ lọc bù dùng con quay của BMI160 để theo dõi những thay đổi nhanh của tư thế. Khi mẫu gia tốc phù hợp để suy ra hướng trọng lực, bộ lọc dùng thêm gia tốc kế để hiệu chỉnh độ trôi. Từ tư thế ước lượng, vòng ngoài tính sai lệch hướng nghiêng so với tư thế đặt. Hai thành phần sai lệch tương ứng với roll và pitch được nhân với hệ số tỉ lệ và giới hạn trước khi chuyển xuống vòng trong.
 
-**Ghi chú tham khảo**
-
-φd, θd là góc roll và pitch đặt (rad).
-etilt,xy là sai lệch nghiêng theo hai trục. KP,góc là hệ số tỉ lệ vòng tư thế (s⁻¹).
-ωd,xy và ωd,z là vận tốc góc đặt trên các trục roll, pitch, yaw (rad/s).
-τ* là vectơ mômen yêu cầu (N·m).
-a là gia tốc (m/s²), ω là vận tốc góc (rad/s).
-Chỉ số m, B, f chỉ dữ liệu đo, dữ liệu đã đổi về hệ trục thân và dữ liệu sau lọc.
-q là quaternion biểu diễn tư thế.
 -->
 
 ---
 
 <p class="section">III. Thiết kế hệ thống</p>
 
-# Lưu đồ thuật toán điều khiển
+# 4. Lưu đồ thuật toán điều khiển
 
 <div class="columns gallery flowcharts">
 <figure>
@@ -415,7 +477,7 @@ Bên trái là đường phản hồi. Firmware kiểm tra mẫu BMI160, đổi 
 import assembledQuadrotor from '../report/figures/ch03/assembly/sanphamhoanthien.jpg?url'
 </script>
 
-# Tích hợp mô hình quadrotor
+# 5. Tích hợp và hoàn thiện mô hình quadrotor
 
 <figure class="hero-figure aircraft">
   <img :src="assembledQuadrotor" alt="Quadrotor F450 sau khi lắp ráp, bên cạnh tay điều khiển" />
@@ -430,26 +492,14 @@ import assembledQuadrotor from '../report/figures/ch03/assembly/sanphamhoanthien
 
 ---
 
-<p class="section">IV. Thực nghiệm và đánh giá</p>
+class: presentation-reference chapter-slide
+---
 
-# Phương pháp thực nghiệm
+<p class="chapter-number">Chương IV</p>
 
-<p class="lead">Ghi lại góc đặt và góc ước lượng trong quá trình thử. So sánh hai đường góc theo thời gian và dùng RMSE để định lượng sai lệch.</p>
+# Thực nghiệm và đánh giá
 
-<div class="equation-card">
-
-$$
-\mathrm{RMSE} = \sqrt{\frac{1}{N} \sum_{i=1}^{N} (y_i - r_i)^2}
-$$
-
-<p><var>N</var> là số mẫu, <var>yᵢ</var> là góc ước lượng và <var>rᵢ</var> là góc đặt tại mẫu thứ <var>i</var>.</p>
-</div>
-
-<!--
-**Thời lượng gợi ý · 30 giây**
-
-Ở từng thời điểm, nhóm so sánh góc người lái yêu cầu với góc do bộ điều khiển ước lượng. Đồ thị cho thấy hai đường tách nhau ở đoạn nào. Để tổng hợp mức lệch trên cả đoạn, nhóm dùng RMSE, tức là bình phương độ lệch ở từng mẫu, lấy trung bình rồi lấy căn. Kết quả có đơn vị độ. Trong phép thử bay, giá trị này được tính trực tiếp từ góc đặt và góc ước lượng trên máy.
--->
+<img class="chapter-photo" src="./assets/presentation/chapter-campus.png" alt="Khuôn viên Đại học Công nghiệp Hà Nội" />
 
 ---
 
@@ -473,41 +523,38 @@ Sau đây là video bay thử của mô hình F450. Mời quý thầy cô quan s
 
 <p class="section">IV. Thực nghiệm và đánh giá</p>
 
-# Đáp ứng roll và pitch khi thay đổi góc đặt
+# Đáp ứng góc roll và pitch khi thay đổi góc đặt
 
 <div class="columns results">
 <figure>
-  <img src="./assets/report/flight-response.png" alt="Góc roll, góc pitch, tín hiệu điều khiển bốn động cơ và mức ga trong đoạn bay 10 giây" />
+  <img src="./assets/presentation/roll-response.png" alt="Góc roll đặt và ước lượng trong đoạn bay 10 giây, đơn vị độ" />
+  <figcaption>RMSE = 3,49°</figcaption>
 </figure>
-<div class="result-summary">
-  <h2>RMSE góc</h2>
-  <p>Roll <strong>3,49°</strong></p>
-  <p>Pitch <strong>2,47°</strong></p>
-  <p class="takeaway">Cả hai góc ước lượng trở về gần 0° ở cuối đoạn bay 10 giây.</p>
+<figure>
+  <img src="./assets/presentation/pitch-response.png" alt="Góc pitch đặt và ước lượng trong đoạn bay 10 giây, đơn vị độ" />
+  <figcaption>RMSE = 2,47°</figcaption>
+</figure>
 </div>
-</div>
+
+<p class="takeaway">Cả hai góc ước lượng đều trở về gần 0° ở cuối đoạn bay 10 giây.</p>
 
 <!--
 **Thời lượng gợi ý · 55 giây**
 
-*Chỉ hai ô góc phía trên, đoạn cuối đồ thị và ô tín hiệu động cơ phía dưới.*
+*Chỉ đoạn đổi góc đặt và đoạn cuối trên hai đồ thị.*
 
-Đây là đoạn 10 giây trong một lượt bay. Nhìn hai ô trên, ta thấy góc đặt pitch thay đổi trước, sau đó đến roll. Góc ước lượng đi theo xu hướng của góc đặt, nhưng hai đường cách nhau rõ hơn khi góc đặt thay đổi nhanh. Ở cuối đoạn, góc đặt trở về 0 độ và góc ước lượng của cả hai trục cũng về gần 0 độ. Ô phía dưới cho thấy tín hiệu điều khiển bốn động cơ thay đổi trong quá trình đó, cùng với mức ga.
+Đây là đoạn 10 giây trong một lượt bay. Góc đặt pitch thay đổi trước, sau đó đến roll. Góc ước lượng đi theo xu hướng của góc đặt, nhưng hai đường cách nhau rõ hơn khi góc đặt thay đổi nhanh. Ở cuối đoạn, góc đặt trở về 0 độ và góc ước lượng của cả hai trục cũng về gần 0 độ.
 
-Tính trên đoạn 10 giây này, RMSE của roll là 3,49 độ và pitch là 2,47 độ. Ở đoạn giữ cân bằng 3 giây của cùng lượt bay, các giá trị tương ứng là 0,50 độ và 0,47 độ. Hai đoạn cho thấy mức lệch quan sát được khi giữ tư thế và khi người lái thay đổi góc đặt.
+Nhóm tính RMSE bằng cách lấy căn bậc hai của trung bình bình phương sai lệch giữa góc ước lượng và góc đặt tại từng mẫu. Tính trên đoạn 10 giây này, RMSE của roll là 3,49 độ và pitch là 2,47 độ. Ở đoạn giữ cân bằng 3 giây của cùng lượt bay, các giá trị tương ứng là 0,50 độ và 0,47 độ. Hai đoạn cho thấy mức lệch quan sát được khi giữ tư thế và khi người lái thay đổi góc đặt.
 
 **Ghi chú tham khảo**
 
-Đồ thị và hai giá trị RMSE lấy từ báo cáo, mục Đánh giá kết quả và hạn chế.
-Hai ô trên lần lượt là góc roll và pitch, gồm góc ước lượng và góc đặt.
-Ô dưới biểu diễn tín hiệu điều khiển chuẩn hóa của bốn động cơ và mức ga.
+Hai đồ thị lấy từ trang 20 của PDF thuyết trình. Các giá trị RMSE có trong mục Đánh giá kết quả và hạn chế của báo cáo.
 -->
 
 ---
 
-<p class="section">V. Kết luận</p>
-
-# Kết quả, hạn chế và hướng phát triển
+# V. Kết luận, hạn chế và hướng phát triển
 
 <div class="columns three findings">
 <section>
@@ -551,6 +598,7 @@ Khi góc đặt thay đổi nhanh, độ lệch còn rõ. Dữ liệu hiện có
 -->
 
 ---
+
 layout: cover
 class: ceremony campus
 ---

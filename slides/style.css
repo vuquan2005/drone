@@ -151,12 +151,25 @@
   margin-bottom: 10px;
 }
 
-.slidev-layout .cascade img {
-  height: 204px;
+.slidev-layout .diagram-with-key {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 12px;
 }
 
-.slidev-layout .loops img {
-  height: 265px;
+.slidev-layout .diagram-with-key img {
+  max-height: 250px;
+}
+
+.slidev-layout .diagram-with-key .key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.slidev-layout .diagram-with-key li {
+  line-height: 1.28;
+  margin: 0 0 3px;
 }
 
 .slidev-layout .schematics img,
@@ -195,21 +208,6 @@
   height: 350px;
 }
 
-.slidev-layout .equation-card {
-  background: var(--panel);
-  margin-top: 28px;
-  padding: 20px 24px;
-  text-align: center;
-}
-
-.slidev-layout .equation-card .katex-display {
-  font-size: 30px;
-}
-
-.slidev-layout .equation-card p {
-  margin-bottom: 0;
-}
-
 .slidev-layout .flight-video {
   display: block;
   width: min(100%, 710px);
@@ -220,29 +218,14 @@
 }
 
 .slidev-layout .results {
-  grid-template-columns: minmax(0, 2.45fr) minmax(0, 1fr);
-  align-items: center;
+  margin-top: 32px;
 }
 
-.slidev-layout .results img {
-  height: 382px;
-}
-
-.slidev-layout .result-summary > p:not(.takeaway) {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  border-bottom: 1px solid var(--border);
-  margin: 0;
-  padding: 7px 0;
-}
-
-.slidev-layout .results strong {
+.slidev-layout .results figcaption {
   color: var(--accent);
-}
-
-.slidev-layout .result-summary .takeaway {
-  font-size: 17px;
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 16px;
 }
 
 .slidev-layout .takeaway {
@@ -398,6 +381,42 @@
 
 .slidev-layout.presentation-reference h1 {
   font-size: 23px;
+}
+
+.slidev-layout.chapter-slide {
+  display: grid;
+  align-content: center;
+  padding: 0 41% 0 0;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.slidev-layout.chapter-slide :is(h1, .chapter-number) {
+  position: relative;
+  z-index: 1;
+}
+
+.slidev-layout.chapter-slide h1 {
+  font-size: 36px;
+  margin: 0;
+}
+
+.slidev-layout .chapter-number {
+  color: var(--accent);
+  font-size: 27px;
+  font-weight: 700;
+  margin: 0 0 22px;
+}
+
+.slidev-layout .chapter-photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 60%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+  mask-image: linear-gradient(to right, transparent 5%, rgb(0 0 0 / 20%) 30%, #000 63%);
 }
 
 .slidev-layout.agenda-slide h1 {

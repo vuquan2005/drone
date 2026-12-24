@@ -19,6 +19,7 @@ cat > "$work_dir/slide-figures.tex" <<'TEX'
 
 \begin{document}
 \input{figures/ch02/quadrotor_layout}
+\input{figures/ch02/mahony_filter}
 \input{figures/ch02/cascade_control}
 \input{figures/ch03/electrical/electrical_blocks}
 \input{figures/ch03/controller/rate_control}
@@ -37,6 +38,7 @@ fi
 
 figure_names=(
   body-axes
+  mahony-filter
   cascade
   electrical-system
   rate-loop

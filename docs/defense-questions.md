@@ -51,80 +51,80 @@ Gần điểm treo, tốc độ quay nhỏ nên các tích liên kết $qr$, $rp
 
 ## Cảm biến và hiệu chỉnh
 
-### 8. Không có từ kế thì tại sao vẫn giữ được roll và pitch?
-
-Gyro theo dõi thay đổi góc nhanh. Khi gia tốc tịnh tiến nhỏ, gia tốc kế cho phương trọng lực để hiệu chỉnh roll và pitch. Yaw thiếu tham chiếu tuyệt đối nên có thể trôi.
-
 ### 9. Gia tốc kế đo được độ lớn gần bằng g có đảm bảo xác định đúng hướng trọng lực không?
 
 Không. Chẳng hạn gia tốc ngang $0{,}2g$ cho độ lớn số đo khoảng $1{,}02g$, nhưng hướng suy ra lệch $11{,}3°$. Điều kiện gần $g$ chỉ giúp sàng lọc mẫu. [Phân tích gia tốc kế](../report/chapters/background/estimation.tex#L114)
 
-### 10. Em chọn các hệ số PID như thế nào?
+### 10. Vì sao dùng quaternion để ước lượng tư thế khi đã có góc Euler?
 
-Em chọn hệ số dùng khi bay theo thực nghiệm và đánh giá qua độ bám góc, mức dao động và mức chạm giới hạn của lệnh động cơ. [Kết quả đánh giá](../report/chapters/04_evaluation.tex)
+Ở pitch ±90°, biểu diễn Euler ZYX bị kỳ dị (gimbal lock), nên phép đổi từ tốc độ quay đo bởi gyro sang tốc độ biến thiên của các góc Euler mất hiệu lực. Quaternion đơn vị biểu diễn được tư thế qua vùng đó và được chuẩn hóa sau mỗi bước tích phân. Góc Euler vẫn tiện để trình bày roll, pitch và yaw. [Bộ ước lượng tư thế](../report/chapters/background/estimation.tex#L76) · [Động học góc Euler](../report/chapters/background/dynamics.tex#L61)
 
-### 11. Vì sao hai vòng chạy ở tần số khác nhau?
+### 11. Em chọn các hệ số PID như thế nào?
 
-Vòng tốc độ chạy ở 400 Hz để phản hồi nhanh từ gyro. Vòng góc chạy ở 100 Hz để cập nhật tốc độ đặt. [Cấu hình firmware](../firmware/drone/App/Src/app.c#L16)
+Vòng ngoài tạo tốc độ đặt nên cần vòng trong bám tốc độ đủ nhanh. Khi chỉnh, ưu tiên đáp ứng ít dao động và còn dư biên lệnh động cơ trước khi tăng P vòng góc. Bộ hệ số bay được chọn theo thực nghiệm. Với bộ này, đoạn giữ cân bằng 3 s cho RMSE góc ước lượng 0,50° ở roll và 0,47° ở pitch. Kết quả cho thấy bộ hệ số đáp ứng trong đoạn thử đó. [Kết quả đánh giá](../report/chapters/04_evaluation.tex#L234)
 
-### 12. Nếu bỏ I vòng trong, drone có thể giữ đúng góc khi trọng tâm bị lệch không?
+### 12. Tại sao không chạy vòng ngoài và ước lượng tư thế ở tốc độ cao hơn?
+
+### 13. Nếu bỏ I vòng trong, drone có thể giữ đúng góc khi trọng tâm bị lệch không?
 
 Có thể còn lệch góc. Khi trọng tâm lệch tạo mômen hằng, P cần sai số để duy trì lệnh bù, còn I có thể duy trì lệnh bù khi sai số về 0 nếu hệ ổn định và động cơ còn dư biên.
 
-### 13. Tại sao không dùng điều khiển trượt, LQR hoặc PID thích nghi?
+### 14. Tại sao không dùng điều khiển trượt, LQR hoặc PID thích nghi?
 
-Em chọn P–PID vì dùng trực tiếp phản hồi gyro và có thể chỉnh từng vòng. Điều khiển trượt cần biết biên bất định, LQR cần mô hình trạng thái, còn PID thích nghi cần luật cập nhật hệ số. Muốn so sánh, em cần thử các phương án trong cùng điều kiện.
+Gần trạng thái treo, liên kết giữa các trục yếu và gyro đo trực tiếp tốc độ quay, nên P–PID phù hợp với bài toán giữ cân bằng. LQR cần mô hình trạng thái đủ sát, điều khiển trượt cần ước lượng biên bất định, còn PID thích nghi cần luật cập nhật tham số. Báo cáo có kết quả bay của P–PID. Muốn kết luận phương án nào tốt hơn cần so trong cùng điều kiện.
 
-### 14. Khi thông số đối tượng thay đổi, bộ điều khiển còn ổn định không?
+### 15. Khi thông số đối tượng thay đổi, bộ điều khiển còn ổn định không?
 
-Còn tùy mức thay đổi. Quán tính tăng hoặc hiệu lực động cơ giảm có thể làm đáp ứng chậm hơn và giảm dự trữ ổn định. Với bộ PID hiện tại, em cần đo lại đáp ứng khi tải hoặc mức pin thay đổi để xác định phạm vi làm việc.
+Ổn định phụ thuộc vào mức thay đổi. Với cùng lệnh, quán tính lớn hơn hoặc mômen động cơ nhỏ hơn làm gia tốc góc giảm, nên đáp ứng vòng trong thay đổi. Muốn xác định giới hạn của bộ PID hiện tại, cần đo lại đáp ứng khi thay tải hoặc điện áp pin. [Mô hình động lực học](../report/chapters/background/dynamics.tex#L59)
 
 ## Mô phỏng và thử nghiệm
 
-### 15. Mô phỏng khác máy thật ở điểm nào?
+### 16. Mô phỏng khác máy thật ở điểm nào?
 
-Mô phỏng giả sử lực đẩy thay đổi ngay khi có lệnh. Trên máy thật, động cơ cần thời gian để đổi tốc độ nên đáp ứng có thể chậm hơn.
+Mô phỏng coi lực đẩy thay đổi ngay khi có lệnh và bỏ qua lực cản khí động. Trên máy thật, rôto cần thời gian để đổi tốc độ. Độ trễ này làm giảm dự trữ pha và có thể khiến đáp ứng dao động hơn so với mô phỏng. [Giới hạn mô phỏng](../report/chapters/04_evaluation.tex#L238)
 
-### 16. Em có đo tốc độ và lực đẩy thực tế của động cơ không?
+### 17. Em có đo tốc độ và lực đẩy thực tế của động cơ không?
 
-Em mới ghi lệnh điều khiển từng động cơ. Muốn xác nhận lực đẩy, em cần đo tốc độ và lực của từng cụm trên bệ thử.
+Có, nhưng chưa hoàn thiện.
 
-### 17. Căn cứ nào để nói drone giữ được cân bằng?
+### 18. Căn cứ nào để nói drone giữ được cân bằng?
 
 Trong đoạn bay 3 s với góc đặt 0°, RMSE của góc ước lượng roll và pitch lần lượt là 0,50° và 0,47°. Kết quả cho thấy góc ước lượng bám gần góc đặt trong đoạn thử. Em chưa chứng minh ổn định toàn hệ. [Kết quả bay](../report/chapters/04_evaluation.tex#L207)
 
-### 18. RMSE 0,50° có nghĩa là drone luôn giữ góc trong khoảng ±0,5° không?
+### 19. RMSE 0,50° có nghĩa là drone luôn giữ góc trong khoảng ±0,5° không?
 
-Không. Độ lệch lớn nhất của góc ước lượng so với góc đặt là 1,12° ở roll và 1,59° ở pitch. Muốn biết sai số góc thật, em cần phép đo tư thế độc lập. [Kết quả bay](../report/chapters/04_evaluation.tex#L211)
+Không. RMSE gộp độ lệch của cả đoạn bay nên từng mẫu có thể vượt 0,5°. Độ lệch lớn nhất của góc ước lượng so với góc đặt là 1,12° ở roll và 1,59° ở pitch. Muốn biết sai số góc thật, cần phép đo tư thế độc lập. [Kết quả bay](../report/chapters/04_evaluation.tex#L211)
 
-### 19. Drone phản ứng thế nào khi bị tác động từ bên ngoài?
-
-Trên gá khung vuông, sau tác động, góc roll ước lượng tăng lên khoảng 3,3° rồi giảm về gần 2°. Em mới ghi nhận độ lệch giảm trên gá. Khả năng phục hồi khi bay tự do cần được thử riêng. [Thử nghiệm trên gá](../report/chapters/04_evaluation.tex#L171)
+### 20. Drone phản ứng thế nào khi bị tác động từ bên ngoài?
 
 ## Động cơ và chẩn đoán
 
-### 20. Nếu thay đổi cánh quạt thì phải chỉnh lại những tham số nào?
+### 21. Mixer ưu tiên lệnh nào khi động cơ chạm giới hạn?
 
-Em sẽ đo lại quan hệ PWM–RPM, hệ số lực đẩy và mômen phản lực, rồi kiểm tra ga treo, trễ động cơ và phổ rung. Với mixer hiện tại, em kiểm tra lại lọc và đáp ứng vòng tốc độ trước khi chỉnh vòng góc.
+Mixer ưu tiên roll và pitch trước để giữ hướng lực đẩy, sau đó đến yaw, cuối cùng là ga. Nếu riêng roll và pitch đã vượt dải đầu ra, mixer giảm cả hai cùng tỉ lệ. Sau đó nó giữ phần yaw lớn nhất còn khả thi và điều chỉnh ga chung để cả bốn lệnh động cơ nằm trong dải cho phép.
 
-### 21. Khi trọng tâm thay đổi, ma trận phân bổ lực có còn đúng không?
+### 22. Nếu thay đổi cánh quạt thì phải chỉnh lại những tham số nào?
+
+Đổi cánh quạt làm thay đổi lực đẩy và mômen phản lực ở cùng tốc độ quay. Quán tính cánh và tải khí động cũng có thể làm đổi tốc độ đáp ứng và mức rung. Vì vậy cần đo lại quan hệ PWM–RPM và lực đẩy, rồi kiểm tra ga treo, bộ lọc và vòng tốc độ trước khi chỉnh vòng góc.
+
+### 23. Khi trọng tâm thay đổi, ma trận phân bổ lực có còn đúng không?
 
 Dịch trọng tâm theo phương ngang làm đổi cánh tay đòn nên bốn lực đẩy bằng nhau có thể tạo mômen roll hoặc pitch. Dịch dọc theo phương lực đẩy giữ nguyên cánh tay đòn đối với lực đó. Phân bố khối lượng mới vẫn có thể làm đổi mômen quán tính.
 
-### 22. Làm sao phân biệt nhiễu cảm biến, nhiễu ngoại lực và suy giảm hiệu suất động cơ?
+### 24. Làm sao phân biệt nhiễu cảm biến, nhiễu ngoại lực và suy giảm hiệu suất động cơ?
 
-Log hiện tại chưa đủ phân biệt. Em sẽ dùng phép đo tư thế độc lập để kiểm tra tín hiệu gyro, rồi đối chiếu RPM từng rôto với PWM và điện áp dưới tải. Nếu cả cụm động cơ vẫn tạo lực đúng dự kiến, một tác động ngoài đã biết và trùng thời điểm sẽ giúp xác định nguyên nhân.
+Ngoại lực và động cơ yếu đều có thể tạo mômen lệch giống nhau, nên chỉ nhìn gyro và lệnh ESC thì chưa đủ. Đo tư thế độc lập để kiểm tra thân có quay thật hay do nhiễu đo. Nếu thân quay thật, đối chiếu RPM, PWM và điện áp dưới tải với đường đặc tính trên bệ, rồi so thời điểm lệch với tác động ngoài nếu biết.
 
-### 23. Nếu một động cơ suy giảm 20% lực đẩy thì PID có bù được không?
+### 25. Nếu một động cơ suy giảm 20% lực đẩy thì PID có bù được không?
 
 PID có thể bù mômen lệch nếu các động cơ còn đủ biên để vừa cân bằng ba mômen vừa nâng đủ trọng lượng. Nếu lực còn 80% trên toàn dải, để lấy lại 4 N cần mức lệnh vốn tạo 5 N trên đường đặc tính cũ. Mức tăng PWM phụ thuộc đường đặc tính đó.
 
-### 24. Nếu drone mất một động cơ thì còn điều khiển được những bậc tự do nào?
+### 26. Nếu drone mất một động cơ thì còn điều khiển được những bậc tự do nào?
 
-Ba rôto còn tối đa ba đầu vào độc lập tức thời. Có thể nghiên cứu bỏ yêu cầu giữ yaw để ưu tiên tổng lực và hướng lực đẩy, nếu lực yêu cầu của từng rôto nằm trong giới hạn. Thuật toán hiện tại chưa được kiểm chứng cho tình huống này.
+Ba rôto còn lại cho tối đa ba đầu vào độc lập, trong khi giữ treo và giữ hướng cần điều khiển tổng lực đẩy cùng ba mômen. Một hướng xử lý là bỏ yêu cầu giữ yaw để ưu tiên tổng lực đẩy và hướng lực đẩy, với điều kiện lực cần thiết nằm trong giới hạn từng rôto. Thuật toán hiện tại chưa được kiểm chứng trong tình huống này.
 
 ## Câu hỏi bổ sung
 
-### 25. Giữ cân bằng mà sao drone vẫn trôi?
+### 27. Giữ cân bằng mà sao drone vẫn trôi?
 
-Vòng điều khiển giữ góc roll và pitch. Khi thân đã nằm ngang, drone vẫn có thể còn vận tốc ngang. Muốn giữ vị trí, em cần thêm phản hồi vị trí hoặc vận tốc ngang để tạo góc đặt hiệu chỉnh.
+Khi thân nằm ngang, lực đẩy hướng thẳng đứng nên không tạo gia tốc ngang để triệt vận tốc còn lại. Vì vậy drone có thể giữ đúng góc mà vẫn trôi. Muốn giữ vị trí cần phản hồi vị trí hoặc vận tốc ngang để đặt góc nghiêng hiệu chỉnh. [Nguyên lý bay](../report/chapters/background/principle.tex#L32)

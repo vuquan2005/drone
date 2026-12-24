@@ -285,12 +285,12 @@ class: presentation-reference equipment-slide
 | 5   | Pin LiPo                | 3S1P, 11,1 V, 5200 mAh  |
 | 6   | Vi điều khiển           | STM32F103VET6           |
 | 7   | Cảm biến quán tính      | BMI160                  |
-| 8   | Tay điều khiển          | T20 V2                  |
+| 8   | Tay điều khiển          | Jumper T20              |
 | 9   | Bộ thu tín hiệu         | ExpressLRS Nano 2,4 GHz |
 
 <!--
 Đầu tiên đến với phần lựa chọn thiết bị cho hệ thống.
-Đây là danh sách thiết bị mà hệ thống sử dụng. Khung F450, động cơ A2212 1400KV, cánh quạt, ESC, pin LiPo 3S, vi điều khiển STM32, IMU BMI160, tay Jumper T20, mạch thu ELRS.
+Nhóm dùng khung F450, vi điều khiển STM32 và cảm biến BMI160 để phát triển mô hình.
 -->
 
 ---
@@ -306,7 +306,7 @@ class: presentation-reference equipment-slide
 
 <!--
 Đến với cấu trúc hệ thống điện thì:
-Từ pin, điện được cấp cho phần công suất để chạy động cơ và cho phần điều khiển để xử lý dữ liệu. Khi chương trình tính xong tín hiệu điều khiển, tín hiệu điều khiển được gửi đến ESC qua PWM. ESC sẽ điều khiển trực tiếp động cơ
+Từ pin, điện được cấp cho phần công suất để chạy động cơ và cho phần điều khiển để xử lý dữ liệu. Khi chương trình tính xong tín hiệu điều khiển, tín hiệu điều khiển được gửi đến cơ cấu chấp hành qua PWM.
 -->
 
 ---
@@ -340,9 +340,9 @@ import actuatorBlock from '../report/figures/ch03/electrical/actuator-block.png?
 </div>
 
 <!--
-Ở bên trái là khối nguồn. Đây là pin LIPO 3S nguồn cấp chính của hệ thống. Đây BUS 5V được lấy từ chân BEC trên ESC, trên bus có tụ nguồn cho khối điều khiển. Nguồn 3.3V được cấp qua IC ổn áp LDO trên bo mạch STM32.
-Ở giữa là khối điều khiển. STM32 đọc cảm biến qua SPI và nhận tín hiệu từ bộ thu ELRS qua UART. Bên dưới là một cầu phân áp được dùng để đo điện áp còn lại của pin, bên cạnh là 2 đèn led nhỏ dùng để bảo trạng thái.
-Bên phải là phần chấp hành. Mỗi ESC nhận một kênh PWM và điều khiển ba pha của động cơ tương ứng.
+Bên trái, pin LiPo 3S cấp nguồn cho hệ thống. Khối điều khiển lấy nguồn 5 V từ BEC của ESC, rồi hạ xuống 3,3 V trên bo STM32.
+Ở giữa, STM32 đọc IMU qua SPI và nhận lệnh từ bộ thu qua UART. Bên dưới là một cầu phân áp được dùng để đo điện áp còn lại của pin, bên cạnh là 2 đèn led nhỏ dùng để bảo trạng thái.
+Bên phải, mỗi ESC nhận một kênh PWM để điều khiển một động cơ tương ứng.
 -->
 
 ---
@@ -457,11 +457,8 @@ Tín hiệu đầu ra được giới hạn theo từng trục rồi đưa vào 
 </div>
 
 <!--
-Đối với lưu đồ thuật toán:
-
-Thì đây là lưu đồ xử lý dữ liệu cảm biến IMU. Đối với mỗi vòng lặp fw sẽ kiểm tra có mẫu IMU mới hay không, có lỗi hay không, sau đó sẽ hiệu chuẩn cảm biến, lọc, và ước lượng tư thế nếu cần.
-
-Bên cạnh đây là lưu đồ chính của chương trình. Đầu tiên sẽ xử lý cảm biến IMU, sau đó sẽ kiểm tra đầu vào và tín hiệu điều khiển, tiếp theo là chạy các vòng điều khiển rồi cập nhật tín hiệu điều khiển động cơ.
+Lưu đồ bên trái cho thấy cách chương trình kiểm tra, hiệu chuẩn và lọc mẫu IMU mới để cập nhật ước lượng tư thế.
+Lưu đồ bên phải là vòng lặp chính. Sau khi xử lý IMU và kiểm tra tín hiệu đầu vào, chương trình chạy các vòng điều khiển rồi cập nhật PWM cho động cơ.
 -->
 
 ---

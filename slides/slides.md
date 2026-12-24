@@ -51,7 +51,7 @@ class: ceremony title-slide
 <!--
 **Thời lượng gợi ý · 25 giây**
 
-Đề tài của nhóm em là “Nghiên cứu, thiết kế bộ điều khiển cân bằng Quadrotor”, dưới sự hướng dẫn của Tiến sĩ Phạm Tiến Hùng. Nhóm gồm Nguyễn Hữu Lâm Khang, Nguyễn Văn Nam và Vũ Viết Quân. Trong đồ án này, nhóm xây dựng bộ điều khiển trên STM32, tích hợp lên mô hình bốn rôto và đánh giá bằng dữ liệu bay thực tế.
+Đề tài của nhóm em là “Nghiên cứu, thiết kế bộ điều khiển cân bằng Quadrotor”, do Tiến sĩ Phạm Tiến Hùng hướng dẫn. Nhóm gồm Nguyễn Hữu Lâm Khang, Nguyễn Văn Nam và Vũ Viết Quân. Nhóm em đã phát triển bộ điều khiển cân bằng Quadroto tích hợp trên STM32 trên khung F450 và đánh giá bằng dữ liệu thu được trong lúc bay.
 -->
 
 ---
@@ -71,7 +71,7 @@ class: presentation-reference agenda-slide
 <!--
 **Thời lượng gợi ý · 15 giây**
 
-Nhóm em sẽ bắt đầu từ mục tiêu và nguyên lý điều khiển, sau đó trình bày phần cứng và thuật toán. Cuối cùng, nhóm sẽ chiếu video, phân tích dữ liệu bay và nêu những phần cần phát triển tiếp.
+Trước hết, nhóm em sẽ trình bày cách quadrotor giữ cân bằng. Tiếp theo là cách nhóm đưa bộ điều khiển lên mô hình thực tế. Ở phần cuối, nhóm sẽ chiếu video và dùng dữ liệu bay để đánh giá kết quả.
 -->
 
 ---
@@ -92,7 +92,7 @@ class: presentation-reference goals-slide
 <!--
 **Thời lượng gợi ý · 30 giây**
 
-Nhóm tập trung vào hai góc. Roll là góc nghiêng sang hai bên, còn pitch là góc chúc hoặc ngóc mũi. Khi hai góc đặt bằng không, bộ điều khiển cần duy trì thân máy gần tư thế nằm ngang. Khi người điều khiển đổi góc đặt hoặc có tác động làm thân máy lệch đi, mục tiêu là đưa góc về mức mong muốn và hạn chế dao động trong quá trình hiệu chỉnh. Để làm được việc đó, trước hết cần biết bốn rôto tạo mômen như thế nào.
+Khi người lái đưa cần điều khiển về giữa, nhóm muốn thân máy trở về gần tư thế nằm ngang. Để làm được việc đó, bộ điều khiển phải xử lý hai góc. Roll là góc nghiêng sang trái hoặc phải. Pitch là góc chúc hoặc ngóc mũi. Khi người lái gạt cần hoặc thân máy bị lệch, bộ điều khiển cần đưa hai góc về giá trị mong muốn và hạn chế dao động trong lúc hiệu chỉnh. Vậy bốn rôto tạo ra chuyển động hiệu chỉnh đó như thế nào?
 -->
 
 ---
@@ -131,9 +131,9 @@ Khi lực đẩy ở hai phía của một trục khác nhau, các mômen quanh 
 <!--
 **Thời lượng gợi ý · 35 giây**
 
-*Chỉ vào sơ đồ bốn rôto khi nói về hai cặp trước–sau và trái–phải.*
+*Chỉ hai phía trái và phải, rồi chỉ hai phía trước và sau trên hình.*
 
-Trên hình, các trục thân lần lượt hướng về trước, sang phải và xuống dưới. Trong mô hình gần tĩnh, lực đẩy của một rôto tỉ lệ với bình phương tốc độ quay. Muốn thay đổi roll, ta tạo chênh lệch lực đẩy giữa bên trái và bên phải. Với pitch, ta tạo chênh lệch giữa phía trước và phía sau. Riêng yaw đến từ chênh lệch mômen phản lực của hai cặp rôto quay ngược chiều. Từ các mômen này, ta có thể mô tả thân máy sẽ quay nhanh lên hay chậm đi như thế nào.
+Ví dụ, nếu thay đổi lực đẩy bên trái so với bên phải, ta tạo được mômen làm thân máy nghiêng sang một bên. Với pitch, ta làm tương tự giữa phía trước và phía sau để máy chúc hoặc ngóc mũi. Trong mô hình gần tĩnh, lực đẩy của mỗi rôto tỉ lệ với bình phương tốc độ quay. Riêng chuyển động yaw quanh trục đứng đến từ chênh lệch mômen phản lực của hai cặp rôto quay ngược chiều. Phần tiếp theo xét mômen quanh hai trục roll và pitch.
 -->
 
 ---
@@ -174,7 +174,7 @@ $$
 <!--
 **Thời lượng gợi ý · 30 giây**
 
-Nhóm tuyến tính hóa mô hình quanh trạng thái bay treo, khi góc nghiêng và vận tốc góc đều nhỏ. Trong hai phương trình trên slide, tổng mômen điều khiển và mômen nhiễu quyết định gia tốc góc qua mômen quán tính của từng trục. Nghĩa là với cùng mômen, trục có quán tính lớn hơn sẽ thay đổi vận tốc góc chậm hơn. Đây là cơ sở để thiết kế hai vòng phản hồi cho góc và vận tốc góc.
+Nhóm xét vùng gần trạng thái bay treo, khi góc nghiêng và vận tốc góc đều nhỏ. Khi đó, ta có thể dùng hai phương trình trên slide để mô tả gần đúng chuyển động roll và pitch. Tổng mômen điều khiển và mômen nhiễu làm thay đổi vận tốc góc. Với cùng một mômen, trục có quán tính lớn hơn sẽ thay đổi vận tốc góc chậm hơn. Từ quan hệ này, nhóm dùng hai vòng phản hồi để điều khiển chuyển động.
 -->
 
 ---
@@ -197,9 +197,9 @@ Nhóm tuyến tính hóa mô hình quanh trạng thái bay treo, khi góc nghiê
 <!--
 **Thời lượng gợi ý · 40 giây**
 
-*Chỉ theo sơ đồ từ góc đặt qua hai vòng, rồi quay lại theo đường phản hồi.*
+*Chỉ lần lượt góc đặt, hai vòng điều khiển và đường phản hồi.*
 
-Giả sử người lái đặt một góc roll sang phải. Vòng tư thế so sánh tư thế đặt với tư thế ước lượng để xác định máy bay cần quay nhanh tới mức nào. Vòng vận tốc góc so sánh tốc độ quay yêu cầu với tốc độ quay phản hồi, rồi tính mức hiệu chỉnh đưa xuống khâu phân bổ cho động cơ. Khi thân máy tiến gần góc đặt, vòng ngoài giảm vận tốc góc yêu cầu. Như vậy, vòng ngoài quyết định cần quay nhanh bao nhiêu, còn vòng trong thực hiện yêu cầu đó qua lực đẩy của bốn rôto.
+Giả sử người lái muốn máy nghiêng sang phải. Vòng ngoài so sánh tư thế mong muốn với tư thế ước lượng, rồi tính xem máy cần quay nhanh đến mức nào. Vòng trong lấy tốc độ quay yêu cầu đó, so với tốc độ quay đo được và tính mức hiệu chỉnh cho động cơ. Khi thân máy tiến gần góc đặt, vòng ngoài giảm tốc độ quay yêu cầu. Chẳng hạn, khi người lái đưa góc đặt về không, hai vòng phối hợp để kéo máy về gần tư thế nằm ngang và giảm tốc độ quay khi máy tiến gần tư thế đó.
 
 **Ghi chú tham khảo**
 
@@ -233,8 +233,7 @@ class: presentation-reference equipment-slide
 
 <!--
 **Thời lượng gợi ý · 25 giây**
-
-Nhóm dùng khung F450 có đường chéo 450 mi-li-mét. Cụm tạo lực đẩy gồm bốn động cơ không chổi than, cánh 9 inch, bốn ESC 30 ampe và pin LiPo 3S. Phần điều khiển dùng STM32F103VET6 để xử lý dữ liệu từ cảm biến BMI160. Lệnh của người lái đi từ tay T20 V2 qua bộ thu ExpressLRS tới STM32.
+Đầu tiên đến với phần lựa chọn thiết bị cho hệ thống
 -->
 
 ---
@@ -250,9 +249,9 @@ Nhóm dùng khung F450 có đường chéo 450 mi-li-mét. Cụm tạo lực đ�
 <!--
 **Thời lượng gợi ý · 25 giây**
 
-*Chỉ đường cấp điện trước, rồi chỉ đường tín hiệu PWM.*
+*Chỉ đường cấp điện trước và đường PWM sau.*
 
-Sơ đồ này có hai đường chính. Về nguồn, pin cấp điện cho bốn ESC và mạch BEC trên một ESC đưa nguồn 5 vôn về cụm điều khiển. Về tín hiệu, STM32 gửi bốn kênh PWM riêng đến bốn ESC. Các khối dùng chung đường GND để tín hiệu có cùng mức tham chiếu. Trang tiếp theo cho thấy các kết nối này trên sơ đồ nguyên lý.
+Từ pin, điện được cấp cho phần công suất để chạy động cơ và cho phần điều khiển để xử lý dữ liệu. Khi chương trình tính xong tín hiệu điều khiển, tín hiệu điều khiển được gửi đến ESC qua PWM. ESC sẽ điều khiển trực tiếp động cơ
 -->
 
 ---
@@ -288,7 +287,11 @@ import actuatorBlock from '../report/figures/ch03/electrical/actuator-block.png?
 <!--
 **Thời lượng gợi ý · 30 giây**
 
-Ở khối nguồn bên trái, đường 5 vôn có tụ lọc và DevKit cấp 3,3 vôn cho BMI160. Ở khối điều khiển giữa slide, STM32 đọc cảm biến qua SPI, nhận lệnh từ bộ thu qua UART và lưu nhật ký bay vào bộ nhớ Flash. Ở khối chấp hành bên phải, mỗi ESC nhận một tín hiệu PWM rồi điều khiển ba pha của động cơ tương ứng. Bốn kênh riêng cho phép bộ điều khiển thay đổi lực đẩy theo từng rôto.
+*Chỉ ba hình từ trái sang phải.*
+
+Ở bên trái là khối nguồn. Đây là pin LIPO 3S nguồn cấp chính của hệ thống. Đây BUS 5V được lấy từ chân BEC trên ESC, trên bus có tụ nguồn cho khối điều khiển. Nguồn 3.3V được cấp qua IC ổn áp LDO trên bo mạch STM32.
+Ở giữa là khối điều khiển. STM32 đọc cảm biến qua SPI và nhận tín hiệu từ bộ thu ELRS qua UART. Bên dưới là một cầu phân áp được dùng để đo điện áp còn lại của pin, bên cạnh là 2 đèn led nhỏ dùng để bảo trạng thái.
+Bên phải là phần chấp hành. Mỗi ESC nhận một kênh PWM và điều khiển ba pha của động cơ tương ứng.
 -->
 
 ---
@@ -316,7 +319,7 @@ import controlAssembly from '../report/figures/ch03/assembly/bodieukhien.jpg?url
 <!--
 **Thời lượng gợi ý · 20 giây**
 
-Hình trái là mô hình 3D của thiết kế bo đế trên KiCad, với vị trí cho DevKit, cảm biến và các đầu nối. Hình phải là cụm điều khiển mà nhóm đã lắp và dùng trong thực nghiệm. Cụm thực tế được hàn trên bo mạch lỗ theo sơ đồ nguyên lý.
+Đây là bo mạch PCB mà nhóm đã thiết kế, tuy nhiên để tăng tốc quá trình phát triển nhóm đã sử dụng bo mạch đục lỗ và hàn các linh kiện lên đó.
 -->
 
 ---
@@ -336,7 +339,7 @@ Hình trái là mô hình 3D của thiết kế bo đế trên KiCad, với vị
 <!--
 **Thời lượng gợi ý · 40 giây**
 
-Vòng trong dùng PID. Hai nhánh P và I dựa trên chênh lệch giữa vận tốc góc đặt và vận tốc góc phản hồi. Nhánh D tính từ sự thay đổi của vận tốc góc đo, rồi qua bộ lọc thông thấp để giảm ảnh hưởng của nhiễu do phép vi phân khuếch đại. Khi đầu ra chạm giới hạn hoặc bộ phân bổ báo còn thiếu mômen ở mẫu trước, bộ điều khiển giữ nguyên giá trị tích phân nếu cập nhật tiếp sẽ làm tăng bão hòa. Cách này hạn chế tích lũy trong lúc hệ thống đã chạm giới hạn điều khiển.
+Ở vòng trong, bộ PID lấy chênh lệch giữa vận tốc góc đặt và vận tốc góc phản hồi để tính mức hiệu chỉnh. Hai nhánh P và I dùng sai lệch này. Nhánh D dựa vào tốc độ thay đổi của vận tốc góc đo. Nhóm lọc thông thấp ở nhánh D vì phép vi phân dễ khuếch đại nhiễu. Khi đầu ra đã chạm giới hạn, hoặc bộ phân bổ báo thiếu mômen ở mẫu trước, phần tích phân được giữ lại nếu cập nhật tiếp sẽ làm bão hòa nặng hơn. Nhờ vậy, sai lệch trong lúc đã hết khả năng hiệu chỉnh sẽ ít làm phần tích phân tích lũy thêm.
 
 **Ghi chú tham khảo**
 
@@ -366,7 +369,7 @@ rτ,k−1 là mômen còn thiếu ở mẫu trước (N·m), với k là chỉ s
 <!--
 **Thời lượng gợi ý · 35 giây**
 
-Bộ lọc bù dùng con quay của BMI160 để theo dõi thay đổi tư thế. Khi mẫu gia tốc phù hợp để xác định hướng trọng lực, gia tốc kế cung cấp thông tin giúp hiệu chỉnh độ trôi. Vòng tư thế so sánh hướng nghiêng hiện tại với hướng nghiêng mong muốn, lấy hai thành phần sai lệch cho roll và pitch rồi nhân với hệ số tỉ lệ. Vận tốc góc đặt được giới hạn trên từng trục trước khi chuyển xuống vòng PID vừa trình bày.
+Vòng ngoài cần biết thân máy đang nghiêng theo hướng nào. Bộ lọc bù dùng con quay của BMI160 để theo dõi những thay đổi nhanh của tư thế. Khi mẫu gia tốc phù hợp để suy ra hướng trọng lực, bộ lọc dùng thêm gia tốc kế để hiệu chỉnh độ trôi. Từ tư thế ước lượng, vòng ngoài tính sai lệch hướng nghiêng so với tư thế đặt. Hai thành phần sai lệch tương ứng với roll và pitch được nhân với hệ số tỉ lệ và giới hạn trước khi chuyển xuống vòng trong.
 
 **Ghi chú tham khảo**
 
@@ -399,9 +402,9 @@ q là quaternion biểu diễn tư thế.
 <!--
 **Thời lượng gợi ý · 40 giây**
 
-*Lần lượt chỉ lưu đồ bên trái và bên phải.*
+*Chỉ lưu đồ xử lý IMU, sau đó chuyển sang lưu đồ cập nhật PWM.*
 
-Bên trái là đường phản hồi. Mẫu BMI160 hợp lệ được đổi đơn vị, đưa về hệ trục thân, hiệu chuẩn và lọc để lấy vận tốc góc và ước lượng tư thế. Bên phải là đường điều khiển. Firmware kiểm tra dữ liệu phản hồi và tín hiệu từ bộ thu, sau đó tính vận tốc góc đặt và mức hiệu chỉnh. Bộ phân bổ Quad X kết hợp mức hiệu chỉnh với mức ga để tính đầu ra cho bốn động cơ. Cuối cùng, firmware kiểm tra điều kiện cho phép chạy động cơ trước khi áp dụng lệnh PWM đã tính.
+Bên trái là đường phản hồi. Firmware kiểm tra mẫu BMI160, đổi đơn vị, quy dữ liệu về hệ trục thân, rồi hiệu chuẩn và lọc để có tư thế ước lượng cùng vận tốc góc. Bên phải là đường điều khiển. Sau khi kiểm tra dữ liệu phản hồi và tín hiệu bộ thu, firmware tính vận tốc góc đặt và mức hiệu chỉnh. Bộ phân bổ Quad X kết hợp mức hiệu chỉnh với mức ga để tính mức điều khiển cho từng động cơ. Cuối cùng, firmware kiểm tra điều kiện cho phép chạy động cơ rồi mới cập nhật tín hiệu PWM gửi đến các ESC.
 -->
 
 ---
@@ -422,7 +425,7 @@ import assembledQuadrotor from '../report/figures/ch03/assembly/sanphamhoanthien
 <!--
 **Thời lượng gợi ý · 15 giây**
 
-Đây là mô hình F450 sau khi lắp ráp. Cụm điều khiển trên khung nhận lệnh từ tay điều khiển, tự hiệu chỉnh tư thế và ghi dữ liệu trong lúc bay. Nhóm dùng dữ liệu đó để đánh giá khả năng giữ cân bằng và bám góc.
+Đây là mô hình F450 sau khi lắp ráp. Khi bay, người lái dùng tay điều khiển để thay đổi hướng nghiêng và mức ga, còn STM32 hiệu chỉnh tư thế và ghi lại dữ liệu. Sau đây là cách nhóm dùng dữ liệu đó để đánh giá.
 -->
 
 ---
@@ -445,7 +448,7 @@ $$
 <!--
 **Thời lượng gợi ý · 30 giây**
 
-Khi bay, nhóm ghi góc đặt và góc ước lượng rồi so sánh hai đường theo thời gian. Để có một con số cho từng trục, nhóm lấy chênh lệch ở mỗi mẫu, bình phương, tính trung bình rồi lấy căn. Kết quả RMSE được tính bằng độ. Trong phép thử này, phản hồi tư thế lấy từ bộ ước lượng trên máy bay. Vì vậy, RMSE biểu thị độ lệch giữa góc ước lượng và góc đặt.
+Ở từng thời điểm, nhóm so sánh góc người lái yêu cầu với góc do bộ điều khiển ước lượng. Đồ thị cho thấy hai đường tách nhau ở đoạn nào. Để tổng hợp mức lệch trên cả đoạn, nhóm dùng RMSE, tức là bình phương độ lệch ở từng mẫu, lấy trung bình rồi lấy căn. Kết quả có đơn vị độ. Trong phép thử bay, giá trị này được tính trực tiếp từ góc đặt và góc ước lượng trên máy.
 -->
 
 ---
@@ -459,11 +462,11 @@ Khi bay, nhóm ghi góc đặt và góc ước lượng rồi so sánh hai đư�
 </SlidevVideo>
 
 <!--
-**Thời lượng gợi ý · 10 giây lời dẫn + 1 phút 50 giây video**
+**Thời lượng gợi ý · 10 giây dẫn và 1 phút 50 giây chiếu**
 
-Sau đây là video bay thử của mô hình. Mời quý thầy cô quan sát tư thế thân máy trong quá trình bay.
+Sau đây là video bay thử của mô hình F450. Mời quý thầy cô quan sát góc nghiêng của thân máy khi máy bay di chuyển.
 
-*Bấm phát video sau câu dẫn. Khi video kết thúc, chuyển sang đồ thị.*
+*Bấm phát sau câu dẫn. Khi video kết thúc, chuyển sang đồ thị. Nếu video gặp lỗi phát, có thể nói “Em xin chuyển sang đồ thị để trình bày dữ liệu ghi được trong lượt bay thử”, rồi sang trang tiếp theo.*
 -->
 
 ---
@@ -487,11 +490,11 @@ Sau đây là video bay thử của mô hình. Mời quý thầy cô quan sát t
 <!--
 **Thời lượng gợi ý · 55 giây**
 
-*Chỉ hai ô góc phía trên, sau đó chỉ ô tín hiệu động cơ và mức ga phía dưới.*
+*Chỉ hai ô góc phía trên, đoạn cuối đồ thị và ô tín hiệu động cơ phía dưới.*
 
-Đồ thị này là đoạn dữ liệu 10 giây trong một lượt bay. Hai ô trên cho thấy góc đặt và góc ước lượng của roll và pitch. Có thể thấy pitch thay đổi trước, sau đó là roll. Góc ước lượng bám theo xu hướng của góc đặt, đồng thời có những đoạn lệch rõ khi lệnh thay đổi nhanh. Ô dưới cho thấy tín hiệu điều khiển của bốn động cơ thay đổi theo thời gian cùng với mức ga.
+Đây là đoạn 10 giây trong một lượt bay. Nhìn hai ô trên, ta thấy góc đặt pitch thay đổi trước, sau đó đến roll. Góc ước lượng đi theo xu hướng của góc đặt, nhưng hai đường cách nhau rõ hơn khi góc đặt thay đổi nhanh. Ở cuối đoạn, góc đặt trở về 0 độ và góc ước lượng của cả hai trục cũng về gần 0 độ. Ô phía dưới cho thấy tín hiệu điều khiển bốn động cơ thay đổi trong quá trình đó, cùng với mức ga.
 
-Tính trên cả đoạn này, RMSE của roll là 3,49 độ và của pitch là 2,47 độ. Cuối đoạn, khi góc đặt trở về không, cả hai góc ước lượng cũng trở về gần không. Để bổ sung, trong đoạn giữ cân bằng 3 giây của cùng lượt bay, RMSE lần lượt là 0,50 độ cho roll và 0,47 độ cho pitch.
+Tính trên đoạn 10 giây này, RMSE của roll là 3,49 độ và pitch là 2,47 độ. Ở đoạn giữ cân bằng 3 giây của cùng lượt bay, các giá trị tương ứng là 0,50 độ và 0,47 độ. Hai đoạn cho thấy mức lệch quan sát được khi giữ tư thế và khi người lái thay đổi góc đặt.
 
 **Ghi chú tham khảo**
 
@@ -542,9 +545,9 @@ Hai ô trên lần lượt là góc roll và pitch, gồm góc ước lượng v
 <!--
 **Thời lượng gợi ý · 45 giây**
 
-Qua đồ án, nhóm đã xây dựng mô hình toán và mô phỏng, tích hợp phần cứng, lập trình bộ điều khiển trên STM32 và thử bay trên mô hình F450. Dữ liệu bay cho thấy hệ thống duy trì được tư thế gần nằm ngang và bám theo các thay đổi góc đặt trong lượt thử.
+Nhóm em đã xây dựng mô hình toán và mô phỏng, tích hợp phần cứng, lập trình bộ điều khiển STM32 và thử bay trên khung F450. Trong lượt bay được trình bày, dữ liệu cho thấy mô hình giữ được tư thế gần nằm ngang và phản hồi khi người lái thay đổi góc đặt.
 
-Khi lệnh đổi nhanh, sai lệch còn đáng kể. Khả năng chống nhiễu mới được khảo sát trong phạm vi thử nghiệm hiện có, và mức ga trong lúc bay vẫn do người lái điều khiển. Hướng tiếp theo của nhóm là cải thiện đáp ứng, tăng độ tin cậy của phần cứng và mở rộng thử nghiệm với nhiều điều kiện và tải trọng. Sau đó có thể phát triển thêm chức năng giữ độ cao, giữ vị trí và bay tự động.
+Khi góc đặt thay đổi nhanh, độ lệch còn rõ. Dữ liệu hiện có cũng mới phản ánh một phạm vi thử nghiệm giới hạn, còn mức ga khi bay do người lái điều khiển. Hướng tiếp theo là cải thiện đáp ứng, tăng độ tin cậy của phần cứng và thử thêm với các điều kiện môi trường, tải trọng khác nhau. Sau đó, nhóm có thể phát triển chức năng giữ độ cao, giữ vị trí và bay tự động.
 -->
 
 ---
@@ -564,4 +567,22 @@ class: ceremony campus
 **Thời lượng gợi ý · 10 giây**
 
 Phần trình bày của nhóm em xin kết thúc tại đây. Nhóm em cảm ơn quý thầy cô đã lắng nghe và xin tiếp nhận câu hỏi của Hội đồng.
+
+**Câu hỏi để tập phản biện**
+
+**RMSE trên slide có phải sai số so với tư thế thật của máy bay không?**
+
+Nhóm em tính RMSE giữa góc đặt và góc ước lượng từ BMI160. Để xác định sai số so với tư thế thật, nhóm cần thêm một phép đo tư thế độc lập đồng bộ với nhật ký bay.
+
+**Vì sao RMSE của đoạn đổi góc đặt lớn hơn đoạn giữ cân bằng?**
+
+Khi góc đặt thay đổi nhanh, thân máy cần thời gian để thay đổi tư thế. Trên đồ thị, hai đường tách nhau rõ ở các đoạn đó. Các giá trị trên slide mô tả hai đoạn cụ thể trong cùng lượt bay.
+
+**Mạch trong hình KiCad và cụm đã dùng để bay có quan hệ thế nào?**
+
+Hình KiCad là thiết kế bo đế. Bản dùng để bay thử là cụm được hàn trên bo mạch lỗ theo sơ đồ nguyên lý của nhóm.
+
+**Máy có tự giữ độ cao không?**
+
+Trong lượt thử này, người lái điều khiển mức ga. Thuật toán nhóm trình bày điều khiển tư thế roll và pitch. Giữ độ cao là phần nhóm đề xuất phát triển tiếp.
 -->

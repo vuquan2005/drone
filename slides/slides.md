@@ -398,10 +398,9 @@ import controlAssembly from '../report/figures/ch03/assembly/bodieukhien.jpg?url
 - Bộ điều khiển dừng tích phân nếu bước cập nhật làm tăng mức bão hòa.
 
 <!--
-Ở vòng điều khiển vận tốc góc, bộ PID tính sai lệch giữa vận tốc góc đặt và vận tốc góc đo từ con quay hồi chuyển trên từng trục roll, pitch và yaw. Thành phần P và I sử dụng sai lệch này.
-Thành phần D lấy đạo hàm của vận tốc góc đo, lọc thông thấp rồi đưa kết quả vào tổng PID với dấu âm. Bộ lọc giúp giảm ảnh hưởng của nhiễu cao tần do phép đạo hàm khuếch đại.
-
-Tín hiệu ga cùng với tín hiệu điều khiển momen quay được đưa vào bộ trộn momen, nếu đầu ra của bộ trộn chạm giới hạn bão hòa của cơ cấu chấp hành, thì tín hiệu này sẽ phản hồi về bộ điều khiển để ngừng tích lũy thành phần I trong chu kì tiếp theo.
+Ở vòng vận tốc góc, nhánh P và I dùng sai lệch giữa vận tốc góc đặt và vận tốc góc đo. Nhánh D lấy đạo hàm của vận tốc góc đo rồi lọc thông thấp để giảm nhiễu.
+Tín hiệu ga cùng với tín hiệu điều khiển momen quay được đưa vào bộ trộn momen.
+Khi động cơ chạm giới hạn, bộ trộn phản hồi phần mômen còn thiếu. Ở chu kỳ tiếp theo, bộ PID giữ nguyên thành phần I nếu tích phân thêm sẽ làm bão hòa nặng hơn.
 -->
 
 ---

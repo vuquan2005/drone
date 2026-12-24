@@ -28,6 +28,9 @@ archives/
 dist/
 output/
 
+# Node.js dependencies
+node_modules
+
 # Archives and packaged outputs
 *.7z
 *.bz2

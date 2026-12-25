@@ -264,7 +264,7 @@ class: presentation-reference chapter-slide
 <img class="chapter-photo" src="./assets/presentation/chapter-campus.png" alt="Khuôn viên Đại học Công nghiệp Hà Nội" />
 
 <!--
-Vâng, em xin phép thuyết tình phần 3 thiết kế hệ thống
+Từ những lý thuyết đã trình bày, em xin chuyển sang phần III để giới thiệu cách nhóm triển khai bộ điều khiển trên mô hình quadrotor.
 -->
 
 ---
@@ -289,8 +289,7 @@ class: presentation-reference equipment-slide
 | 9   | Bộ thu tín hiệu         | ExpressLRS Nano 2,4 GHz |
 
 <!--
-Đầu tiên đến với phần lựa chọn thiết bị cho hệ thống.
-Nhóm dùng khung F450, vi điều khiển STM32 và cảm biến BMI160 để phát triển mô hình.
+Trước hết, nhóm chọn khung F450 để lắp mô hình, vi điều khiển STM32 để chạy thuật toán và cảm biến BMI160 để đo chuyển động.
 -->
 
 ---
@@ -305,8 +304,7 @@ Nhóm dùng khung F450, vi điều khiển STM32 và cảm biến BMI160 để p
 </figure>
 
 <!--
-Đến với cấu trúc hệ thống điện thì:
-Từ pin, điện được cấp cho phần công suất để chạy động cơ và cho phần điều khiển để xử lý dữ liệu. Khi chương trình tính xong tín hiệu điều khiển, tín hiệu điều khiển được gửi đến cơ cấu chấp hành qua PWM.
+Các thiết bị được nối với nhau theo sơ đồ khối này. Pin cấp điện cho cả khối công suất và khối điều khiển. Sau khi xử lý dữ liệu và tính lệnh điều khiển, STM32 gửi tín hiệu PWM đến cơ cấu chấp hành.
 -->
 
 ---
@@ -340,8 +338,8 @@ import actuatorBlock from '../report/figures/ch03/electrical/actuator-block.png?
 </div>
 
 <!--
-Bên trái, pin LiPo 3S cấp nguồn cho hệ thống. Khối điều khiển lấy nguồn 5 V từ BEC của ESC, rồi hạ xuống 3,3 V trên bo STM32.
-Ở giữa, STM32 đọc IMU qua SPI và nhận lệnh từ bộ thu qua UART. Bên dưới là một cầu phân áp được dùng để đo điện áp còn lại của pin, bên cạnh là 2 đèn led nhỏ dùng để bảo trạng thái.
+Trên sơ đồ nguyên lý, khối nguồn nằm bên trái. Pin LiPo 3S cấp nguồn cho hệ thống. Khối điều khiển lấy nguồn 5 V từ BEC của ESC, rồi hạ xuống 3,3 V trên bo STM32.
+Ở giữa, STM32 đọc IMU qua SPI và nhận tín hiệu điều khiển từ bộ thu ELRS qua UART. Bên dưới là cầu phân áp để đo điện áp pin và hai đèn LED báo trạng thái.
 Bên phải, mỗi ESC nhận một kênh PWM để điều khiển một động cơ tương ứng.
 -->
 
@@ -368,7 +366,7 @@ import controlAssembly from '../report/figures/ch03/assembly/bodieukhien.jpg?url
 </div>
 
 <!--
-Đây là bo mạch PCB mà nhóm đã thiết kế, tuy nhiên để tăng tốc quá trình phát triển nhóm đã sử dụng bo mạch đục lỗ và hàn các linh kiện lên đó.
+Từ sơ đồ nguyên lý, nhóm thiết kế PCB như hình bên trái, tuy nhiên để tăng tốc quá trình phát triển nhóm đã sử dụng bo mạch đục lỗ và hàn các linh kiện lên đó.
 -->
 
 ---
@@ -398,8 +396,8 @@ import controlAssembly from '../report/figures/ch03/assembly/bodieukhien.jpg?url
 - Bộ điều khiển dừng tích phân nếu bước cập nhật làm tăng mức bão hòa.
 
 <!--
-Ở vòng vận tốc góc, nhánh P và I dùng sai lệch giữa vận tốc góc đặt và vận tốc góc đo. Nhánh D lấy đạo hàm của vận tốc góc đo rồi lọc thông thấp để giảm nhiễu.
-Tín hiệu ga cùng với tín hiệu điều khiển momen quay được đưa vào bộ trộn momen.
+Về thuật toán điều khiển, em bắt đầu với vòng vận tốc góc. Nhánh P và I dùng sai lệch giữa vận tốc góc đặt và vận tốc góc đo. Nhánh D lấy đạo hàm của vận tốc góc đo rồi lọc thông thấp để giảm nhiễu.
+Bộ trộn nhận tín hiệu ga và mômen yêu cầu từ bộ PID.
 Khi động cơ chạm giới hạn, bộ trộn phản hồi phần mômen còn thiếu. Ở chu kỳ tiếp theo, bộ PID giữ nguyên thành phần I nếu tích phân thêm sẽ làm bão hòa nặng hơn.
 -->
 
@@ -431,7 +429,7 @@ Khi động cơ chạm giới hạn, bộ trộn phản hồi phần mômen còn
 - Vòng vận tốc góc nhận vận tốc góc đặt đã giới hạn trên từng trục.
 
 <!--
-Ở vòng điều khiển tư thế, từ IMU BMI160, dữ liệu qua hiệu chuẩn và xử lý (lpf,...) đưa vào bộ lọc bù. Bộ lọc bù
+Vận tốc góc đặt cho roll và pitch ở trên đến từ vòng tư thế tại đây . Dữ liệu từ IMU được hiệu chuẩn và lọc trước khi đưa vào bộ lọc bù để ước lượng tư thế.
 
 Vòng tư thế so sánh góc nghiêng ước lượng với góc đặt, rồi nhân sai lệch roll và pitch với hệ số tỉ lệ để tạo vận tốc góc đặt.
 
@@ -456,7 +454,7 @@ Tín hiệu đầu ra được giới hạn theo từng trục rồi đưa vào 
 </div>
 
 <!--
-Lưu đồ bên trái cho thấy cách chương trình kiểm tra, hiệu chuẩn và lọc mẫu IMU mới để cập nhật ước lượng tư thế.
+Hai vòng điều khiển được triển khai theo các lưu đồ trên slide. Bên trái là cách chương trình kiểm tra, hiệu chuẩn và lọc mẫu IMU mới để cập nhật ước lượng tư thế.
 Lưu đồ bên phải là vòng lặp chính. Sau khi xử lý IMU và kiểm tra tín hiệu đầu vào, chương trình chạy các vòng điều khiển rồi cập nhật PWM cho động cơ.
 -->
 
@@ -476,9 +474,11 @@ import assembledQuadrotor from '../report/figures/ch03/assembly/sanphamhoanthien
 </figure>
 
 <!--
-Trên đây là mô hình sau khi lắp ráp hoàn thiện.
+Sau khi tích hợp phần cứng và thuật toán, nhóm hoàn thiện mô hình như hình. Bo điều khiển được gá phía trên qua các đệm cao su chống rung, pin đặt ở giữa và bốn động cơ nằm ở đầu các tay đòn.
 
-Bo điều khiển sẽ được gá phía trên qua các đệm cao su chống rung, pin đuợc đặt ở giữa mô hình. Động cơ được lắp ở đầu mỗi cánh tay đòn.
+Với mô hình này, nhóm đã thực hiện các lượt bay thử để đánh giá khả năng cân bằng.
+
+Tiếp theo xin mời bạn,...
 -->
 
 ---
